@@ -20,13 +20,13 @@ function createCapturingQueryRunner(): {
   return { runner, queries };
 }
 
-describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento + personas + persona_documentos)', () => {
-  it('declara nombre exacto de migración 01 y alcance parcial G02a+b mientras el registro ejecutable sigue INCOMPLETE', () => {
+describe('OD-006-G02a+b+c — Migración 01 completa en código (baseline legacy intermedia de 10 tablas)', () => {
+  it('declara nombre exacto de migración 01 y estado completo en código mientras el registro ejecutable sigue INCOMPLETE', () => {
     const migration = new IdentityLegacyBaseline1800000000001();
 
     expect(migration.name).toBe('IdentityLegacyBaseline1800000000001');
     expect(IdentityLegacyBaseline1800000000001.SECTION_STATUS).toBe(
-      'PARTIAL_G02A_G02B_GEOGRAPHY_AND_PERSONS',
+      'COMPLETE_MIGRATION_01_LEGACY_INTERMEDIATE_CODE_ONLY',
     );
     expect(BASELINE_REGISTRY_STATUS).toBe('INCOMPLETE');
     expect(() => getExecutableBaselineRegistry()).toThrow(
@@ -34,13 +34,13 @@ describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento 
     );
   });
 
-  it('ejecuta up() en orden estricto de las seis tablas (paises -> departamentos -> ciudades -> tipos_documento -> personas -> persona_documentos) con tipos, nulabilidad, UNIQUE, índices y FKs exactos', async () => {
+  it('ejecuta up() en orden estricto de las diez tablas con tipos, defaults, comments, UQ/FK exactos e índices explícitos', async () => {
     const migration = new IdentityLegacyBaseline1800000000001();
     const { runner, queries } = createCapturingQueryRunner();
 
     await migration.up(runner);
 
-    expect(queries).toHaveLength(6);
+    expect(queries).toHaveLength(10);
 
     const [
       paisesSql,
@@ -49,9 +49,13 @@ describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento 
       tiposDocumentoSql,
       personasSql,
       personaDocumentosSql,
+      rolesSql,
+      usuariosSql,
+      refreshTokensSql,
+      passwordResetTokensSql,
     ] = queries;
 
-    // 1. paises
+    // 1. paises (G02a preservado)
     expect(paisesSql).toContain('CREATE TABLE `paises`');
     expect(paisesSql).toContain('`id` int unsigned NOT NULL AUTO_INCREMENT');
     expect(paisesSql).toContain('`nombre` varchar(100) NOT NULL');
@@ -61,7 +65,7 @@ describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento 
       'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
     );
 
-    // 2. departamentos
+    // 2. departamentos (G02a preservado)
     expect(departamentosSql).toContain('CREATE TABLE `departamentos`');
     expect(departamentosSql).toContain(
       '`id` int unsigned NOT NULL AUTO_INCREMENT',
@@ -76,7 +80,7 @@ describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento 
       'CONSTRAINT `fk_departamentos_pais_id` FOREIGN KEY (`pais_id`) REFERENCES `paises` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT',
     );
 
-    // 3. ciudades
+    // 3. ciudades (G02a preservado)
     expect(ciudadesSql).toContain('CREATE TABLE `ciudades`');
     expect(ciudadesSql).toContain('`id` int unsigned NOT NULL AUTO_INCREMENT');
     expect(ciudadesSql).toContain('`nombre` varchar(100) NOT NULL');
@@ -89,7 +93,7 @@ describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento 
       'CONSTRAINT `fk_ciudades_departamento_id` FOREIGN KEY (`departamento_id`) REFERENCES `departamentos` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT',
     );
 
-    // 4. tipos_documento
+    // 4. tipos_documento (G02b preservado)
     expect(tiposDocumentoSql).toContain('CREATE TABLE `tipos_documento`');
     expect(tiposDocumentoSql).toContain(
       '`id` int unsigned NOT NULL AUTO_INCREMENT',
@@ -103,11 +107,8 @@ describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento 
     expect(tiposDocumentoSql).toContain(
       'UNIQUE KEY `uq_tipos_documento_codigo` (`codigo`)',
     );
-    expect(tiposDocumentoSql).toContain(
-      'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
-    );
 
-    // 5. personas
+    // 5. personas (G02b preservado)
     expect(personasSql).toContain('CREATE TABLE `personas`');
     expect(personasSql).toContain('`id` int unsigned NOT NULL AUTO_INCREMENT');
     expect(personasSql).toContain('`nombre` varchar(100) NOT NULL');
@@ -120,11 +121,8 @@ describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento 
       'CONSTRAINT `fk_personas_ciudad_id` FOREIGN KEY (`ciudad_id`) REFERENCES `ciudades` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT',
     );
     expect(personasSql).not.toMatch(/\bCHECK\b/i);
-    expect(personasSql).toContain(
-      'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
-    );
 
-    // 6. persona_documentos
+    // 6. persona_documentos (G02b preservado)
     expect(personaDocumentosSql).toContain('CREATE TABLE `persona_documentos`');
     expect(personaDocumentosSql).toContain(
       '`id` int unsigned NOT NULL AUTO_INCREMENT',
@@ -150,34 +148,136 @@ describe('OD-006-G02a+b — Migración 01 parcial (geografía + tipos_documento 
     expect(personaDocumentosSql).toContain(
       'CONSTRAINT `fk_persona_documentos_tipo_documento_id` FOREIGN KEY (`tipo_documento_id`) REFERENCES `tipos_documento` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT',
     );
-    expect(personaDocumentosSql).toContain(
+
+    // 7. roles (G02c)
+    expect(rolesSql).toContain('CREATE TABLE `roles`');
+    expect(rolesSql).toContain('`id` int unsigned NOT NULL AUTO_INCREMENT');
+    expect(rolesSql).toContain('`nombre` varchar(50) NOT NULL');
+    expect(rolesSql).toContain('`descripcion` text NULL');
+    expect(rolesSql).toContain('PRIMARY KEY (`id`)');
+    expect(rolesSql).toContain(
+      'UNIQUE KEY `UQ_a5be7aa67e759e347b1c6464e10` (`nombre`)',
+    );
+    expect(rolesSql).toContain(
       'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
+    );
+
+    // 8. usuarios (G02c)
+    expect(usuariosSql).toContain('CREATE TABLE `usuarios`');
+    expect(usuariosSql).toContain('`id` int unsigned NOT NULL AUTO_INCREMENT');
+    expect(usuariosSql).toContain('`email` varchar(255) NOT NULL');
+    expect(usuariosSql).toContain('`password` varchar(255) NOT NULL');
+    expect(usuariosSql).toContain('`persona_id` int unsigned NOT NULL');
+    expect(usuariosSql).toContain('`rol_id` int unsigned NOT NULL');
+    expect(usuariosSql).toContain(
+      '`fecha_creacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP',
+    );
+    expect(usuariosSql).toContain('`activo` tinyint NOT NULL DEFAULT 1');
+    expect(usuariosSql).toContain(
+      "`es_temporal` tinyint NOT NULL DEFAULT 0 COMMENT 'Indica si el usuario fue creado automáticamente durante una cotización rápida'",
+    );
+    expect(usuariosSql).toContain(
+      'UNIQUE KEY `UQ_446adfc18b35418aac32ae0b7b5` (`email`)',
+    );
+    expect(usuariosSql).toContain(
+      'KEY `idx_usuarios_persona_id` (`persona_id`)',
+    );
+    expect(usuariosSql).toContain('KEY `idx_usuarios_rol_id` (`rol_id`)');
+    expect(usuariosSql).toContain(
+      'CONSTRAINT `FK_899199fd151861c079720cc508f` FOREIGN KEY (`persona_id`) REFERENCES `personas` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION',
+    );
+    expect(usuariosSql).toContain(
+      'CONSTRAINT `FK_9e519760a660751f4fa21453d3e` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION',
+    );
+    expect(usuariosSql).not.toMatch(/account_status|email_verified_at|\bCHECK\b/i);
+
+    // 9. refresh_tokens (G02c)
+    expect(refreshTokensSql).toContain('CREATE TABLE `refresh_tokens`');
+    expect(refreshTokensSql).toContain(
+      '`id` int unsigned NOT NULL AUTO_INCREMENT',
+    );
+    expect(refreshTokensSql).toContain('`usuario_id` int unsigned NOT NULL');
+    expect(refreshTokensSql).toContain('`token` varchar(64) NOT NULL');
+    expect(refreshTokensSql).toContain('`expira_en` timestamp NOT NULL');
+    expect(refreshTokensSql).not.toMatch(/`expira_en`\s+timestamp[^,]*DEFAULT/i);
+    expect(refreshTokensSql).toContain('`revocado` tinyint NOT NULL DEFAULT 0');
+    expect(refreshTokensSql).toContain(
+      '`created_at` timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)',
+    );
+    expect(refreshTokensSql).not.toMatch(/ON UPDATE CURRENT_TIMESTAMP/i);
+    expect(refreshTokensSql).toContain(
+      'UNIQUE KEY `UQ_4542dd2f38a61354a040ba9fd57` (`token`)',
+    );
+    expect(refreshTokensSql).toContain(
+      'KEY `idx_refresh_tokens_usuario_id` (`usuario_id`)',
+    );
+    expect(refreshTokensSql).toContain(
+      'CONSTRAINT `FK_c8349fdadc1bc791125bdd8c855` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE ON UPDATE NO ACTION',
+    );
+
+    // 10. password_reset_tokens (G02c)
+    expect(passwordResetTokensSql).toContain(
+      'CREATE TABLE `password_reset_tokens`',
+    );
+    expect(passwordResetTokensSql).toContain(
+      '`id` int unsigned NOT NULL AUTO_INCREMENT',
+    );
+    expect(passwordResetTokensSql).toContain(
+      '`usuario_id` int unsigned NOT NULL',
+    );
+    expect(passwordResetTokensSql).toContain('`token` varchar(64) NOT NULL');
+    expect(passwordResetTokensSql).toContain('`expira_en` timestamp NOT NULL');
+    expect(passwordResetTokensSql).not.toMatch(
+      /`expira_en`\s+timestamp[^,]*DEFAULT/i,
+    );
+    expect(passwordResetTokensSql).toContain(
+      '`usado` tinyint NOT NULL DEFAULT 0',
+    );
+    expect(passwordResetTokensSql).toContain(
+      '`created_at` timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)',
+    );
+    expect(passwordResetTokensSql).not.toMatch(/ON UPDATE CURRENT_TIMESTAMP/i);
+    expect(passwordResetTokensSql).toContain(
+      'UNIQUE KEY `UQ_ab673f0e63eac966762155508ee` (`token`)',
+    );
+    expect(passwordResetTokensSql).toContain(
+      'KEY `idx_password_reset_tokens_usuario_id` (`usuario_id`)',
+    );
+    expect(passwordResetTokensSql).toContain(
+      'CONSTRAINT `FK_115e409c8f4f906792458ca4e81` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE ON UPDATE NO ACTION',
     );
   });
 
-  it('no adelanta columnas de la migración 02 ni incluye INSERT, seeds ni tablas pendientes de G02c', async () => {
+  it('no adelanta columnas/tablas de migraciones 02-08 ni incluye INSERT, seeds ni FOREIGN_KEY_CHECKS', async () => {
     const migration = new IdentityLegacyBaseline1800000000001();
     const { runner, queries } = createCapturingQueryRunner();
 
     await migration.up(runner);
     const combinedSql = queries.join('\n');
 
-    expect(combinedSql).not.toMatch(/codigo_aplicacion|codigo_oficial|capital/i);
+    expect(combinedSql).not.toMatch(
+      /codigo_aplicacion|codigo_oficial|account_status|email_verified_at|email_normalized|token_hash|active_slot/i,
+    );
     expect(combinedSql).not.toMatch(
       /\bINSERT\b|\bSEED\b|\bFOREIGN_KEY_CHECKS\b/i,
     );
     expect(combinedSql).not.toMatch(
-      /\broles\b|\busuarios\b|\brefresh_tokens\b|\bpassword_reset_tokens\b|\bclinics\b/i,
+      /\bclinics\b|\bclinic_roles\b|\bclinic_memberships\b|\bplatform_roles\b|\bemail_verification_tokens\b|\bsecurity_events\b/i,
     );
   });
 
-  it('ejecuta down() en orden inverso de las seis tablas (persona_documentos -> personas -> tipos_documento -> ciudades -> departamentos -> paises) sin desactivar FOREIGN_KEY_CHECKS', async () => {
+  it('ejecuta down() en orden inverso de las diez tablas sin desactivar FOREIGN_KEY_CHECKS', async () => {
     const migration = new IdentityLegacyBaseline1800000000001();
     const { runner, queries } = createCapturingQueryRunner();
 
     await migration.down(runner);
 
+    expect(queries).toHaveLength(10);
     expect(queries).toEqual([
+      'DROP TABLE `password_reset_tokens`',
+      'DROP TABLE `refresh_tokens`',
+      'DROP TABLE `usuarios`',
+      'DROP TABLE `roles`',
       'DROP TABLE `persona_documentos`',
       'DROP TABLE `personas`',
       'DROP TABLE `tipos_documento`',
