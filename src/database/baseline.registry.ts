@@ -1,0 +1,857 @@
+import type { ExplicitClassReference } from './data-source';
+
+export type UnsignedIntSqlType = 'int unsigned';
+export type ReferentialAction = 'RESTRICT' | 'SET NULL' | 'CASCADE';
+
+export type EntityImplementationStatus =
+  | 'EXISTING_LEGACY'
+  | 'EXISTING_PENDING_BASELINE_ADAPTATION'
+  | 'EXISTING_PENDING_HASH_MIGRATION_08'
+  | 'PENDING_NEW_ENTITY';
+
+export type MigrationImplementationStatus = 'PENDING_IMPLEMENTATION';
+
+export const BASELINE_REGISTRY_STATUS = 'INCOMPLETE' as const;
+
+export const BASELINE_INCOMPLETE_REASONS = deepFreeze({
+  PENDING_ENTITIES:
+    'ENTITIES_NEW_AND_ADAPTED_PENDING_IMPLEMENTATION_AND_REVIEW',
+  PENDING_MIGRATIONS:
+    'EIGHT_ORDERED_MIGRATIONS_PENDING_IMPLEMENTATION_AND_REVIEW',
+  PENDING_METADATA_AND_DDL_VALIDATION:
+    'FINAL_METADATA_AND_DDL_VALIDATION_PENDING',
+  UNRESOLVED_UTC_POOL_SESSION:
+    'UTC_POOL_SESSION_ENFORCEMENT_UNRESOLVED',
+} as const);
+
+export interface PrimaryKeyDescriptor {
+  readonly columns: readonly string[];
+  readonly dbType: UnsignedIntSqlType;
+  readonly composite: boolean;
+}
+
+export interface ForeignKeyDescriptor {
+  readonly columns: readonly string[];
+  readonly referencedTable: string;
+  readonly referencedColumns: readonly string[];
+  readonly dbType: UnsignedIntSqlType;
+  readonly nullable: boolean;
+  readonly onDelete: ReferentialAction;
+  readonly onUpdate: ReferentialAction;
+  readonly baseline01TransitionalOnDelete?: ReferentialAction;
+}
+
+export interface ExpectedEntityDescriptor {
+  readonly tableName: string;
+  readonly exportName: string;
+  readonly modulePath: string;
+  readonly implementationStatus: EntityImplementationStatus;
+  readonly primaryKey: PrimaryKeyDescriptor;
+  readonly foreignKeys: readonly ForeignKeyDescriptor[];
+  readonly uniqueAndCheckInvariants: readonly string[];
+}
+
+export interface ExpectedMigrationDescriptor {
+  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  readonly versionTimestamp: string;
+  readonly baseName: string;
+  readonly className: string;
+  readonly fileName: string;
+  readonly modulePath: string;
+  readonly dependsOnOrders: readonly number[];
+  readonly status: MigrationImplementationStatus;
+  readonly scopeSummary: string;
+}
+
+export interface DeclarativeBaselineManifest {
+  readonly status: typeof BASELINE_REGISTRY_STATUS;
+  readonly isExecutable: false;
+  readonly incompleteReasons: typeof BASELINE_INCOMPLETE_REASONS;
+  readonly entities: readonly ExpectedEntityDescriptor[];
+  readonly migrations: readonly ExpectedMigrationDescriptor[];
+}
+
+export interface ExecutableBaselineRegistry {
+  readonly entities: readonly ExplicitClassReference[];
+  readonly migrations: readonly ExplicitClassReference[];
+}
+
+function deepFreeze<T>(target: T): Readonly<T> {
+  if (typeof target !== 'object' || target === null) {
+    return target;
+  }
+
+  Object.freeze(target);
+
+  for (const key of Reflect.ownKeys(target)) {
+    const value = (target as Record<PropertyKey, unknown>)[key];
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      !Object.isFrozen(value)
+    ) {
+      deepFreeze(value);
+    }
+  }
+
+  return target;
+}
+
+export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
+  deepFreeze([
+    {
+      tableName: 'paises',
+      exportName: 'Pais',
+      modulePath: 'src/referenciales/geograficos/pais/entities/pais.entity.ts',
+      implementationStatus: 'EXISTING_PENDING_BASELINE_ADAPTATION',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [],
+      uniqueAndCheckInvariants: [
+        'codigo_aplicacion UNIQUE estable',
+        'codigo_oficial nullable UNIQUE',
+      ],
+    },
+    {
+      tableName: 'departamentos',
+      exportName: 'Departamento',
+      modulePath:
+        'src/referenciales/geograficos/departamento/entities/departamento.entity.ts',
+      implementationStatus: 'EXISTING_PENDING_BASELINE_ADAPTATION',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['pais_id'],
+          referencedTable: 'paises',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(pais_id,codigo_aplicacion)',
+        'UNIQUE(pais_id,codigo_oficial)',
+        'tipo IN (department,capital) para alias Asunción',
+      ],
+    },
+    {
+      tableName: 'ciudades',
+      exportName: 'Ciudad',
+      modulePath:
+        'src/referenciales/geograficos/ciudad/entities/ciudad.entity.ts',
+      implementationStatus: 'EXISTING_PENDING_BASELINE_ADAPTATION',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['departamento_id'],
+          referencedTable: 'departamentos',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(departamento_id,codigo_oficial)',
+        'UNIQUE(departamento_id,codigo_aplicacion)',
+      ],
+    },
+    {
+      tableName: 'tipos_documento',
+      exportName: 'TipoDocumento',
+      modulePath:
+        'src/referenciales/parametros/tipos-documento/entities/tipos-documento.entity.ts',
+      implementationStatus: 'EXISTING_LEGACY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [],
+      uniqueAndCheckInvariants: [
+        'catálogo inicial vacío hasta procedencia aprobada',
+      ],
+    },
+    {
+      tableName: 'personas',
+      exportName: 'Persona',
+      modulePath: 'src/gestion/personas/entities/persona.entity.ts',
+      implementationStatus: 'EXISTING_LEGACY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['ciudad_id'],
+          referencedTable: 'ciudades',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'SET NULL',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'baseline 01 conserva SET NULL heredado en ciudad_id sin CHECK sobre esa FK',
+      ],
+    },
+    {
+      tableName: 'persona_documentos',
+      exportName: 'PersonaDocumento',
+      modulePath:
+        'src/gestion/persona-documentos/entities/persona-documento.entity.ts',
+      implementationStatus: 'EXISTING_LEGACY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['persona_id'],
+          referencedTable: 'personas',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'CASCADE',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['tipo_documento_id'],
+          referencedTable: 'tipos_documento',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'baseline 01 conserva CASCADE heredado en persona_id',
+      ],
+    },
+    {
+      tableName: 'roles',
+      exportName: 'Role',
+      modulePath: 'src/referenciales/parametros/roles/entities/role.entity.ts',
+      implementationStatus: 'EXISTING_LEGACY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [],
+      uniqueAndCheckInvariants: [
+        'tabla conservada por compatibilidad de metadata; sin seed Administrador',
+      ],
+    },
+    {
+      tableName: 'usuarios',
+      exportName: 'Usuario',
+      modulePath: 'src/gestion/usuarios/entities/usuario.entity.ts',
+      implementationStatus: 'EXISTING_PENDING_BASELINE_ADAPTATION',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['persona_id'],
+          referencedTable: 'personas',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['rol_id'],
+          referencedTable: 'roles',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(email_normalized)',
+        "account_status NOT NULL default 'pending_email' IN ('pending_email','active','suspended','disabled')",
+        "CHECK (activo IN (0,1) AND activo = (account_status = 'active'))",
+        "CHECK ((account_status = 'active' AND email_verified_at IS NOT NULL) OR (account_status = 'pending_email' AND email_verified_at IS NULL) OR (account_status IN ('suspended','disabled')))",
+      ],
+    },
+    {
+      tableName: 'refresh_tokens',
+      exportName: 'RefreshToken',
+      modulePath: 'src/auth/entities/refresh-token.entity.ts',
+      implementationStatus: 'EXISTING_PENDING_HASH_MIGRATION_08',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['usuario_id'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+          baseline01TransitionalOnDelete: 'CASCADE',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'baseline 01 conserva CASCADE transitorio; migración 08 cambia a RESTRICT y token_hash UNIQUE binary(32)',
+      ],
+    },
+    {
+      tableName: 'password_reset_tokens',
+      exportName: 'PasswordResetToken',
+      modulePath: 'src/auth/entities/password-reset-token.entity.ts',
+      implementationStatus: 'EXISTING_PENDING_HASH_MIGRATION_08',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['usuario_id'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+          baseline01TransitionalOnDelete: 'CASCADE',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'baseline 01 conserva CASCADE transitorio; migración 08 cambia a RESTRICT y token_hash UNIQUE binary(32)',
+      ],
+    },
+    {
+      tableName: 'platform_roles',
+      exportName: 'PlatformRole',
+      modulePath: 'src/identidad/entities/platform-role.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(code)',
+        'catálogo de plataforma separado de clinic_roles',
+      ],
+    },
+    {
+      tableName: 'user_platform_roles',
+      exportName: 'UserPlatformRole',
+      modulePath: 'src/identidad/entities/user-platform-role.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['user_id'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['role_id'],
+          referencedTable: 'platform_roles',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(user_id,role_id)',
+        'cero asignaciones en seed',
+      ],
+    },
+    {
+      tableName: 'clinics',
+      exportName: 'Clinic',
+      modulePath: 'src/organizacion/entities/clinic.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(id)',
+        'tenant empresa=clínica sin fiscalidad ni RUC obligatorio',
+      ],
+    },
+    {
+      tableName: 'clinic_roles',
+      exportName: 'ClinicRole',
+      modulePath: 'src/organizacion/entities/clinic-role.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(code)',
+        'staff_future reservado sin permisos',
+      ],
+    },
+    {
+      tableName: 'clinic_permissions',
+      exportName: 'ClinicPermission',
+      modulePath: 'src/organizacion/entities/clinic-permission.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [],
+      uniqueAndCheckInvariants: ['UNIQUE(code)'],
+    },
+    {
+      tableName: 'clinic_role_permissions',
+      exportName: 'ClinicRolePermission',
+      modulePath: 'src/organizacion/entities/clinic-role-permission.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['role_id'],
+          referencedTable: 'clinic_roles',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['permission_id'],
+          referencedTable: 'clinic_permissions',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(role_id,permission_id)',
+        'FKs no admiten platform_roles',
+      ],
+    },
+    {
+      tableName: 'clinic_memberships',
+      exportName: 'ClinicMembership',
+      modulePath: 'src/organizacion/entities/clinic-membership.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['user_id'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,user_id)',
+        'UNIQUE(clinic_id,id)',
+        'sin clinic_role_id singular; mantiene estado y authz_version',
+      ],
+    },
+    {
+      tableName: 'clinic_membership_roles',
+      exportName: 'ClinicMembershipRole',
+      modulePath: 'src/organizacion/entities/clinic-membership-role.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['clinic_id', 'membership_id', 'clinic_role_id'],
+        dbType: 'int unsigned',
+        composite: true,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id', 'membership_id'],
+          referencedTable: 'clinic_memberships',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_role_id'],
+          referencedTable: 'clinic_roles',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'PK compuesta (clinic_id,membership_id,clinic_role_id) int unsigned',
+        'FK compuesta (clinic_id,membership_id) -> clinic_memberships(clinic_id,id)',
+        "status IN ('active','revoked')",
+      ],
+    },
+    {
+      tableName: 'clinic_employees',
+      exportName: 'ClinicEmployee',
+      modulePath: 'src/organizacion/entities/clinic-employee.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'membership_id'],
+          referencedTable: 'clinic_memberships',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,employee_code)',
+        'UNIQUE(clinic_id,membership_id)',
+        'UNIQUE(clinic_id,id)',
+        'FK compuesta (clinic_id,membership_id) a clinic_memberships(clinic_id,id) de la misma clínica',
+      ],
+    },
+    {
+      tableName: 'email_verification_tokens',
+      exportName: 'EmailVerificationToken',
+      modulePath:
+        'src/identidad/entities/email-verification-token.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['user_id'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(token_hash) binary(32)',
+        'UNIQUE(user_id,purpose,active_slot)',
+        'CHECK ((consumed_at IS NULL AND revoked_at IS NULL AND active_slot IS NOT NULL AND active_slot=1) OR ((consumed_at IS NOT NULL OR revoked_at IS NOT NULL) AND active_slot IS NULL))',
+        'CHECK (NOT (consumed_at IS NOT NULL AND revoked_at IS NOT NULL))',
+        'CHECK (expires_at > created_at)',
+      ],
+    },
+    {
+      tableName: 'clinic_invitations',
+      exportName: 'ClinicInvitation',
+      modulePath: 'src/organizacion/entities/clinic-invitation.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['role_id'],
+          referencedTable: 'clinic_roles',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['invited_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['accepted_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(token_hash) binary(32)',
+        'UNIQUE(clinic_id,email_normalized,active_slot)',
+        'CHECK pendiente -> active_slot=1 y terminal -> active_slot IS NULL',
+      ],
+    },
+    {
+      tableName: 'security_events',
+      exportName: 'SecurityEvent',
+      modulePath: 'src/identidad/entities/security-event.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['actor_user_id'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['subject_user_id'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'evento mínimo de verificación/invitación/privilegio sin secretos ni correo',
+      ],
+    },
+  ]);
+
+export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[] =
+  deepFreeze([
+    {
+      order: 1,
+      versionTimestamp: '1800000000001',
+      baseName: 'IdentityLegacyBaseline',
+      className: 'IdentityLegacyBaseline1800000000001',
+      fileName: '1800000000001-IdentityLegacyBaseline.ts',
+      modulePath:
+        'src/database/migrations/1800000000001-IdentityLegacyBaseline.ts',
+      dependsOnOrders: [],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'paises, departamentos, ciudades, tipos_documento, personas, persona_documentos, roles, usuarios y refresh/reset vacíos compatibles',
+    },
+    {
+      order: 2,
+      versionTimestamp: '1800000000002',
+      baseName: 'AccountAndGeographicKeys',
+      className: 'AccountAndGeographicKeys1800000000002',
+      fileName: '1800000000002-AccountAndGeographicKeys.ts',
+      modulePath:
+        'src/database/migrations/1800000000002-AccountAndGeographicKeys.ts',
+      dependsOnOrders: [1],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'account_status/email_verified_at/versiones/email_normalized, rol_id nullable, claves geográficas y tipo capital con CHECKs',
+    },
+    {
+      order: 3,
+      versionTimestamp: '1800000000003',
+      baseName: 'EmailVerification',
+      className: 'EmailVerification1800000000003',
+      fileName: '1800000000003-EmailVerification.ts',
+      modulePath: 'src/database/migrations/1800000000003-EmailVerification.ts',
+      dependsOnOrders: [2],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'email_verification_tokens con hash binary(32), active_slot y restricciones CHECK/UNIQUE',
+    },
+    {
+      order: 4,
+      versionTimestamp: '1800000000004',
+      baseName: 'PlatformRoles',
+      className: 'PlatformRoles1800000000004',
+      fileName: '1800000000004-PlatformRoles.ts',
+      modulePath: 'src/database/migrations/1800000000004-PlatformRoles.ts',
+      dependsOnOrders: [2],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'platform_roles y user_platform_roles con FK RESTRICT y UNIQUE(user_id,role_id)',
+    },
+    {
+      order: 5,
+      versionTimestamp: '1800000000005',
+      baseName: 'ClinicsAndRoles',
+      className: 'ClinicsAndRoles1800000000005',
+      fileName: '1800000000005-ClinicsAndRoles.ts',
+      modulePath: 'src/database/migrations/1800000000005-ClinicsAndRoles.ts',
+      dependsOnOrders: [2],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'clinics, clinic_roles, clinic_permissions y clinic_role_permissions',
+    },
+    {
+      order: 6,
+      versionTimestamp: '1800000000006',
+      baseName: 'MembershipsAndEmployees',
+      className: 'MembershipsAndEmployees1800000000006',
+      fileName: '1800000000006-MembershipsAndEmployees.ts',
+      modulePath:
+        'src/database/migrations/1800000000006-MembershipsAndEmployees.ts',
+      dependsOnOrders: [4, 5],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'clinic_memberships, junction multirrol clinic_membership_roles y clinic_employees con FK compuesta (clinic_id,membership_id)',
+    },
+    {
+      order: 7,
+      versionTimestamp: '1800000000007',
+      baseName: 'InvitationsAndEvents',
+      className: 'InvitationsAndEvents1800000000007',
+      fileName: '1800000000007-InvitationsAndEvents.ts',
+      modulePath:
+        'src/database/migrations/1800000000007-InvitationsAndEvents.ts',
+      dependsOnOrders: [3, 4, 5, 6],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'clinic_invitations con active_slot y security_events mínimos restringidos',
+    },
+    {
+      order: 8,
+      versionTimestamp: '1800000000008',
+      baseName: 'HashedAuthTokens',
+      className: 'HashedAuthTokens1800000000008',
+      fileName: '1800000000008-HashedAuthTokens.ts',
+      modulePath: 'src/database/migrations/1800000000008-HashedAuthTokens.ts',
+      dependsOnOrders: [1],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'reemplazo de columnas plaintext en refresh_tokens y password_reset_tokens por token_hash binary(32) y FK RESTRICT',
+    },
+  ]);
+
+export const DECLARATIVE_BASELINE_MANIFEST: DeclarativeBaselineManifest =
+  deepFreeze({
+    status: BASELINE_REGISTRY_STATUS,
+    isExecutable: false,
+    incompleteReasons: BASELINE_INCOMPLETE_REASONS,
+    entities: EXPECTED_BASELINE_ENTITIES,
+    migrations: EXPECTED_BASELINE_MIGRATIONS,
+  });
+
+export function getDeclarativeBaselineManifest(): DeclarativeBaselineManifest {
+  if (arguments.length > 0) {
+    throw new Error(
+      'El manifiesto declarativo es cerrado y versionado; no acepta overrides, flags ni parámetros del caller.',
+    );
+  }
+
+  return DECLARATIVE_BASELINE_MANIFEST;
+}
+
+/**
+ * El registro ejecutable permanece indisponible (fail-closed) hasta que las
+ * entidades y las ocho migraciones reales sean implementadas y revisadas en
+ * G02–G09 y el mecanismo UTC de pool quede resuelto.
+ */
+export function getExecutableBaselineRegistry(
+  ..._rejectedCallerArgs: readonly unknown[]
+): ExecutableBaselineRegistry {
+  const reasons = Object.values(BASELINE_INCOMPLETE_REASONS).join(', ');
+  throw new Error(
+    `Registro ejecutable indisponible (status=${BASELINE_REGISTRY_STATUS}): ${reasons}. Prohibido desbloquear por parámetros del caller o stubs.`,
+  );
+}

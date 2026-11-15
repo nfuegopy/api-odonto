@@ -1,0 +1,100 @@
+# compiled output
+/dist
+/node_modules
+/build
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+
+# Tests
+/coverage
+/.nyc_output
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# temp directory
+.temp
+.tmp
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Diagnostic reports (https://nodejs.org/api/report.html)
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Firebase Credentials
+google-credentials.json
+firebase-credentials.json
+
+# Postman collections (datos locales de prueba, no se suben)
+/collection
+/colection
+
+# Schema SQL (referencia local, no se sube al repo)
+schema_bd_sis_iva.sql
+.jsongraphify-out/
+.graphify/
+raw/
+uploads/
+graphify-out/
+.graphify/
+raw/
+uploads/
+
+# Exclusiones obligatorias del proyecto odontologico
+**/.env
+**/.env.*
+!**/.env.example
+**/.ai-local/
+**/node_modules/
+**/vendor/
+**/.npm-cache/
+**/.composer-cache/
+**/coverage/
+**/dist/
+**/build/
+**/*.log
+**/*.sql
+**/*.sql.gz
+**/*.dump
+**/*.bak
+**/*.sqlite*
+**/*.pem
+**/*.key
+**/auth.json
+**/*credentials*.json
+**/*.tmp
+**/.phpunit.cache/
