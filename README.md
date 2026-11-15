@@ -1,17 +1,23 @@
-# API Odontológica — entregas aceptadas P1
+# API Odontológica — baseline completa de código
 
-Repositorio independiente: https://github.com/nfuegopy/api-odonto; rama a1.
+NestJS + TypeScript + TypeORM. Repositorio https://github.com/nfuegopy/api-odonto, rama a1. Incluye entrypoint, AppModule, controladores, servicios, DTOs, entidades, guards, correo, catálogos, módulos de negocio, configuración, locks y pruebas. Baseline completa de código no significa esquema o producto odontológico terminados.
 
-Este primer commit contiene únicamente configuración/dependencias de referencia y los archivos aceptados de preparación OD-006: G01-R1, manifiesto M1 y sección geográfica G02a. No es una API completa ni lista para arrancar. El código de la copia que todavía no fue aceptado para publicación permanece local y sin rastrear; no se incorpora implícitamente por este commit.
+## Instalación y build
 
-Registro INCOMPLETE; factory DataSource bloqueada. Migración 01 parcial: paises, departamentos, ciudades. No ejecutar DDL/seeds ni habilitar runtime; UTC para todo el pool, resto de entidades/migraciones y autorización DB1 siguen pendientes. synchronize/migrationsRun/dropSchema permanecen false.
-
-Evidencia en docs/VALIDACION_OD_006_G01_R1.md, docs/VALIDACION_OD_006_G01_M1.md y docs/VALIDACION_OD_006_G02a.md. SQL documental manual, no ejecutable, en docs/database/01-baseline-parcial.preview.md. Los informes reflejan el estado de aceptación de cada entrega; las restricciones históricas Git se sustituyen por autorización posterior del propietario para lotes aceptados.
-
-Pruebas de este alcance, tras instalar dependencias del lock sin scripts:
+Requisitos usados: Node 22.11.0 y npm. Desde un clone de a1:
 
 ```powershell
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
 node node_modules/jest/bin/jest.js --runInBand --no-cache --runTestsByPath src/database/tests/config.spec.ts src/database/tests/registry.spec.ts src/database/tests/legacy-baseline.spec.ts
 ```
 
-El manifiesto y las pruebas son locales/simuladas; no prueban MySQL ni seguridad clínica runtime. Sin credenciales, usuarios privilegiados, dumps ni datos reales. Orígenes IVA solo como procedencia histórica; nunca remotos del proyecto.
+Revisar scripts nativos antes de habilitarlos. No se necesitan archivos del IVA original para compilar. Se retiró api-core-base:file:, dependencia autorreferente sin consumidores en src que generaba un enlace recursivo.
+
+## Ejecución y limitaciones
+
+.env.example documenta configuración sin secretos: copiarla localmente y generar JWT_SECRET/configurar una BD exclusiva solo cuando se autorice. API 9131; MySQL local propuesto 3306. No ejecutar migraciones ni arrancar API por esta publicación. synchronize=false; factory OD-006 bloqueada, registro INCOMPLETE, migración 01 parcial y UTC del pool pendiente. AppModule heredado requiere más tablas que esta baseline parcial; reconciliación pendiente en OD-006. No hay usuarios iniciales ni seguridad clínica certificada.
+
+IVA/OCR, contribuyentes, comprobantes, suscripciones/cobranzas y RG90 se conservan por sus dependencias. Sin facturas, RUC de clientes, dumps o credenciales. SMTP/Google/R2 no configurados. El correo heredado conserva branding IVA y bienvenida con contraseña: no habilitar entrega real hasta adaptar verificación. Se retiró el BCC fijo externo y se reemplazó contraseña temporal compartida por CSPRNG. OCR puede descargar su modelo español al usarse; no se publica ese artefacto runtime.
+
+Tests plantilla/e2e se conservan sin declararlos aprobados; e2e importa AppModule y no debe ejecutarse sin BD exclusiva. Evidencia de las suites autorizadas en docs. SQL de docs/database es documental, no script de producción. G02b pausado durante corrección de publicación. No dependencias, env real, logs, caches, datos o AI handoffs versionados.
