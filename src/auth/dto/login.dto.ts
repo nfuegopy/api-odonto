@@ -1,10 +1,10 @@
 /* eslint-disable prettier/prettier */
 
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString } from 'class-validator';
+import { NormalizedAccountEmail } from '../../gestion/usuarios/dto/create-usuario.dto';
 
 export class LoginDto {
-  @IsEmail()
-  @IsNotEmpty()
+  @NormalizedAccountEmail()
   email: string;
 
   @IsString()

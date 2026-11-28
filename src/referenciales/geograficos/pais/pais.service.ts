@@ -2,6 +2,7 @@
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { randomUUID } from 'node:crypto';
 import { FindManyOptions, Like, Repository } from 'typeorm';
 import { CreatePaisDto } from './dto/create-pais.dto';
 import { UpdatePaisDto } from './dto/update-pais.dto';
@@ -17,14 +18,20 @@ export class PaisService {
 
   // Crea una sola instancia de País.
   async create(createPaisDto: CreatePaisDto): Promise<Pais> {
-    const nuevoPais = this.paisRepository.create(createPaisDto);
+    const nuevoPais = this.paisRepository.create(this.datosAlta(createPaisDto));
     return await this.paisRepository.save(nuevoPais);
   }
 
   // Crea múltiples instancias de País a partir de un arreglo.
   async createMasivo(createPaisDtos: CreatePaisDto[]): Promise<Pais[]> {
-    const nuevosPaises = this.paisRepository.create(createPaisDtos);
+    const nuevosPaises = this.paisRepository.create(
+      createPaisDtos.map((dto) => this.datosAlta(dto)),
+    );
     return await this.paisRepository.save(nuevosPaises);
+  }
+
+  private datosAlta({ nombre }: CreatePaisDto) {
+    return { nombre, codigo_aplicacion: randomUUID() };
   }
 
   // Busca todos los países. Si se provee un 'nombre', filtra los resultados.

@@ -2,6 +2,7 @@
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { randomUUID } from 'node:crypto';
 import { FindManyOptions, Like, Repository } from 'typeorm';
 import { CreateDepartamentoDto } from './dto/create-departamento.dto';
 import { UpdateDepartamentoDto } from './dto/update-departamento.dto';
@@ -18,7 +19,7 @@ export class DepartamentoService {
     createDepartamentoDto: CreateDepartamentoDto,
   ): Promise<Departamento> {
     const nuevoDepto = this.departamentoRepository.create(
-      createDepartamentoDto,
+      this.datosAlta(createDepartamentoDto),
     );
     return await this.departamentoRepository.save(nuevoDepto);
   }
@@ -26,8 +27,14 @@ export class DepartamentoService {
   async createMasivo(
     createDeptoDtos: CreateDepartamentoDto[],
   ): Promise<Departamento[]> {
-    const nuevosDeptos = this.departamentoRepository.create(createDeptoDtos);
+    const nuevosDeptos = this.departamentoRepository.create(
+      createDeptoDtos.map((dto) => this.datosAlta(dto)),
+    );
     return await this.departamentoRepository.save(nuevosDeptos);
+  }
+
+  private datosAlta({ nombre, pais_id }: CreateDepartamentoDto) {
+    return { nombre, pais_id, codigo_aplicacion: randomUUID() };
   }
 
   async findAll(nombre?: string): Promise<Departamento[]> {

@@ -2,6 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { IEmailProvider } from '../interfaces/email-provider.interface';
 import { MailerService } from '@nestjs-modules/mailer';
 
+export const SMTP_SEND_SUCCESS_LOG = '[SMTP] Correo enviado exitosamente.';
+export const SMTP_SEND_FAILURE_LOG = '[SMTP] Error al enviar correo.';
+
 @Injectable()
 export class SmtpEmailProvider implements IEmailProvider {
   private readonly logger = new Logger(SmtpEmailProvider.name);
@@ -18,16 +21,12 @@ export class SmtpEmailProvider implements IEmailProvider {
         to: to,
         subject: subject,
         html: htmlBody,
-        // El 'from' se toma por defecto del Module, pero se puede sobreescribir aquí si es necesario
       });
 
-      this.logger.log(`📧 [SMTP] Correo enviado exitosamente a: ${to}`);
+      this.logger.log(SMTP_SEND_SUCCESS_LOG);
     } catch (error) {
-      this.logger.error(
-        `❌ [SMTP] Error enviando correo a ${to}: ${error.message}`,
-        error.stack,
-      );
-      throw error; // Re-lanzamos para que el servicio superior lo maneje
+      this.logger.error(SMTP_SEND_FAILURE_LOG);
+      throw error;
     }
   }
 }

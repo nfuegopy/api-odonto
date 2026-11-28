@@ -1,8 +1,7 @@
 /* eslint-disable prettier/prettier */
-import { IsEmail, IsNotEmpty } from 'class-validator';
+import { NormalizedAccountEmail } from '../../gestion/usuarios/dto/create-usuario.dto';
 
 export class ForgotPasswordDto {
-  @IsEmail()
-  @IsNotEmpty()
+  @NormalizedAccountEmail()
   email: string;
 }

@@ -1,30 +1,42 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable prettier/prettier */
-
 import {
   Injectable,
   ConflictException,
   NotFoundException,
   BadRequestException,
-  Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, EntityManager } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PaginatedResult } from '../../common/interfaces/paginated-result.interface';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { Usuario } from './entities/usuario.entity';
 import { PersonasService } from '../personas/personas.service';
-import { Persona } from '../personas/entities/persona.entity';
 import { PersonaDocumento } from '../persona-documentos/entities/persona-documento.entity';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { NotificationsService } from '../../common/notifications/notifications.service';
+import { RefreshToken } from '../../auth/entities/refresh-token.entity';
+import { PasswordResetToken } from '../../auth/entities/password-reset-token.entity';
+
+export function normalizeAccountEmail(value: string): string {
+  if (typeof value !== 'string')
+    throw new BadRequestException('Correo invalido.');
+  if (!/^[\x20-\x7e]+$/.test(value))
+    throw new BadRequestException('Correo invalido.');
+  const email = value.trim().toLowerCase();
+  if (
+    email.length > 255 ||
+    !/^[\x21-\x7e]+$/.test(email) ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    throw new BadRequestException('Correo invalido.');
+  }
+  return email;
+}
 
 @Injectable()
 export class UsuariosService {
-  private readonly logger = new Logger(UsuariosService.name);
-
   constructor(
     @InjectRepository(Usuario)
     private readonly usuarioRepository: Repository<Usuario>,
@@ -34,68 +46,64 @@ export class UsuariosService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  async create(createUsuarioDto: CreateUsuarioDto): Promise<Usuario> {
-    // MODIFICACIÓN CLAVE: Desestructuramos 'es_temporal' forzando el tipo 'any'
-    // para que acepte propiedades extras que no están en el DTO original.
-    const {
-      email,
-      password,
-      rol_id,
-      persona_id,
-      persona: personaData,
-      es_temporal, // <--- Capturamos la bandera aquí
-    } = createUsuarioDto as any;
-
-    const emailExistente = await this.usuarioRepository.findOneBy({ email });
-    if (emailExistente) {
-      throw new ConflictException(`El email ${email} ya está en uso.`);
+  private duplicate(error: unknown): never {
+    // The unique database constraint also handles concurrent normalized inserts.
+    if (
+      (error as { code?: string })?.code === 'ER_DUP_ENTRY' ||
+      (error as { driverError?: { code?: string } })?.driverError?.code ===
+        'ER_DUP_ENTRY'
+    ) {
+      throw new ConflictException('Correo ya registrado.');
     }
+    throw error;
+  }
 
-    let personaParaAsociar: Persona;
-
-    if (persona_id) {
-      personaParaAsociar = await this.personasService.findOne(persona_id);
-    } else if (personaData) {
-      const primerDocumento = personaData.documentos[0];
-      const documentoExistente = await this.documentoRepository.findOne({
-        where: {
-          tipo_documento_id: primerDocumento.tipo_documento_id,
-          numero: primerDocumento.numero,
-        },
-        relations: ['persona'],
-      });
-
-      personaParaAsociar = documentoExistente
-        ? documentoExistente.persona
-        : await this.personasService.create(personaData);
+  async create(
+    dto: CreateUsuarioDto & { es_temporal?: boolean },
+  ): Promise<Usuario> {
+    const email = normalizeAccountEmail(dto.email);
+    if (await this.usuarioRepository.findOneBy({ email_normalized: email })) {
+      throw new ConflictException('Correo ya registrado.');
+    }
+    let persona;
+    if (dto.persona_id) {
+      persona = await this.personasService.findOne(dto.persona_id);
+    } else if (dto.persona) {
+      const document = dto.persona.documentos?.[0];
+      const existing = document
+        ? await this.documentoRepository.findOne({
+            where: {
+              tipo_documento_id: document.tipo_documento_id,
+              numero: document.numero,
+            },
+            relations: ['persona'],
+          })
+        : null;
+      persona =
+        existing?.persona ?? (await this.personasService.create(dto.persona));
     } else {
-      throw new BadRequestException(
-        'Debe proporcionar un "persona_id" o los datos de una "persona".',
-      );
+      throw new BadRequestException('Debe proporcionar persona_id o persona.');
     }
-
-    const nuevoUsuario = this.usuarioRepository.create({
+    const usuario = this.usuarioRepository.create({
       email,
-      password,
-      rol_id,
-      persona_id: personaParaAsociar.id,
-      // Guardamos la bandera. Si no viene (creación normal), será false.
-      es_temporal: es_temporal || false,
+      email_normalized: email,
+      password: dto.password,
+      persona_id: persona.id,
+      // Privileges/activation are never provisioned by this legacy creation path.
+      rol_id: null,
+      account_status: 'pending_email',
+      activo: false,
+      email_verified_at: null,
+      email_version: 1,
+      authz_version: 1,
+      es_temporal: dto.es_temporal === true,
     });
-
-    const usuarioGuardado = await this.usuarioRepository.save(nuevoUsuario);
-
-    // Envío de bienvenida solo para usuarios no temporales (no auto-creados)
-    if (!es_temporal) {
-      const passwordPlano = password; // capturado antes del @BeforeInsert que hashea
-      this.notificationsService
-        .sendBienvenidaEmail(email, personaParaAsociar.nombre, passwordPlano)
-        .catch((err: Error) =>
-          this.logger.error(`Error enviando bienvenida a ${email}: ${err.message}`),
-        );
+    try {
+      // No welcome-email API accepts a plaintext password safely. Do not call it.
+      return await this.usuarioRepository.save(usuario);
+    } catch (error) {
+      return this.duplicate(error);
     }
-
-    return usuarioGuardado;
   }
 
   async findAll(page = 1, limit = 20): Promise<PaginatedResult<Usuario>> {
@@ -107,111 +115,165 @@ export class UsuariosService {
   }
 
   async findOne(id: number): Promise<Usuario> {
-    const usuario = await this.usuarioRepository.findOneBy({ id });
-    if (!usuario) {
-      throw new NotFoundException(`Usuario con ID ${id} no encontrado.`);
-    }
-    return usuario;
+    const user = await this.usuarioRepository.findOneBy({ id });
+    if (!user) throw new NotFoundException('Usuario no encontrado.');
+    return user;
   }
 
-  async update(
+  /** All credential writers and issuers lock the same user FIRST. */
+  async withLockedUser<T>(
     id: number,
-    updateUsuarioDto: UpdateUsuarioDto,
-  ): Promise<Usuario> {
-    const usuario = await this.findOne(id);
+    work: (user: Usuario, manager: EntityManager) => Promise<T>,
+  ): Promise<T> {
+    return this.usuarioRepository.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(Usuario);
+      const user = await repo.findOne({
+        where: { id },
+        loadEagerRelations: false,
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!user) throw new NotFoundException('Usuario no encontrado.');
+      return work(user, manager);
+    });
+  }
 
-    // Si viene una nueva contraseña, hashearla antes de guardar.
-    // @BeforeInsert() de la entidad no corre en UPDATE, solo en INSERT.
-    if (updateUsuarioDto.password) {
-      updateUsuarioDto.password = await bcrypt.hash(updateUsuarioDto.password, 10);
+  private async revokeCredentials(
+    id: number,
+    manager: EntityManager,
+  ): Promise<void> {
+    await manager
+      .getRepository(RefreshToken)
+      .update({ usuario_id: id, revocado: false }, { revocado: true });
+    await manager
+      .getRepository(PasswordResetToken)
+      .update({ usuario_id: id, usado: false }, { usado: true });
+  }
+
+  async update(id: number, dto: UpdateUsuarioDto): Promise<Usuario> {
+    const allowed = new Set(['email', 'password', 'persona_id']);
+    if (Object.keys(dto).some((key) => !allowed.has(key))) {
+      throw new BadRequestException(
+        'Cambio de estado, permisos o persona anidada no habilitado en esta ruta.',
+      );
     }
-
-    this.usuarioRepository.merge(usuario, updateUsuarioDto);
-    return this.usuarioRepository.save(usuario);
+    const email =
+      dto.email === undefined ? undefined : normalizeAccountEmail(dto.email);
+    const hash =
+      dto.password === undefined
+        ? undefined
+        : await bcrypt.hash(dto.password, 10);
+    try {
+      return await this.withLockedUser(id, async (user, manager) => {
+        const repo = manager.getRepository(Usuario);
+        const emailChanged =
+          email !== undefined && email !== user.email_normalized;
+        if (emailChanged) {
+          const duplicate = await repo.findOneBy({ email_normalized: email });
+          if (duplicate && duplicate.id !== id)
+            throw new ConflictException('Correo ya registrado.');
+          user.email = email!;
+          user.email_normalized = email!;
+          user.email_version += 1;
+          user.email_verified_at = null;
+          // Never lift a suspended/disabled account through an email change.
+          if (user.account_status === 'active')
+            user.account_status = 'pending_email';
+          user.activo = false;
+        }
+        if (dto.persona_id !== undefined) user.persona_id = dto.persona_id;
+        if (hash !== undefined) {
+          await this.updatePassword(id, hash, manager);
+          user.password = hash;
+          user.authz_version += 1;
+        } else if (emailChanged) {
+          user.authz_version += 1;
+          await this.revokeCredentials(id, manager);
+        }
+        if (emailChanged || dto.persona_id !== undefined)
+          await repo.update(id, {
+            ...(emailChanged
+              ? {
+                  email: user.email,
+                  email_normalized: user.email_normalized,
+                  email_version: user.email_version,
+                  email_verified_at: null,
+                  account_status: user.account_status,
+                  activo: false,
+                }
+              : {}),
+            ...(dto.persona_id !== undefined
+              ? { persona_id: dto.persona_id }
+              : {}),
+            ...(emailChanged && hash === undefined
+              ? { authz_version: () => 'authz_version + 1' }
+              : {}),
+          });
+        return (await repo.findOne({ where: { id } }))!;
+      });
+    } catch (error) {
+      return this.duplicate(error);
+    }
   }
 
   async remove(id: number) {
-    const usuario = await this.findOne(id);
-    await this.usuarioRepository.remove(usuario);
-    return { message: `Usuario con ID ${id} eliminado.` };
+    const user = await this.findOne(id);
+    await this.usuarioRepository.remove(user);
+    return { message: 'Usuario eliminado.' };
   }
 
-  // Se mantiene con las relaciones necesarias para Auth y Cotizaciones
-  async updatePassword(id: number, hashedPassword: string): Promise<void> {
-    await this.usuarioRepository.update(id, { password: hashedPassword });
+  /** With an external manager, the caller already holds the user row lock. */
+  async updatePassword(
+    id: number,
+    hashedPassword: string,
+    manager?: EntityManager,
+  ): Promise<void> {
+    const write = async (tx: EntityManager) => {
+      const result = await tx.getRepository(Usuario).update(id, {
+        password: hashedPassword,
+        authz_version: () => 'authz_version + 1',
+      });
+      if (result.affected !== 1)
+        throw new NotFoundException('Usuario no encontrado.');
+      await this.revokeCredentials(id, tx);
+    };
+    if (manager) return write(manager);
+    return this.withLockedUser(id, async (_user, tx) => write(tx));
   }
 
   async findByEmail(email: string): Promise<Usuario | undefined> {
-    const user = await this.usuarioRepository.findOne({
-      where: { email },
-      relations: ['persona', 'rol'],
-    });
-    return user ?? undefined;
+    let normalized: string;
+    try {
+      normalized = normalizeAccountEmail(email);
+    } catch {
+      return undefined;
+    }
+    return (
+      (await this.usuarioRepository.findOne({
+        where: { email_normalized: normalized },
+        relations: ['persona', 'rol'],
+      })) ?? undefined
+    );
   }
 
-  // Busca o crea un usuario autenticado con Google (sin cédula requerida)
-  async findOrCreateGoogleUser(data: {
+  async findOrCreateGoogleUser(_data: {
     email: string;
     nombre: string;
     apellido: string;
   }): Promise<Usuario> {
-    const existing = await this.usuarioRepository.findOne({
-      where: { email: data.email },
-      relations: ['persona', 'rol'],
-    });
-    if (existing) return existing;
-
-    const persona = await this.personasService.create({
-      nombre: data.nombre,
-      apellido: data.apellido || 'Sin apellido',
-      documentos: [],
-    } as any);
-
-    // Password aleatorio — usuarios Google nunca usan login por contraseña
-    const randomPass = crypto.randomBytes(32).toString('hex');
-    const nuevoUsuario = this.usuarioRepository.create({
-      email: data.email,
-      password: randomPass,
-      rol_id: 2, // Contador por defecto para nuevos registros Google
-      persona_id: persona.id,
-      es_temporal: false,
-    });
-
-    const saved = await this.usuarioRepository.save(nuevoUsuario);
-    return (await this.usuarioRepository.findOne({
-      where: { id: saved.id },
-      relations: ['persona', 'rol'],
-    })) as Usuario;
+    throw new ServiceUnavailableException('Google OAuth no disponible.');
   }
 
-  // Metodo creado para cotizacion y creacion automatica de usuarios
   async findOrCreateByEmail(
     email: string,
     datosPersona?: any,
   ): Promise<Usuario> {
-    // 1. Buscamos si ya existe
-    const usuarioExistente = await this.usuarioRepository.findOne({
-      where: { email },
-      relations: ['persona', 'rol'],
-    });
-
-    if (usuarioExistente) {
-      return usuarioExistente;
-    }
-
-    // 2. Si no existe, creamos uno nuevo como Cliente
-    const ROL_CLIENTE_ID = 2;
-
-    // Preparamos el objeto con la bandera es_temporal: true
-    const nuevoUsuarioDto = {
-      email: email,
-      password: crypto.randomBytes(32).toString('hex'), // Sin contraseña temporal compartida
-      rol_id: ROL_CLIENTE_ID,
+    const existing = await this.findByEmail(email);
+    if (existing) return existing;
+    return this.create({
+      email,
+      password: crypto.randomBytes(32).toString('hex'),
       persona: datosPersona,
-      es_temporal: true, // Importante: Marcamos como temporal
-    } as any;
-
-    // Reutilizamos el método create (que ahora ya sabe leer es_temporal)
-    return await this.create(nuevoUsuarioDto);
+      es_temporal: true,
+    });
   }
 }

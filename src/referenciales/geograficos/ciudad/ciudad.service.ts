@@ -2,6 +2,7 @@
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { randomUUID } from 'node:crypto';
 import { FindManyOptions, Like, Repository } from 'typeorm';
 import { CreateCiudadDto } from './dto/create-ciudad.dto';
 import { UpdateCiudadDto } from './dto/update-ciudad.dto';
@@ -15,13 +16,19 @@ export class CiudadService {
   ) {}
 
   async create(createCiudadDto: CreateCiudadDto): Promise<Ciudad> {
-    const nuevaCiudad = this.ciudadRepository.create(createCiudadDto);
+    const nuevaCiudad = this.ciudadRepository.create(this.datosAlta(createCiudadDto));
     return await this.ciudadRepository.save(nuevaCiudad);
   }
 
   async createMasivo(createCiudadDtos: CreateCiudadDto[]): Promise<Ciudad[]> {
-    const nuevasCiudades = this.ciudadRepository.create(createCiudadDtos);
+    const nuevasCiudades = this.ciudadRepository.create(
+      createCiudadDtos.map((dto) => this.datosAlta(dto)),
+    );
     return await this.ciudadRepository.save(nuevasCiudades);
+  }
+
+  private datosAlta({ nombre, departamento_id }: CreateCiudadDto) {
+    return { nombre, departamento_id, codigo_aplicacion: randomUUID() };
   }
 
   async findAll(nombre?: string): Promise<Ciudad[]> {
