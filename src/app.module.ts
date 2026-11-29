@@ -53,6 +53,8 @@ import { ExportacionesModule } from './negocio/exportaciones/exportaciones.modul
       password: process.env.DB_PASSWORD,
       database: process.env.DB_DATABASE,
       charset: 'utf8mb4',
+      // Fechas siempre en UTC (DATETIME no convierte zona horaria).
+      timezone: 'Z',
       autoLoadEntities: true,
       synchronize: false,
     }),

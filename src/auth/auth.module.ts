@@ -8,7 +8,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UsuariosModule } from 'src/gestion/usuarios/usuarios.module';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { GoogleStrategy } from './strategies/google.strategy';
 import { PasswordResetToken } from './entities/password-reset-token.entity';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { TokenCleanupService } from './token-cleanup.service';
@@ -24,13 +23,15 @@ import { TokenCleanupService } from './token-cleanup.service';
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: configService.get<string>('JWT_EXPIRATION'),
+          // Sin expiración el access token sería perpetuo: default seguro de 15 min.
+          expiresIn: configService.get<string>('JWT_EXPIRES_IN') || '15m',
         },
       }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, GoogleStrategy, TokenCleanupService],
+  // GoogleStrategy no se registra: OAuth deshabilitado (503) hasta un flujo seguro.
+  providers: [AuthService, JwtStrategy, TokenCleanupService],
   exports: [JwtStrategy],
 })
 export class AuthModule {}
