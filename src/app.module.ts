@@ -31,16 +31,6 @@ import { GrupoMenuModule } from './referenciales/parametros/grupo-menu/grupo-men
 import { MenuRolModule } from './referenciales/parametros/menu-rol/menu-rol.module';
 import { TiposDocumentoModule } from './referenciales/parametros/tipos-documento/tipos-documento.module';
 
-// Módulos de Negocio y Cobranzas (SaaS)
-import { ContribuyentesModule } from './negocio/contribuyentes/contribuyentes.module';
-import { ComprobantesModule } from './negocio/comprobantes/comprobantes.module';
-import { ComprobantesVentasModule } from './negocio/comprobantes-ventas/comprobantes-ventas.module';
-import { AsignacionesContablesModule } from './negocio/asignaciones-contables/asignaciones-contables.module';
-import { SuscripcionesModule } from './negocio/suscripciones/suscripciones.module';
-import { CuotasPagosModule } from './negocio/cuotas-pagos/cuotas-pagos.module';
-import { OcrTaxModule } from './negocio/ocr-tax/ocr-tax.module';
-import { ExportacionesModule } from './negocio/exportaciones/exportaciones.module';
-
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -83,15 +73,6 @@ import { ExportacionesModule } from './negocio/exportaciones/exportaciones.modul
     GrupoMenuModule,
     MenuRolModule,
     TiposDocumentoModule,
-
-    ContribuyentesModule,
-    ComprobantesModule,
-    ComprobantesVentasModule,
-    AsignacionesContablesModule,
-    SuscripcionesModule,
-    CuotasPagosModule,
-    OcrTaxModule,
-    ExportacionesModule,
   ],
   controllers: [AppController],
   providers: [
