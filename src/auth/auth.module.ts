@@ -11,6 +11,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { PasswordResetToken } from './entities/password-reset-token.entity';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { TokenCleanupService } from './token-cleanup.service';
+import { buildJwtModuleOptions } from './jwt-module.options';
 
 @Module({
   imports: [
@@ -20,13 +21,9 @@ import { TokenCleanupService } from './token-cleanup.service';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
-        signOptions: {
-          // Sin expiración el access token sería perpetuo: default seguro de 15 min.
-          expiresIn: configService.get<string>('JWT_EXPIRES_IN') || '15m',
-        },
-      }),
+      // Sin expiración el access token sería perpetuo: default seguro de 15 min.
+      useFactory: (configService: ConfigService) =>
+        buildJwtModuleOptions(configService),
     }),
   ],
   controllers: [AuthController],

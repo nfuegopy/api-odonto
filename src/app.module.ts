@@ -8,6 +8,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { buildRuntimeTypeOrmOptions } from './database/runtime-typeorm.options';
 
 // Módulos Core / Transversales
 import { AuthModule } from './auth/auth.module';
@@ -35,19 +36,9 @@ import { TiposDocumentoModule } from './referenciales/parametros/tipos-documento
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
 
-    TypeOrmModule.forRoot({
-      type: 'mysql',
-      host: process.env.DB_HOST,
-      port: parseInt(process.env.DB_PORT || '3306', 10),
-      username: process.env.DB_USERNAME,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_DATABASE,
-      charset: 'utf8mb4',
-      // Fechas siempre en UTC (DATETIME no convierte zona horaria).
-      timezone: 'Z',
-      autoLoadEntities: true,
-      synchronize: false,
-    }),
+    // Se evalúa después de ConfigModule.forRoot (orden del arreglo): lee .env cargado.
+    // Sesión MySQL en UTC en cada conexión del pool (F1).
+    TypeOrmModule.forRoot(buildRuntimeTypeOrmOptions()),
 
     // Rate limiting global: 100 req/min por IP
     // El endpoint /auth/login tiene límite propio de 5/min via @Throttle
