@@ -1,4 +1,4 @@
-import { existsSync } from 'fs';
+import { existsSync, readdirSync } from 'fs';
 import { resolve } from 'path';
 import { DataSource, getMetadataArgsStorage, type QueryRunner } from 'typeorm';
 import {
@@ -226,7 +226,14 @@ describe('OD-006-G06 — migración 05 ClinicsAndRoles (offline, QueryRunner sim
       );
     }
     expect(ALL_DDL.match(/CREATE TABLE/g)).toHaveLength(4);
-    expect(existsSync(resolve(API_ROOT, 'src/database/seeds'))).toBe(false);
+    // Solo pueden existir los seeds aprobados en G11; ninguna migración siembra datos.
+    const seedsDir = resolve(API_ROOT, 'src/database/seeds');
+    if (existsSync(seedsDir)) {
+      expect(readdirSync(seedsDir).sort()).toEqual([
+        'roles.seed.ts',
+        'run-seeds.ts',
+      ]);
+    }
   });
 
   it('sin acceso clínico desde roles de plataforma: solo referencias a los catálogos clínicos', () => {
