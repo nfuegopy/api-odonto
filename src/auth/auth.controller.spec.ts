@@ -21,6 +21,8 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CreateUsuarioDto } from '../gestion/usuarios/dto/create-usuario.dto';
 import { UpdateUsuarioDto } from '../gestion/usuarios/dto/update-usuario.dto';
 import { UsuariosService } from '../gestion/usuarios/usuarios.service';
+import { RegisterDto } from './dto/register.dto';
+import { EmailVerificationService } from '../identidad/email-verification.service';
 
 jest.mock('../common/guards/menu-rol.guard', () => ({
   MenuRolGuard: class {},
@@ -36,10 +38,16 @@ const users = {
   findOne: jest.fn(),
   findOrCreateGoogleUser: jest.fn(),
 };
+const verification = {
+  register: jest.fn(),
+  resend: jest.fn(),
+  confirm: jest.fn(),
+};
 const controller = new AuthController(
   auth as unknown as AuthService,
   users as unknown as UsuariosService,
   new ConfigService({}),
+  verification as unknown as EmailVerificationService,
 );
 const pipe = new ValidationPipe({
   transform: true,
@@ -208,17 +216,23 @@ describe('Account email HTTP contract', () => {
     expect(auth.forgotPassword).toHaveBeenCalledWith(email);
   });
 
-  it('accepts safe registration without a role', async () => {
-    users.create.mockResolvedValue({ id: 7, email, rol: null });
-
-    const dto = await validateBody(CreateUsuarioDto, {
+  it('public registration forwards only allowlisted fields and never calls the legacy admin creation', async () => {
+    const dto = await validateBody(RegisterDto, {
       email: rawEmail,
       password,
-      persona_id: 3,
+      password_confirmation: password,
+      nombre: '  Ana ',
+      apellido: 'Prueba',
     });
-    expect(dto).toEqual({ email, password, persona_id: 3 });
-    await controller.register(dto);
-    expect(users.create).toHaveBeenCalledWith(dto);
+    const response = await controller.register(dto);
+    expect(response.code).toBe('REGISTRATION_RECEIVED');
+    expect(verification.register).toHaveBeenCalledWith({
+      email,
+      password,
+      nombre: 'Ana',
+      apellido: 'Prueba',
+    });
+    expect(users.create).not.toHaveBeenCalled();
   });
 
   it('retains normalization in a partial update and allows other fields alone', async () => {

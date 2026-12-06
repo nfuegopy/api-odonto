@@ -14,17 +14,23 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-import { CreateUsuarioDto } from '../gestion/usuarios/dto/create-usuario.dto';
 import { toPublicUsuario } from '../gestion/usuarios/usuarios.controller';
 import { UsuariosService } from '../gestion/usuarios/usuarios.service';
 import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { CambiarPasswordDto } from './dto/cambiar-password.dto';
+import {
+  ActivateAccountDto,
+  ConfirmEmailDto,
+  RegisterDto,
+  ResendVerificationDto,
+} from './dto/register.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { MenuRolGuard } from '../common/guards/menu-rol.guard';
-import { RequierePermiso } from '../common/decorators/permiso.decorator';
+import { RejectPrivilegeFieldsGuard } from './guards/reject-privilege-fields.guard';
+import { PublicRegistrationGuard } from './guards/public-registration.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { EmailVerificationService } from '../identidad/email-verification.service';
 
 @Controller('auth')
 export class AuthController {
@@ -32,6 +38,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly usuariosService: UsuariosService,
     private readonly configService: ConfigService,
+    private readonly emailVerificationService: EmailVerificationService,
   ) {}
 
   // Login — público con rate limit estricto (5 intentos / minuto)
@@ -47,15 +54,66 @@ export class AuthController {
     return this.authService.login(user);
   }
 
-  // Register — requiere JWT + permiso guardar en /usuarios
+  // OD-006-B (V1-5) — Registro público: 202 uniforme, sin sesión, rol ni membresía.
+  // CERRADO por defecto (404) hasta ratificar B8: ver PublicRegistrationGuard.
+  // El alta administrativa heredada sigue en POST /usuarios.
   @Post('register')
-  @UseGuards(JwtAuthGuard, MenuRolGuard)
-  @RequierePermiso('/usuarios')
-  async register(@Body() createUsuarioDto: CreateUsuarioDto) {
-    const user = await this.usuariosService.create(createUsuarioDto);
+  @HttpCode(HttpStatus.ACCEPTED)
+  @UseGuards(PublicRegistrationGuard, RejectPrivilegeFieldsGuard)
+  @Throttle({ default: { limit: 5, ttl: 60 * 60 * 1000 } })
+  async register(@Body() dto: RegisterDto) {
+    await this.emailVerificationService.register({
+      email: dto.email,
+      password: dto.password,
+      nombre: dto.nombre,
+      apellido: dto.apellido,
+    });
     return {
-      message: 'Usuario registrado exitosamente',
-      user: { id: user.id, email: user.email, rol: user.rol },
+      code: 'REGISTRATION_RECEIVED',
+      message:
+        'Si los datos son válidos, recibirás un correo para confirmar tu cuenta.',
+    };
+  }
+
+  // Reenvío anónimo: 202 idéntico exista o no la cuenta.
+  @Post('email-verification/resend')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @UseGuards(PublicRegistrationGuard)
+  @Throttle({ default: { limit: 20, ttl: 60 * 60 * 1000 } })
+  async resendVerification(@Body() dto: ResendVerificationDto) {
+    await this.emailVerificationService.resend(dto.email);
+    return {
+      code: 'VERIFICATION_REQUEST_RECEIVED',
+      message:
+        'Si corresponde, recibirás un nuevo correo de verificación en unos minutos.',
+    };
+  }
+
+  // Confirmación por POST explícito (un GET del enlace nunca consume el token).
+  // Parte del registro público: cerrada junto con él. Las cuentas creadas por un
+  // flujo administrativo se activan SOLO por /auth/account/activate (con contraseña).
+  @Post('email-verification/confirm')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(PublicRegistrationGuard)
+  @Throttle({ default: { limit: 10, ttl: 60 * 1000 } })
+  async confirmEmail(@Body() dto: ConfirmEmailDto) {
+    await this.emailVerificationService.confirm(dto.token);
+    return {
+      code: 'EMAIL_VERIFIED',
+      message: 'Correo confirmado. Ya podés iniciar sesión.',
+    };
+  }
+
+  // V1-2a — Activación de cuenta pendiente: verifica el correo y define la contraseña.
+  // Sin sesión automática, sin roles ni membresías. Rechazo genérico 400.
+  @Post('account/activate')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60 * 1000 } })
+  async activateAccount(@Body() dto: ActivateAccountDto) {
+    await this.emailVerificationService.activate(dto.token, dto.password);
+    return {
+      code: 'ACCOUNT_ACTIVATED',
+      message: 'Cuenta activada. Ya podés iniciar sesión con tu contraseña.',
     };
   }
 

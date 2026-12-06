@@ -12,11 +12,19 @@ import { PasswordResetToken } from './entities/password-reset-token.entity';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { TokenCleanupService } from './token-cleanup.service';
 import { buildJwtModuleOptions } from './jwt-module.options';
+import { Usuario } from '../gestion/usuarios/entities/usuario.entity';
+import { EmailVerificationToken } from '../identidad/entities/email-verification-token.entity';
+import { EmailVerificationService } from '../identidad/email-verification.service';
 
 @Module({
   imports: [
     UsuariosModule,
-    TypeOrmModule.forFeature([PasswordResetToken, RefreshToken]),
+    TypeOrmModule.forFeature([
+      PasswordResetToken,
+      RefreshToken,
+      Usuario,
+      EmailVerificationToken,
+    ]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -28,7 +36,12 @@ import { buildJwtModuleOptions } from './jwt-module.options';
   ],
   controllers: [AuthController],
   // GoogleStrategy no se registra: OAuth deshabilitado (503) hasta un flujo seguro.
-  providers: [AuthService, JwtStrategy, TokenCleanupService],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    TokenCleanupService,
+    EmailVerificationService,
+  ],
   exports: [JwtStrategy],
 })
 export class AuthModule {}
