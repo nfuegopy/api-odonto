@@ -23,6 +23,7 @@ import { UpdateUsuarioDto } from '../gestion/usuarios/dto/update-usuario.dto';
 import { UsuariosService } from '../gestion/usuarios/usuarios.service';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationService } from '../identidad/email-verification.service';
+import { PlatformRolesService } from '../identidad/platform-roles.service';
 
 jest.mock('../common/guards/menu-rol.guard', () => ({
   MenuRolGuard: class {},
@@ -38,6 +39,7 @@ const users = {
   findOne: jest.fn(),
   findOrCreateGoogleUser: jest.fn(),
 };
+const platformRoles = { activeCodes: jest.fn() };
 const verification = {
   register: jest.fn(),
   resend: jest.fn(),
@@ -48,6 +50,7 @@ const controller = new AuthController(
   users as unknown as UsuariosService,
   new ConfigService({}),
   verification as unknown as EmailVerificationService,
+  platformRoles as unknown as PlatformRolesService,
 );
 const pipe = new ValidationPipe({
   transform: true,
@@ -57,7 +60,10 @@ const pipe = new ValidationPipe({
 const validateBody = <T>(metatype: new () => T, value: object): Promise<T> =>
   pipe.transform(value, { type: 'body', metatype });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  platformRoles.activeCodes.mockResolvedValue([]);
+});
 
 describe('Bcrypt UTF-8 limit for new passwords', () => {
   const existingPassword = 'a'.repeat(73);
@@ -168,7 +174,10 @@ describe('Authenticated profile', () => {
     };
     users.findOne.mockResolvedValue(cuenta);
 
-    await expect(controller.me({ id: 7 })).resolves.toEqual(perfil);
+    await expect(controller.me({ id: 7 })).resolves.toEqual({
+      ...perfil,
+      platform_roles: [],
+    });
     expect(users.findOne).toHaveBeenCalledWith(7);
     expect(cuenta.password).toBe('fixture-bcrypt-hash');
   });
@@ -189,7 +198,17 @@ describe('Authenticated profile', () => {
       id: 7,
       rol_id: null,
       rol: null,
+      platform_roles: [],
     });
+  });
+
+  it('adds the ACTIVE platform roles read from the database for the authenticated user only', async () => {
+    users.findOne.mockResolvedValue({ id: 7, rol_id: null, rol: null });
+    platformRoles.activeCodes.mockResolvedValue(['platform_admin']);
+    const perfil = await controller.me({ id: 7 });
+    expect(perfil.platform_roles).toEqual(['platform_admin']);
+    // El id sale del usuario recargado en la base, no de datos del cliente.
+    expect(platformRoles.activeCodes).toHaveBeenCalledWith(7);
   });
 });
 

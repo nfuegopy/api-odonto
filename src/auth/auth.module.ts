@@ -15,6 +15,9 @@ import { buildJwtModuleOptions } from './jwt-module.options';
 import { Usuario } from '../gestion/usuarios/entities/usuario.entity';
 import { EmailVerificationToken } from '../identidad/entities/email-verification-token.entity';
 import { EmailVerificationService } from '../identidad/email-verification.service';
+import { PlatformRolesService } from '../identidad/platform-roles.service';
+import { PlatformRole } from '../identidad/entities/platform-role.entity';
+import { UserPlatformRole } from '../identidad/entities/user-platform-role.entity';
 
 @Module({
   imports: [
@@ -24,6 +27,9 @@ import { EmailVerificationService } from '../identidad/email-verification.servic
       RefreshToken,
       Usuario,
       EmailVerificationToken,
+      // V1-7a: roles de plataforma activos para GET /auth/me.
+      PlatformRole,
+      UserPlatformRole,
     ]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
@@ -41,6 +47,7 @@ import { EmailVerificationService } from '../identidad/email-verification.servic
     JwtStrategy,
     TokenCleanupService,
     EmailVerificationService,
+    PlatformRolesService,
   ],
   exports: [JwtStrategy],
 })

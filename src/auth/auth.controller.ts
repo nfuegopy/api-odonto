@@ -31,6 +31,7 @@ import { RejectPrivilegeFieldsGuard } from './guards/reject-privilege-fields.gua
 import { PublicRegistrationGuard } from './guards/public-registration.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { EmailVerificationService } from '../identidad/email-verification.service';
+import { PlatformRolesService } from '../identidad/platform-roles.service';
 
 @Controller('auth')
 export class AuthController {
@@ -39,6 +40,7 @@ export class AuthController {
     private readonly usuariosService: UsuariosService,
     private readonly configService: ConfigService,
     private readonly emailVerificationService: EmailVerificationService,
+    private readonly platformRolesService: PlatformRolesService,
   ) {}
 
   // Login — público con rate limit estricto (5 intentos / minuto)
@@ -124,7 +126,10 @@ export class AuthController {
     const usuario = await this.usuariosService.findOne(user.id);
     const { id, email, persona_id, rol_id, fecha_creacion, activo, es_temporal, persona, rol } =
       toPublicUsuario(usuario);
-    return { id, email, persona_id, rol_id, fecha_creacion, activo, es_temporal, persona, rol };
+    // V1-7a (aditivo): roles de plataforma ACTIVOS leídos de la base. Solo informa a
+    // la interfaz; /platform/* revalida con PlatformAdminGuard en cada petición.
+    const platform_roles = await this.platformRolesService.activeCodes(user.id);
+    return { id, email, persona_id, rol_id, fecha_creacion, activo, es_temporal, persona, rol, platform_roles };
   }
 
   // Refresh token — rota el token (invalida el anterior, emite uno nuevo)
