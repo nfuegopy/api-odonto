@@ -15,12 +15,14 @@ export class SmtpEmailProvider implements IEmailProvider {
     to: string,
     subject: string,
     htmlBody: string,
+    textBody?: string,
   ): Promise<void> {
     try {
       await this.mailerService.sendMail({
         to: to,
         subject: subject,
         html: htmlBody,
+        ...(textBody === undefined ? {} : { text: textBody }),
       });
 
       this.logger.log(SMTP_SEND_SUCCESS_LOG);

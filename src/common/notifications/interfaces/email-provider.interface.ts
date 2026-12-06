@@ -1,3 +1,9 @@
 export interface IEmailProvider {
-  sendEmail(to: string, subject: string, htmlBody: string): Promise<void>;
+  /** `textBody`: versión de texto plano opcional (multipart/alternative). */
+  sendEmail(
+    to: string,
+    subject: string,
+    htmlBody: string,
+    textBody?: string,
+  ): Promise<void>;
 }
