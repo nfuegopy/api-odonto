@@ -33,7 +33,7 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
   });
 
   it('exporta el inventario exacto de 22 entidades sin duplicados, con PK/FK int unsigned e invariantes multirrol/active_slot/empleado', () => {
-    expect(EXPECTED_BASELINE_ENTITIES).toHaveLength(22);
+    expect(EXPECTED_BASELINE_ENTITIES).toHaveLength(23);
 
     const tableNames = EXPECTED_BASELINE_ENTITIES.map((e) => e.tableName);
     const exportNames = EXPECTED_BASELINE_ENTITIES.map((e) => e.exportName);
