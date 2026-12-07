@@ -5,6 +5,7 @@ import { SmtpEmailProvider } from './providers/smtp-email.provider';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
+import { buildMailTransportOptions } from './mail-transport.options';
 
 @Global()
 @Module({
@@ -14,22 +15,9 @@ import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handleba
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: async (config: ConfigService) => {
-        // Leemos la bandera de inseguridad del .env
-        const ignoreTls = config.get<string>('MAIL_IGNORE_TLS') === 'true';
-
         return {
-          transport: {
-            host: config.get<string>('MAIL_HOST'),
-            port: config.get<number>('MAIL_PORT'),
-            secure: config.get<string>('MAIL_SECURE') === 'true', // true para puerto 465 (SSL), false para 587 (STARTTLS)
-            auth: {
-              user: config.get<string>('MAIL_USER'),
-              pass: config.get<string>('MAIL_PASS'),
-            },
-            tls: {
-              rejectUnauthorized: !ignoreTls,
-            },
-          },
+          // auth solo con MAIL_USER definido (ver buildMailTransportOptions).
+          transport: buildMailTransportOptions(config),
           defaults: {
             from: config.get<string>('MAIL_FROM'),
           },
