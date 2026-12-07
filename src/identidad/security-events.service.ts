@@ -1,0 +1,64 @@
+import { Injectable } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
+import {
+  SecurityEvent,
+  type SecurityEventResult,
+} from './entities/security-event.entity';
+
+/** Tipos de evento admitidos (allowlist): evita textos libres en la auditoría. */
+export const SECURITY_EVENT_TYPES = [
+  'invitation.issued',
+  'invitation.resent',
+  'invitation.revoked',
+  'invitation.accepted',
+  'membership.revoked',
+] as const;
+export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
+
+export interface SecurityEventInput {
+  event_type: SecurityEventType;
+  result: SecurityEventResult;
+  actor_user_id?: number | null;
+  subject_user_id?: number | null;
+  clinic_id?: number | null;
+  invitation_id?: number | null;
+  details?: Record<string, string | number | boolean | string[]> | null;
+}
+
+/** Claves que nunca pueden aparecer en details (defensa adicional). */
+const FORBIDDEN_DETAIL_KEYS =
+  /token|password|clave|secret|email|correo|hash|body/i;
+
+/**
+ * OD-006 G08a — Registro append-only de eventos de seguridad, SIEMPRE dentro de la
+ * transacción del cambio auditado (si el cambio se revierte, el evento también).
+ */
+@Injectable()
+export class SecurityEventsService {
+  async record(
+    manager: EntityManager,
+    input: SecurityEventInput,
+  ): Promise<void> {
+    if (
+      !(SECURITY_EVENT_TYPES as readonly string[]).includes(input.event_type)
+    ) {
+      throw new Error(`Tipo de evento no admitido: ${input.event_type}`);
+    }
+    const details = input.details ?? null;
+    if (
+      details &&
+      Object.keys(details).some((k) => FORBIDDEN_DETAIL_KEYS.test(k))
+    ) {
+      throw new Error('details contiene una clave no permitida en auditoría.');
+    }
+    await manager.getRepository(SecurityEvent).insert({
+      event_type: input.event_type,
+      result: input.result,
+      actor_user_id: input.actor_user_id ?? null,
+      subject_user_id: input.subject_user_id ?? null,
+      clinic_id: input.clinic_id ?? null,
+      invitation_id: input.invitation_id ?? null,
+      details,
+    });
+  }
+}

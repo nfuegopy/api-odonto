@@ -95,7 +95,7 @@ export function resolveVerificationTtlMs(raw: unknown): number {
 export function buildVerificationUrl(
   frontendUrl: unknown,
   token: string,
-  page: 'verificar-correo' | 'activar-cuenta' = 'verificar-correo',
+  page: 'verificar-correo' | 'activar-cuenta' | 'invitacion' = 'verificar-correo',
 ): string | null {
   if (typeof frontendUrl !== 'string' || !frontendUrl.trim()) return null;
   let base: URL;

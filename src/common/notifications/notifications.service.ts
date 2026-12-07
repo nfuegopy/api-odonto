@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { IEmailProvider } from './interfaces/email-provider.interface';
 import { SmtpEmailProvider } from './providers/smtp-email.provider';
 import {
+  clinicInvitationEmail,
+  type ClinicInvitationInput,
   emailVerificationEmail,
   escapeEmailHtml,
   passwordResetEmail,
@@ -126,6 +128,15 @@ export class NotificationsService {
       verifyUrl: url,
       expiresAt,
     });
+    return this.emailProvider.sendEmail(to, mail.subject, mail.html, mail.text);
+  }
+
+  /** OD-006 INV-1 — Invitación a una clínica (plantilla odontológica, HTML + texto). */
+  async sendClinicInvitation(
+    to: string,
+    input: ClinicInvitationInput,
+  ): Promise<void> {
+    const mail = clinicInvitationEmail(input);
     return this.emailProvider.sendEmail(to, mail.subject, mail.html, mail.text);
   }
 

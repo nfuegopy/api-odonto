@@ -26,6 +26,18 @@ import {
   escapeLike,
 } from './platform-clinics.service';
 import { OrganizacionModule } from './organizacion.module';
+import {
+  PlatformClinicStaffController,
+  PublicInvitationsController,
+} from './clinic-invitations.controller';
+import { ClinicInvitationsService } from './clinic-invitations.service';
+import { ClinicMembersService } from './clinic-members.service';
+import { SecurityEventsService } from '../identidad/security-events.service';
+
+// El módulo importa UsuariosModule, que arrastra el guard de menú heredado (rutas src/...).
+jest.mock('../common/guards/menu-rol.guard', () => ({
+  MenuRolGuard: class {},
+}));
 
 /* ------------------------------------------------------------------ */
 /* Base simulada: clínicas (UNIQUE de code insensible a mayúsculas) y   */
@@ -442,13 +454,18 @@ describe('module wiring', () => {
     expect(escapeLike('a%b_c\\d')).toBe('a\\%b\\_c\\\\d');
   });
 
-  it('OrganizacionModule registers only the controller, service and guard it needs', () => {
+  it('OrganizacionModule registers clinics, staff/invitations and public invitation controllers', () => {
     expect(Reflect.getMetadata('controllers', OrganizacionModule)).toEqual([
       PlatformClinicsController,
+      PlatformClinicStaffController,
+      PublicInvitationsController,
     ]);
     expect(Reflect.getMetadata('providers', OrganizacionModule)).toEqual([
       PlatformClinicsService,
       PlatformAdminGuard,
+      ClinicInvitationsService,
+      ClinicMembersService,
+      SecurityEventsService,
     ]);
   });
 });
