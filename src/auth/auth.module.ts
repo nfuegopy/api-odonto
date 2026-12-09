@@ -18,6 +18,7 @@ import { EmailVerificationService } from '../identidad/email-verification.servic
 import { PlatformRolesService } from '../identidad/platform-roles.service';
 import { PlatformRole } from '../identidad/entities/platform-role.entity';
 import { UserPlatformRole } from '../identidad/entities/user-platform-role.entity';
+import { ClinicAccessService } from '../organizacion/clinic-access.service';
 
 @Module({
   imports: [
@@ -48,6 +49,8 @@ import { UserPlatformRole } from '../identidad/entities/user-platform-role.entit
     TokenCleanupService,
     EmailVerificationService,
     PlatformRolesService,
+    // V1-6: membresías activas para GET /auth/memberships y /auth/me (sin estado).
+    ClinicAccessService,
   ],
   exports: [JwtStrategy],
 })

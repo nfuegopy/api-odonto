@@ -22,10 +22,13 @@ import {
 } from './clinic-invitations.controller';
 import { ClinicInvitationsService } from './clinic-invitations.service';
 import { ClinicMembersService } from './clinic-members.service';
+import { ClinicAccessService } from './clinic-access.service';
+import { ClinicContextGuard } from './guards/clinic-context.guard';
+import { ClinicContextController } from './clinic-context.controller';
 
 /**
  * OD-006 — Organización: plataforma → clínicas (V1-3), invitaciones (INV-1/INV-2) y
- * miembros. Requiere las migraciones 04–07 en la base; sin el esquema de plataforma,
+ * miembros; contexto clínico X-Clinic-Id (V1-6). Requiere las migraciones 04–07 en la base; sin el esquema de plataforma,
  * /platform/* responde 503 (PlatformAdminGuard).
  */
 @Module({
@@ -49,6 +52,7 @@ import { ClinicMembersService } from './clinic-members.service';
     PlatformClinicsController,
     PlatformClinicStaffController,
     PublicInvitationsController,
+    ClinicContextController,
   ],
   providers: [
     PlatformClinicsService,
@@ -56,7 +60,14 @@ import { ClinicMembersService } from './clinic-members.service';
     ClinicInvitationsService,
     ClinicMembersService,
     SecurityEventsService,
+    ClinicAccessService,
+    ClinicContextGuard,
   ],
-  exports: [PlatformAdminGuard, TypeOrmModule],
+  exports: [
+    PlatformAdminGuard,
+    ClinicAccessService,
+    ClinicContextGuard,
+    TypeOrmModule,
+  ],
 })
 export class OrganizacionModule {}

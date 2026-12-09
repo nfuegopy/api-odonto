@@ -32,6 +32,11 @@ import { PublicRegistrationGuard } from './guards/public-registration.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { EmailVerificationService } from '../identidad/email-verification.service';
 import { PlatformRolesService } from '../identidad/platform-roles.service';
+import {
+  ClinicAccessService,
+  ClinicSchemaMissingError,
+  type ActiveClinicMembership,
+} from '../organizacion/clinic-access.service';
 
 @Controller('auth')
 export class AuthController {
@@ -41,7 +46,18 @@ export class AuthController {
     private readonly configService: ConfigService,
     private readonly emailVerificationService: EmailVerificationService,
     private readonly platformRolesService: PlatformRolesService,
+    private readonly clinicAccess: ClinicAccessService,
   ) {}
+
+  // Sin esquema clínico (dev sin migraciones 05–07): sin membresías (lado seguro).
+  private async memberships(userId: number): Promise<ActiveClinicMembership[]> {
+    try {
+      return await this.clinicAccess.activeMemberships(userId);
+    } catch (error) {
+      if (error instanceof ClinicSchemaMissingError) return [];
+      throw error;
+    }
+  }
 
   // Login — público con rate limit estricto (5 intentos / minuto)
   @Post('login')
@@ -129,7 +145,19 @@ export class AuthController {
     // V1-7a (aditivo): roles de plataforma ACTIVOS leídos de la base. Solo informa a
     // la interfaz; /platform/* revalida con PlatformAdminGuard en cada petición.
     const platform_roles = await this.platformRolesService.activeCodes(user.id);
-    return { id, email, persona_id, rol_id, fecha_creacion, activo, es_temporal, persona, rol, platform_roles };
+    // V1-6 (aditivo): membresías activas propias. Solo informa; las rutas clínicas
+    // revalidan con ClinicContextGuard en cada petición.
+    const memberships = await this.memberships(user.id);
+    return { id, email, persona_id, rol_id, fecha_creacion, activo, es_temporal, persona, rol, platform_roles, memberships };
+  }
+
+  // V1-6 (B3) — Membresías ACTIVAS del usuario autenticado: clínica activa, membresía
+  // activa y al menos un rol activo, con sus permisos efectivos. Nunca de terceros;
+  // platform_admin no agrega clínicas.
+  @Get('memberships')
+  @UseGuards(JwtAuthGuard)
+  async listMemberships(@CurrentUser() user: { id: number }) {
+    return this.memberships(user.id);
   }
 
   // Refresh token — rota el token (invalida el anterior, emite uno nuevo)

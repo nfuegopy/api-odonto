@@ -33,6 +33,9 @@ import {
 import { ClinicInvitationsService } from './clinic-invitations.service';
 import { ClinicMembersService } from './clinic-members.service';
 import { SecurityEventsService } from '../identidad/security-events.service';
+import { ClinicAccessService } from './clinic-access.service';
+import { ClinicContextGuard } from './guards/clinic-context.guard';
+import { ClinicContextController } from './clinic-context.controller';
 
 // El módulo importa UsuariosModule, que arrastra el guard de menú heredado (rutas src/...).
 jest.mock('../common/guards/menu-rol.guard', () => ({
@@ -454,11 +457,12 @@ describe('module wiring', () => {
     expect(escapeLike('a%b_c\\d')).toBe('a\\%b\\_c\\\\d');
   });
 
-  it('OrganizacionModule registers clinics, staff/invitations and public invitation controllers', () => {
+  it('OrganizacionModule registers clinics, staff/invitations, public invitation and clinic-context controllers', () => {
     expect(Reflect.getMetadata('controllers', OrganizacionModule)).toEqual([
       PlatformClinicsController,
       PlatformClinicStaffController,
       PublicInvitationsController,
+      ClinicContextController,
     ]);
     expect(Reflect.getMetadata('providers', OrganizacionModule)).toEqual([
       PlatformClinicsService,
@@ -466,6 +470,8 @@ describe('module wiring', () => {
       ClinicInvitationsService,
       ClinicMembersService,
       SecurityEventsService,
+      ClinicAccessService,
+      ClinicContextGuard,
     ]);
   });
 });

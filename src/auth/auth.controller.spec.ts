@@ -24,6 +24,10 @@ import { UsuariosService } from '../gestion/usuarios/usuarios.service';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationService } from '../identidad/email-verification.service';
 import { PlatformRolesService } from '../identidad/platform-roles.service';
+import {
+  ClinicAccessService,
+  ClinicSchemaMissingError,
+} from '../organizacion/clinic-access.service';
 
 jest.mock('../common/guards/menu-rol.guard', () => ({
   MenuRolGuard: class {},
@@ -40,6 +44,7 @@ const users = {
   findOrCreateGoogleUser: jest.fn(),
 };
 const platformRoles = { activeCodes: jest.fn() };
+const clinicAccess = { activeMemberships: jest.fn() };
 const verification = {
   register: jest.fn(),
   resend: jest.fn(),
@@ -51,6 +56,7 @@ const controller = new AuthController(
   new ConfigService({}),
   verification as unknown as EmailVerificationService,
   platformRoles as unknown as PlatformRolesService,
+  clinicAccess as unknown as ClinicAccessService,
 );
 const pipe = new ValidationPipe({
   transform: true,
@@ -63,6 +69,7 @@ const validateBody = <T>(metatype: new () => T, value: object): Promise<T> =>
 beforeEach(() => {
   jest.clearAllMocks();
   platformRoles.activeCodes.mockResolvedValue([]);
+  clinicAccess.activeMemberships.mockResolvedValue([]);
 });
 
 describe('Bcrypt UTF-8 limit for new passwords', () => {
@@ -177,6 +184,7 @@ describe('Authenticated profile', () => {
     await expect(controller.me({ id: 7 })).resolves.toEqual({
       ...perfil,
       platform_roles: [],
+      memberships: [],
     });
     expect(users.findOne).toHaveBeenCalledWith(7);
     expect(cuenta.password).toBe('fixture-bcrypt-hash');
@@ -199,6 +207,7 @@ describe('Authenticated profile', () => {
       rol_id: null,
       rol: null,
       platform_roles: [],
+      memberships: [],
     });
   });
 
@@ -209,6 +218,46 @@ describe('Authenticated profile', () => {
     expect(perfil.platform_roles).toEqual(['platform_admin']);
     // El id sale del usuario recargado en la base, no de datos del cliente.
     expect(platformRoles.activeCodes).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('V1-6 — own active memberships', () => {
+  const mia = {
+    membership_id: 98,
+    clinic: { id: 11, name: 'Clinica Mia', code: 'mia' },
+    roles: [{ code: 'dentist', name: 'Odontólogo' }],
+    permissions: [],
+  };
+
+  it('GET /auth/memberships is JWT-protected and only queries the authenticated user', async () => {
+    const handler = AuthController.prototype.listMemberships;
+    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('memberships');
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+      RequestMethod.GET,
+    );
+    expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+      JwtAuthGuard,
+    ]);
+    clinicAccess.activeMemberships.mockResolvedValue([mia]);
+    await expect(controller.listMemberships({ id: 4 })).resolves.toEqual([mia]);
+    expect(clinicAccess.activeMemberships).toHaveBeenCalledWith(4);
+  });
+
+  it('adds memberships to GET /auth/me (additive)', async () => {
+    users.findOne.mockResolvedValue({ id: 4, rol_id: null, rol: null });
+    clinicAccess.activeMemberships.mockResolvedValue([mia]);
+    const perfil = await controller.me({ id: 4 });
+    expect(perfil.memberships).toEqual([mia]);
+    expect(perfil.platform_roles).toEqual([]);
+  });
+
+  it('returns [] when the clinic schema is missing, but rethrows other errors', async () => {
+    clinicAccess.activeMemberships.mockRejectedValueOnce(
+      new ClinicSchemaMissingError(),
+    );
+    await expect(controller.listMemberships({ id: 4 })).resolves.toEqual([]);
+    clinicAccess.activeMemberships.mockRejectedValueOnce(new Error('boom'));
+    await expect(controller.listMemberships({ id: 4 })).rejects.toThrow('boom');
   });
 });
 
