@@ -33,7 +33,7 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
   });
 
   it('exporta el inventario exacto de 22 entidades sin duplicados, con PK/FK int unsigned e invariantes multirrol/active_slot/empleado', () => {
-    expect(EXPECTED_BASELINE_ENTITIES).toHaveLength(29); // 23 de M1 + 6 de B5 (09/10/11)
+    expect(EXPECTED_BASELINE_ENTITIES).toHaveLength(31); // 23 de M1 + 8 de B5 (09/10/11/12)
 
     const tableNames = EXPECTED_BASELINE_ENTITIES.map((e) => e.tableName);
     const exportNames = EXPECTED_BASELINE_ENTITIES.map((e) => e.exportName);
@@ -118,10 +118,10 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
     );
   });
 
-  it('exporta las migraciones 01..08 de M1 y las 09..11 agregadas por B5, en orden, con rutas y nombres exactos', () => {
-    expect(EXPECTED_BASELINE_MIGRATIONS).toHaveLength(11);
+  it('exporta las migraciones 01..08 de M1 y las 09..12 agregadas por B5, en orden, con rutas y nombres exactos', () => {
+    expect(EXPECTED_BASELINE_MIGRATIONS).toHaveLength(12);
     expect(EXPECTED_BASELINE_MIGRATIONS.map((m) => m.order)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
     ]);
 
     expect(EXPECTED_BASELINE_MIGRATIONS.map((m) => m.fileName)).toEqual([
@@ -136,6 +136,7 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
       '1800000000009-ClinicPersonasPatientsProfessionals.ts',
       '1800000000010-Appointments.ts',
       '1800000000011-AgendaSchedules.ts',
+      '1800000000012-ClinicalRecords.ts',
     ]);
     // B5: cada migración nueva depende solo de órdenes anteriores.
     for (const m of EXPECTED_BASELINE_MIGRATIONS)
@@ -143,8 +144,8 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
 
     const classNames = EXPECTED_BASELINE_MIGRATIONS.map((m) => m.className);
     const modulePaths = EXPECTED_BASELINE_MIGRATIONS.map((m) => m.modulePath);
-    expect(new Set(classNames).size).toBe(11);
-    expect(new Set(modulePaths).size).toBe(11);
+    expect(new Set(classNames).size).toBe(12);
+    expect(new Set(modulePaths).size).toBe(12);
 
     for (const migration of EXPECTED_BASELINE_MIGRATIONS) {
       expect(migration.status).toBe('PENDING_IMPLEMENTATION');

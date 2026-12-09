@@ -31,6 +31,16 @@ import {
 } from './appointments.service';
 import { ScheduleService } from './schedule.service';
 import {
+  ClinicalRecordsService,
+  type ClinicalActor,
+} from './clinical-records.service';
+import {
+  BackgroundDto,
+  CreateConsultationDto,
+  UpdateConsultationDto,
+  VoidConsultationDto,
+} from './dto/clinical-records.dto';
+import {
   AgendaSettingsDto,
   AppointmentsQueryDto,
   AvailabilityQueryDto,
@@ -65,6 +75,9 @@ export const CLINIC_PERMISSIONS = {
   appointmentsAll: 'clinic.appointments.manage_all',
   appointmentsOverride: 'clinic.appointments.override_schedule',
   settingsWrite: 'clinic.settings.write',
+  /** V4: ficha clínica (dato N5). Propuesta: solo dentist. */
+  recordsRead: 'clinic.records.read',
+  recordsWrite: 'clinic.records.write',
 } as const;
 const P = CLINIC_PERMISSIONS;
 
@@ -414,5 +427,111 @@ export class ClinicAgendaSettingsController {
     @CurrentUser() u: User,
   ) {
     return this.schedules.saveSettings(ctx.clinic_id, dto, u.id);
+  }
+}
+
+/**
+ * V4 — Ficha clínica. Dato clínico (N5): clinic.records.read / .write. El autor de una
+ * consulta es la ficha profesional vinculada a la membresía del usuario.
+ */
+@Controller('clinic')
+@UseGuards(JwtAuthGuard, ClinicContextGuard)
+@UseInterceptors(ClinicSchemaMissingInterceptor)
+export class ClinicRecordsController {
+  constructor(private readonly records: ClinicalRecordsService) {}
+
+  private actor(ctx: ClinicContext, u: User): ClinicalActor {
+    return { userId: u.id, membershipId: ctx.membership_id };
+  }
+
+  @Get('patients/:id/clinical-record')
+  @RequireClinicPermission(P.recordsRead)
+  record(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') pacienteId: number,
+    @CurrentUser() u: User,
+  ) {
+    return this.records.record(ctx.clinic_id, pacienteId, this.actor(ctx, u));
+  }
+
+  @Put('patients/:id/clinical-record/background')
+  @RequireClinicPermission(P.recordsWrite)
+  background(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') pacienteId: number,
+    @Body() dto: BackgroundDto,
+    @CurrentUser() u: User,
+  ) {
+    return this.records.saveBackground(
+      ctx.clinic_id,
+      pacienteId,
+      dto,
+      this.actor(ctx, u),
+    );
+  }
+
+  @Post('patients/:id/consultations')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireClinicPermission(P.recordsWrite)
+  createConsultation(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') pacienteId: number,
+    @Body() dto: CreateConsultationDto,
+    @CurrentUser() u: User,
+  ) {
+    return this.records.createConsultation(
+      ctx.clinic_id,
+      pacienteId,
+      dto,
+      this.actor(ctx, u),
+    );
+  }
+
+  @Patch('consultations/:id')
+  @RequireClinicPermission(P.recordsWrite)
+  updateConsultation(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') consultaId: number,
+    @Body() dto: UpdateConsultationDto,
+    @CurrentUser() u: User,
+  ) {
+    return this.records.updateConsultation(
+      ctx.clinic_id,
+      consultaId,
+      dto,
+      this.actor(ctx, u),
+    );
+  }
+
+  @Post('consultations/:id/complete')
+  @HttpCode(HttpStatus.OK)
+  @RequireClinicPermission(P.recordsWrite)
+  complete(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') consultaId: number,
+    @CurrentUser() u: User,
+  ) {
+    return this.records.completeConsultation(
+      ctx.clinic_id,
+      consultaId,
+      this.actor(ctx, u),
+    );
+  }
+
+  @Post('consultations/:id/void')
+  @HttpCode(HttpStatus.OK)
+  @RequireClinicPermission(P.recordsWrite)
+  void(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') consultaId: number,
+    @Body() dto: VoidConsultationDto,
+    @CurrentUser() u: User,
+  ) {
+    return this.records.voidConsultation(
+      ctx.clinic_id,
+      consultaId,
+      dto.motivo,
+      this.actor(ctx, u),
+    );
   }
 }

@@ -52,7 +52,7 @@ export interface ExpectedEntityDescriptor {
 }
 
 export interface ExpectedMigrationDescriptor {
-  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -1073,6 +1073,125 @@ export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
         'bloques sin superposición por día: servicio con bloqueo de la fila del profesional',
       ],
     },
+    {
+      tableName: 'paciente_antecedentes',
+      exportName: 'PacienteAntecedentes',
+      modulePath: 'src/clinica/entities/paciente-antecedentes.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'paciente_id'],
+          referencedTable: 'pacientes',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['updated_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'UNIQUE(clinic_id,paciente_id)',
+        'CHECK condiciones JSON array (catálogo fijo validado por la API)',
+        'dato clínico N5: solo clinic.records.*',
+      ],
+    },
+    {
+      tableName: 'consultas',
+      exportName: 'Consulta',
+      modulePath: 'src/clinica/entities/consulta.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'paciente_id'],
+          referencedTable: 'pacientes',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'profesional_id'],
+          referencedTable: 'profesionales',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'turno_id'],
+          referencedTable: 'turnos',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['created_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['updated_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'UNIQUE(clinic_id,turno_id)',
+        'status IN (in_progress, completed, voided) sin default con fechas coherentes',
+        'completada inmutable; anulación con motivo; sin borrado físico',
+      ],
+    },
   ]);
 
 export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[] =
@@ -1214,6 +1333,18 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary:
         'clinic_agenda_settings (duración, paso y desplazamiento UTC por clínica) y profesional_horarios (bloques semanales por profesional, FK compuesta)',
+    },
+    {
+      order: 12,
+      versionTimestamp: '1800000000012',
+      baseName: 'ClinicalRecords',
+      className: 'ClinicalRecords1800000000012',
+      fileName: '1800000000012-ClinicalRecords.ts',
+      modulePath: 'src/database/migrations/1800000000012-ClinicalRecords.ts',
+      dependsOnOrders: [9, 10],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'ficha clínica etapa 1: paciente_antecedentes (uno por paciente) y consultas (profesional responsable, turno opcional, estados) con FKs compuestas',
     },
   ]);
 

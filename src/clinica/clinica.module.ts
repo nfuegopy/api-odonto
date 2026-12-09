@@ -8,6 +8,10 @@ import { Turno } from './entities/turno.entity';
 import { ClinicAgendaSettings } from './entities/clinic-agenda-settings.entity';
 import { ProfesionalHorario } from './entities/profesional-horario.entity';
 import { ScheduleService } from './schedule.service';
+import { ClinicalRecordsService } from './clinical-records.service';
+import { SecurityEventsService } from '../identidad/security-events.service';
+import { Consulta } from './entities/consulta.entity';
+import { PacienteAntecedentes } from './entities/paciente-antecedentes.entity';
 import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
@@ -20,6 +24,7 @@ import {
   ClinicPersonasController,
   ClinicProfessionalsController,
   ClinicSchedulesController,
+  ClinicRecordsController,
 } from './clinica.controller';
 
 /**
@@ -37,6 +42,8 @@ import {
       Turno,
       ClinicAgendaSettings,
       ProfesionalHorario,
+      Consulta,
+      PacienteAntecedentes,
     ]),
   ],
   controllers: [
@@ -46,6 +53,7 @@ import {
     ClinicAppointmentsController,
     ClinicSchedulesController,
     ClinicAgendaSettingsController,
+    ClinicRecordsController,
   ],
   providers: [
     PersonasService,
@@ -53,6 +61,8 @@ import {
     ProfessionalsService,
     AppointmentsService,
     ScheduleService,
+    ClinicalRecordsService,
+    SecurityEventsService,
     ClinicSchemaMissingInterceptor,
   ],
 })

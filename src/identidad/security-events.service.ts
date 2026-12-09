@@ -14,6 +14,13 @@ export const SECURITY_EVENT_TYPES = [
   'membership.revoked',
   'membership.role_granted',
   'membership.role_revoked',
+  // OD-006 V4: lectura y cambios de la ficha clínica (sin contenido clínico en details).
+  'clinical_record.viewed',
+  'clinical_record.background_updated',
+  'consultation.created',
+  'consultation.updated',
+  'consultation.completed',
+  'consultation.voided',
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 

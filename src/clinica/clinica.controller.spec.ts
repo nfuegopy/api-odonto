@@ -20,6 +20,7 @@ import {
   ClinicProfessionalsController,
   ClinicSchedulesController,
   ClinicAgendaSettingsController,
+  ClinicRecordsController,
 } from './clinica.controller';
 import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
 import { ValidationPipe } from '@nestjs/common';
@@ -36,9 +37,10 @@ const controllers = [
   ClinicAppointmentsController,
   ClinicSchedulesController,
   ClinicAgendaSettingsController,
+  ClinicRecordsController,
 ];
 /** Ayudantes internos (no son rutas). */
-const HELPERS = new Set(['constructor', 'scope']);
+const HELPERS = new Set(['constructor', 'scope', 'actor']);
 
 const perm = (ctrl: object, method: string) =>
   Reflect.getMetadata(
@@ -89,6 +91,12 @@ describe('V2/V3 controllers — guards and permissions', () => {
       [ClinicSchedulesController.prototype, 'replace', P.professionalsWrite],
       [ClinicAgendaSettingsController.prototype, 'get', P.appointmentsRead],
       [ClinicAgendaSettingsController.prototype, 'save', P.settingsWrite],
+      [ClinicRecordsController.prototype, 'record', P.recordsRead],
+      [ClinicRecordsController.prototype, 'background', P.recordsWrite],
+      [ClinicRecordsController.prototype, 'createConsultation', P.recordsWrite],
+      [ClinicRecordsController.prototype, 'updateConsultation', P.recordsWrite],
+      [ClinicRecordsController.prototype, 'complete', P.recordsWrite],
+      [ClinicRecordsController.prototype, 'void', P.recordsWrite],
       ...(
         [
           'create',
