@@ -124,6 +124,7 @@ describe('F1 — sesión MySQL en UTC por conexión del pool', () => {
       database: 'odontologia_api_test',
       charset: 'utf8mb4',
       timezone: 'Z',
+      dateStrings: ['DATE'],
       autoLoadEntities: true,
       synchronize: false,
       migrationsRun: false,

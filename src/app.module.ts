@@ -32,6 +32,7 @@ import { GrupoMenuModule } from './referenciales/parametros/grupo-menu/grupo-men
 import { MenuRolModule } from './referenciales/parametros/menu-rol/menu-rol.module';
 import { TiposDocumentoModule } from './referenciales/parametros/tipos-documento/tipos-documento.module';
 import { OrganizacionModule } from './organizacion/organizacion.module';
+import { ClinicaModule } from './clinica/clinica.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { OrganizacionModule } from './organizacion/organizacion.module';
     TiposDocumentoModule,
     // OD-006 V1-3: plataforma → clínicas (requiere migraciones 04/05).
     OrganizacionModule,
+    ClinicaModule,
   ],
   controllers: [AppController],
   providers: [

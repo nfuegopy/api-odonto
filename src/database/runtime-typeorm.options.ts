@@ -22,6 +22,10 @@ export function buildRuntimeTypeOrmOptions(
     charset: 'utf8mb4',
     // Serialización/parseo de Date en UTC; la sesión la fija el driver (F1).
     timezone: 'Z',
+    // DATE como 'AAAA-MM-DD' sin pasar por Date: TypeORM convierte un Date de una
+    // columna `date` con la zona LOCAL del proceso, y en Paraguay (UTC-3) restaba un
+    // día a cada fecha (detectado en V2 con fecha_nacimiento sobre MySQL real).
+    dateStrings: ['DATE'],
     autoLoadEntities: true,
     synchronize: false,
     migrationsRun: false,

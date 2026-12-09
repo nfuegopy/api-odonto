@@ -1,0 +1,347 @@
+import { Transform, Type } from 'class-transformer';
+import {
+  IsDateString,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
+import { DOCUMENT_TYPES } from '../entities/clinic-persona.entity';
+
+/**
+ * OD-006 V2/V3 — Contratos de la clínica. clinic_id NUNCA viene del cliente: lo fija
+ * ClinicContextGuard (forbidNonWhitelisted rechaza un clinic_id en el body).
+ */
+const trim = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim() : value;
+/** '' o null → null (borra el dato opcional); undefined → no se toca. */
+const trimOrNull = ({ value }: { value: unknown }): unknown => {
+  if (value === null) return null;
+  if (typeof value !== 'string') return value;
+  const v = value.trim();
+  return v === '' ? null : v;
+};
+const optional = (_: object, v: unknown) => v !== undefined && v !== null;
+
+export const ESPECIALIDADES = [
+  'odontologia_general',
+  'ortodoncia',
+  'endodoncia',
+  'periodoncia',
+  'odontopediatria',
+  'cirugia_bucomaxilofacial',
+  'implantologia',
+  'protesis',
+  'estetica',
+  'otra',
+] as const;
+
+export const RELACIONES_RESPONSABLE = [
+  'madre',
+  'padre',
+  'tutor_legal',
+  'conyuge',
+  'otro',
+] as const;
+
+export class PersonaDataDto {
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  nombre: string;
+
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  apellido: string;
+
+  @Transform(trimOrNull)
+  @ValidateIf(optional)
+  @IsIn(DOCUMENT_TYPES)
+  documento_tipo?: string | null;
+
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? value.trim().replace(/[.\s]/g, '').toUpperCase() || null
+      : value,
+  )
+  @ValidateIf(optional)
+  @IsString()
+  @Matches(/^[A-Z0-9-]{3,50}$/, {
+    message: 'documento_numero: 3 a 50 letras, números o guiones.',
+  })
+  documento_numero?: string | null;
+
+  @Transform(trimOrNull)
+  @ValidateIf(optional)
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'fecha_nacimiento: AAAA-MM-DD.' })
+  fecha_nacimiento?: string | null;
+
+  @Transform(trimOrNull)
+  @ValidateIf(optional)
+  @Matches(/^[0-9+()\s-]{6,30}$/, { message: 'telefono inválido.' })
+  telefono?: string | null;
+
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() || null : value,
+  )
+  @ValidateIf(optional)
+  @IsEmail()
+  @MaxLength(255)
+  email?: string | null;
+
+  @Transform(trimOrNull)
+  @ValidateIf(optional)
+  @IsString()
+  @MaxLength(255)
+  direccion?: string | null;
+
+  @Transform(trimOrNull)
+  @ValidateIf(optional)
+  @IsString()
+  @MaxLength(100)
+  ciudad?: string | null;
+}
+
+/** Alta de paciente: persona nueva (`persona`) o existente de la clínica (`persona_id`). */
+export class CreatePatientDto {
+  @ValidateIf((o: CreatePatientDto) => o.persona_id === undefined)
+  @ValidateNested()
+  @Type(() => PersonaDataDto)
+  persona?: PersonaDataDto;
+
+  @ValidateIf((o: CreatePatientDto) => o.persona === undefined)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  persona_id?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  responsable_persona_id?: number | null;
+
+  @ValidateIf((o: CreatePatientDto) => o.responsable_persona_id != null)
+  @IsIn(RELACIONES_RESPONSABLE)
+  responsable_relacion?: string | null;
+}
+
+export class UpdatePatientDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PersonaDataDto)
+  persona?: PersonaDataDto;
+
+  @IsOptional()
+  @IsIn(['active', 'inactive'])
+  status?: 'active' | 'inactive';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  responsable_persona_id?: number | null;
+
+  @ValidateIf((o: UpdatePatientDto) => o.responsable_persona_id != null)
+  @IsIn(RELACIONES_RESPONSABLE)
+  responsable_relacion?: string | null;
+}
+
+export class ListQueryDto {
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(['active', 'inactive'])
+  status?: 'active' | 'inactive';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class CandidatesQueryDto {
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  nombre?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  apellido?: string;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? value.trim().replace(/[.\s]/g, '').toUpperCase()
+      : value,
+  )
+  @IsString()
+  @MaxLength(50)
+  documento_numero?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  fecha_nacimiento?: string;
+}
+
+export class CreateProfessionalDto {
+  @ValidateIf((o: CreateProfessionalDto) => o.persona_id === undefined)
+  @ValidateNested()
+  @Type(() => PersonaDataDto)
+  persona?: PersonaDataDto;
+
+  @ValidateIf((o: CreateProfessionalDto) => o.persona === undefined)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  persona_id?: number;
+
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() || null : value,
+  )
+  @ValidateIf(optional)
+  @IsString()
+  @MaxLength(50)
+  matricula?: string | null;
+
+  @IsIn(ESPECIALIDADES)
+  especialidad: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  membership_id?: number | null;
+}
+
+export class UpdateProfessionalDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PersonaDataDto)
+  persona?: PersonaDataDto;
+
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() || null : value,
+  )
+  @ValidateIf(optional)
+  @IsString()
+  @MaxLength(50)
+  matricula?: string | null;
+
+  @IsOptional()
+  @IsIn(ESPECIALIDADES)
+  especialidad?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  membership_id?: number | null;
+
+  @IsOptional()
+  @IsIn(['active', 'inactive'])
+  status?: 'active' | 'inactive';
+}
+
+/** Instante con zona explícita (Z u offset): nunca hora local ambigua. */
+const ISO_WITH_ZONE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+export class CreateAppointmentDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  paciente_id: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  profesional_id: number;
+
+  @IsISO8601({ strict: true })
+  @Matches(ISO_WITH_ZONE, { message: 'starts_at debe incluir zona horaria.' })
+  starts_at: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(480)
+  duracion_min: number;
+
+  @Transform(trimOrNull)
+  @ValidateIf(optional)
+  @IsString()
+  @MaxLength(200)
+  motivo?: string | null;
+}
+
+export class RescheduleAppointmentDto {
+  @IsISO8601({ strict: true })
+  @Matches(ISO_WITH_ZONE, { message: 'starts_at debe incluir zona horaria.' })
+  starts_at: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(480)
+  duracion_min: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  profesional_id?: number;
+}
+
+export class CancelAppointmentDto {
+  @Transform(trimOrNull)
+  @ValidateIf(optional)
+  @IsString()
+  @MaxLength(200)
+  motivo?: string | null;
+}
+
+export class AppointmentsQueryDto {
+  @IsISO8601({ strict: true })
+  @Matches(ISO_WITH_ZONE)
+  from: string;
+
+  @IsISO8601({ strict: true })
+  @Matches(ISO_WITH_ZONE)
+  to: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  profesional_id?: number;
+}
