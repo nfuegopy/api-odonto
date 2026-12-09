@@ -1,4 +1,19 @@
-import { HttpStatus, ParseEnumPipe, ValidationPipe } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  HttpStatus,
+  INestApplication,
+  ParseEnumPipe,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { UserPlatformRole } from '../identidad/entities/user-platform-role.entity';
+import { ClinicInvitationsService } from './clinic-invitations.service';
+import { ClinicMembersService } from './clinic-members.service';
 import {
   GUARDS_METADATA,
   METHOD_METADATA,
@@ -76,5 +91,113 @@ describe('Multirrol — agregar/quitar roles de un miembro (plataforma)', () => 
         'membership.role_revoked',
       ]),
     );
+  });
+});
+
+/* HTTP con el PlatformAdminGuard REAL: la API decide, no la interfaz. JWT simulado
+ * "Bearer user-<id>": 2 = platform_admin; 4 = odontólogo; 5 = clinic_admin (sin rol de plataforma). */
+describe('Multirrol — seguridad HTTP de la gestión de roles', () => {
+  let app: INestApplication<App>;
+  const members = {
+    grantRole: jest.fn().mockResolvedValue({ membership_id: 7 }),
+    revokeRole: jest.fn().mockResolvedValue({ membership_id: 7 }),
+    list: jest.fn(),
+    revoke: jest.fn(),
+  };
+  class FakeJwt implements CanActivate {
+    canActivate(ctx: ExecutionContext) {
+      const req = ctx
+        .switchToHttp()
+        .getRequest<{ headers: Record<string, string>; user?: unknown }>();
+      const m = /^Bearer user-(\d+)$/.exec(req.headers.authorization ?? '');
+      if (!m) throw new UnauthorizedException();
+      req.user = { id: Number(m[1]) };
+      return true;
+    }
+  }
+
+  beforeAll(async () => {
+    const ref = await Test.createTestingModule({
+      controllers: [PlatformClinicStaffController],
+      providers: [
+        PlatformAdminGuard,
+        {
+          provide: getRepositoryToken(UserPlatformRole),
+          useValue: {
+            count: ({ where }: { where: { user_id: number } }) =>
+              Promise.resolve(where.user_id === 2 ? 1 : 0),
+          },
+        },
+        { provide: ClinicInvitationsService, useValue: {} },
+        { provide: ClinicMembersService, useValue: members },
+      ],
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useClass(FakeJwt)
+      .compile();
+    app = ref.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
+    await app.init();
+  });
+  afterAll(() => app.close());
+  beforeEach(() => jest.clearAllMocks());
+
+  const grant = (user: number | null, membership = 7) => {
+    const r = request(app.getHttpServer())
+      .post(`/platform/clinics/11/members/${membership}/roles`)
+      .send({ role_code: 'clinic_admin' });
+    return user ? r.set('Authorization', `Bearer user-${user}`) : r;
+  };
+  const revoke = (user: number, code = 'dentist') =>
+    request(app.getHttpServer())
+      .post(`/platform/clinics/11/members/7/roles/${code}/revoke`)
+      .set('Authorization', `Bearer user-${user}`);
+
+  it('sin sesión: 401', async () => {
+    await grant(null).expect(401);
+    expect(members.grantRole).not.toHaveBeenCalled();
+  });
+
+  it('un clinic_admin no puede asignarse ni asignar roles (403, aun llamando a la API directamente)', async () => {
+    await grant(5, 100000001).expect(403); // su propia membresía
+    await grant(5).expect(403);
+    await revoke(5).expect(403);
+    expect(members.grantRole).not.toHaveBeenCalled();
+    expect(members.revokeRole).not.toHaveBeenCalled();
+  });
+
+  it('un odontólogo sin rol de plataforma no administra roles (403)', async () => {
+    await grant(4).expect(403);
+    await revoke(4, 'clinic_admin').expect(403);
+    expect(members.grantRole).not.toHaveBeenCalled();
+  });
+
+  it('platform_admin sí: la clínica y la membresía salen de la ruta y el actor del JWT', async () => {
+    await grant(2).expect(200);
+    expect(members.grantRole).toHaveBeenCalledWith(11, 7, 'clinic_admin', 2);
+    await revoke(2).expect(200);
+    expect(members.revokeRole).toHaveBeenCalledWith(11, 7, 'dentist', 2);
+  });
+
+  it('rol inválido o campos extra: 400 sin llegar al servicio', async () => {
+    await request(app.getHttpServer())
+      .post('/platform/clinics/11/members/7/roles')
+      .set('Authorization', 'Bearer user-2')
+      .send({ role_code: 'platform_admin' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post('/platform/clinics/11/members/7/roles')
+      .set('Authorization', 'Bearer user-2')
+      .send({ role_code: 'dentist', user_id: 9 })
+      .expect(400);
+    await revoke(2, 'staff_future').expect(400);
+    expect(members.grantRole).not.toHaveBeenCalled();
+    expect(members.revokeRole).not.toHaveBeenCalled();
   });
 });
