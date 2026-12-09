@@ -309,6 +309,17 @@ d('V2/V3 on real MySQL (temporary tables, nothing persists)', () => {
     ).toBe('409:PROFESSIONAL_MEMBERSHIP_TAKEN');
   });
 
+  it('a partial persona update keeps the fields it did not send', async () => {
+    const hijo = (await patients.list(A, { q: 'Lucas' })).data[0];
+    const prof = await profs.create(A, { persona_id: hijo.persona.id, especialidad: 'otra' }, USER);
+    await profs.update(A, prof.id, { persona: persona('Lucas', 'López Ruiz', { telefono: '0981 123456' }) });
+    const after = await patients.get(A, hijo.id);
+    expect(after.persona.apellido).toBe('López Ruiz');
+    expect(after.persona.telefono).toBe('0981 123456');
+    expect(after.persona.fecha_nacimiento).toBe('2018-04-02');
+    await profs.update(A, prof.id, { status: 'inactive' });
+  });
+
   describe('agenda', () => {
     let pacJose: number;
     let pacAna: number;

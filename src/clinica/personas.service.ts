@@ -140,21 +140,17 @@ export class PersonasService {
     persona: ClinicPersona,
     data: PersonaDataDto,
   ): Promise<void> {
-    const doc = this.documentPair(data);
+    // Solo los campos ENVIADOS: un formulario parcial (p. ej. el de profesionales, sin
+    // fecha de nacimiento) no debe borrar datos cargados desde otro rol de la persona.
+    // null explícito sí borra un dato opcional.
+    const changes: Partial<ClinicPersona> = { nombre: data.nombre, apellido: data.apellido };
+    if (data.documento_numero !== undefined) Object.assign(changes, this.documentPair(data));
+    for (const k of ['fecha_nacimiento', 'telefono', 'email', 'direccion', 'ciudad'] as const)
+      if (data[k] !== undefined) changes[k] = data[k] ?? null;
     try {
-      await m.getRepository(ClinicPersona).update(
-        { clinic_id: persona.clinic_id, id: persona.id },
-        {
-          nombre: data.nombre,
-          apellido: data.apellido,
-          ...doc,
-          fecha_nacimiento: data.fecha_nacimiento ?? null,
-          telefono: data.telefono ?? null,
-          email: data.email ?? null,
-          direccion: data.direccion ?? null,
-          ciudad: data.ciudad ?? null,
-        },
-      );
+      await m
+        .getRepository(ClinicPersona)
+        .update({ clinic_id: persona.clinic_id, id: persona.id }, changes);
     } catch (error) {
       if (isDuplicate(error, 'uq_clinic_personas_documento'))
         throw new ConflictException(CLINIC_ERRORS.documentExists);
