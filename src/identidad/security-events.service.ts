@@ -12,6 +12,8 @@ export const SECURITY_EVENT_TYPES = [
   'invitation.revoked',
   'invitation.accepted',
   'membership.revoked',
+  'membership.role_granted',
+  'membership.role_revoked',
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 

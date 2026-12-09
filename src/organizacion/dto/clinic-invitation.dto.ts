@@ -71,3 +71,9 @@ export class AcceptInvitationDto extends InvitationTokenDto {
   @Matches(/.*/)
   password_confirmation?: string;
 }
+
+/** Multirrol: rol a agregar a un miembro (solo roles asignables, nunca staff_future). */
+export class MemberRoleDto {
+  @IsIn(INVITABLE_ROLE_CODES)
+  role_code: string;
+}

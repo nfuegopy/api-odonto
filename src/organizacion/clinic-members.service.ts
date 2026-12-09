@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Clinic } from './entities/clinic.entity';
@@ -11,6 +16,28 @@ import { ClinicMembershipRole } from './entities/clinic-membership-role.entity';
 import { Usuario } from '../gestion/usuarios/entities/usuario.entity';
 import { Persona } from '../gestion/personas/entities/persona.entity';
 import { SecurityEventsService } from '../identidad/security-events.service';
+import { INVITABLE_ROLE_CODES } from './clinic-invitations.service';
+
+export const MEMBER_ROLE_ERRORS = {
+  notFound: {
+    code: 'MEMBER_NOT_FOUND',
+    message: 'Miembro no encontrado en esta clínica.',
+  },
+  notActive: {
+    code: 'MEMBERSHIP_NOT_ACTIVE',
+    message: 'La membresía no está activa: no se pueden cambiar sus roles.',
+  },
+  role: { code: 'CLINIC_ROLE_INVALID', message: 'Rol no asignable.' },
+  notAssigned: {
+    code: 'ROLE_NOT_ASSIGNED',
+    message: 'El miembro no tiene ese rol activo.',
+  },
+  lastRole: {
+    code: 'MEMBERSHIP_LAST_ROLE',
+    message:
+      'Es el único rol activo del miembro. Para quitarlo, revocá el acceso completo.',
+  },
+} as const;
 
 export interface PublicMember {
   membership_id: number;
@@ -142,5 +169,136 @@ export class ClinicMembersService {
       });
       return { membership_id: membership.id, status: 'revoked' as const };
     });
+  }
+
+  /**
+   * Agrega un rol a una membresía ACTIVA de la clínica (multirrol). Reutiliza la fila
+   * (clinic_id, membership_id, clinic_role_id) si existía revocada. Idempotente.
+   * Incrementa authz_version de la membresía; los permisos se recalculan en la
+   * petición siguiente (ClinicContextGuard lee la base en cada petición).
+   */
+  async grantRole(
+    clinicId: number,
+    membershipId: number,
+    roleCode: string,
+    actorUserId: number,
+  ) {
+    if (!(INVITABLE_ROLE_CODES as readonly string[]).includes(roleCode))
+      throw new BadRequestException(MEMBER_ROLE_ERRORS.role);
+    await this.memberships.manager.transaction(async (m) => {
+      const membership = await this.lockMembership(m, clinicId, membershipId);
+      if (membership.status !== 'active')
+        throw new ConflictException(MEMBER_ROLE_ERRORS.notActive);
+      const role = await m
+        .getRepository(ClinicRole)
+        .findOne({ where: { code: roleCode } });
+      if (!role) throw new BadRequestException(MEMBER_ROLE_ERRORS.role);
+      const repo = m.getRepository(ClinicMembershipRole);
+      const key = {
+        clinic_id: clinicId,
+        membership_id: membershipId,
+        clinic_role_id: role.id,
+      };
+      const current = await repo.findOne({ where: key });
+      if (current?.status === 'active') return; // ya lo tenía
+      if (current)
+        await repo.update(key, { status: 'active', revoked_at: null });
+      else await repo.insert({ ...key, status: 'active', revoked_at: null });
+      await m
+        .getRepository(ClinicMembership)
+        .update(
+          { id: membershipId, clinic_id: clinicId },
+          { authz_version: () => 'authz_version + 1' },
+        );
+      await this.events.record(m, {
+        event_type: 'membership.role_granted',
+        result: 'success',
+        actor_user_id: actorUserId,
+        subject_user_id: membership.user_id,
+        clinic_id: clinicId,
+        details: { role: roleCode },
+      });
+    });
+    return this.member(clinicId, membershipId);
+  }
+
+  /**
+   * Quita UN rol y conserva los demás. No deja una membresía activa sin roles: para
+   * eso está revoke() (acceso completo). Efectivo en la petición siguiente.
+   */
+  async revokeRole(
+    clinicId: number,
+    membershipId: number,
+    roleCode: string,
+    actorUserId: number,
+  ) {
+    await this.memberships.manager.transaction(async (m) => {
+      const membership = await this.lockMembership(m, clinicId, membershipId);
+      if (membership.status !== 'active')
+        throw new ConflictException(MEMBER_ROLE_ERRORS.notActive);
+      const role = await m
+        .getRepository(ClinicRole)
+        .findOne({ where: { code: roleCode } });
+      if (!role) throw new BadRequestException(MEMBER_ROLE_ERRORS.role);
+      const repo = m.getRepository(ClinicMembershipRole);
+      const active = await repo.find({
+        where: {
+          clinic_id: clinicId,
+          membership_id: membershipId,
+          status: 'active',
+        },
+      });
+      if (!active.some((r) => r.clinic_role_id === role.id))
+        throw new ConflictException(MEMBER_ROLE_ERRORS.notAssigned);
+      if (active.length === 1)
+        throw new ConflictException(MEMBER_ROLE_ERRORS.lastRole);
+      await repo.update(
+        {
+          clinic_id: clinicId,
+          membership_id: membershipId,
+          clinic_role_id: role.id,
+        },
+        { status: 'revoked', revoked_at: this.now() },
+      );
+      await m
+        .getRepository(ClinicMembership)
+        .update(
+          { id: membershipId, clinic_id: clinicId },
+          { authz_version: () => 'authz_version + 1' },
+        );
+      await this.events.record(m, {
+        event_type: 'membership.role_revoked',
+        result: 'success',
+        actor_user_id: actorUserId,
+        subject_user_id: membership.user_id,
+        clinic_id: clinicId,
+        details: { role: roleCode },
+      });
+    });
+    return this.member(clinicId, membershipId);
+  }
+
+  /** Búsqueda SIEMPRE por (clinic_id, id): un id de otra clínica es "no encontrado". */
+  private async lockMembership(
+    m: import('typeorm').EntityManager,
+    clinicId: number,
+    membershipId: number,
+  ) {
+    const membership = await m.getRepository(ClinicMembership).findOne({
+      where: { id: membershipId, clinic_id: clinicId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!membership) throw new NotFoundException(MEMBER_ROLE_ERRORS.notFound);
+    return membership;
+  }
+
+  private async member(
+    clinicId: number,
+    membershipId: number,
+  ): Promise<PublicMember> {
+    const all = await this.list(clinicId);
+    const found = all.find((x) => x.membership_id === membershipId);
+    if (!found) throw new NotFoundException(MEMBER_ROLE_ERRORS.notFound);
+    return found;
   }
 }

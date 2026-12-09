@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseEnumPipe,
   ParseIntPipe,
   Post,
   Query,
@@ -18,11 +19,13 @@ import { PlatformAdminGuard } from '../identidad/guards/platform-admin.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClinicInvitationsService } from './clinic-invitations.service';
 import { ClinicMembersService } from './clinic-members.service';
+import { INVITABLE_ROLE_CODES } from './clinic-invitations.service';
 import {
   AcceptInvitationDto,
   CreateInvitationDto,
   InvitationTokenDto,
   ListInvitationsQueryDto,
+  MemberRoleDto,
 } from './dto/clinic-invitation.dto';
 
 const id = (name: string) =>
@@ -93,6 +96,43 @@ export class PlatformClinicStaffController {
     @CurrentUser() user: { id: number },
   ) {
     return this.members.revoke(clinicId, membershipId, user.id);
+  }
+
+  /** Multirrol: agrega un rol (clinic_admin | dentist) a un miembro activo. */
+  @Post('members/:membershipId/roles')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 30, ttl: 60 * 1000 } })
+  grantRole(
+    @id('clinicId') clinicId: number,
+    @id('membershipId') membershipId: number,
+    @Body() dto: MemberRoleDto,
+    @CurrentUser() user: { id: number },
+  ) {
+    return this.members.grantRole(
+      clinicId,
+      membershipId,
+      dto.role_code,
+      user.id,
+    );
+  }
+
+  /** Multirrol: quita un rol y conserva los demás (nunca el último). */
+  @Post('members/:membershipId/roles/:roleCode/revoke')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 30, ttl: 60 * 1000 } })
+  revokeRole(
+    @id('clinicId') clinicId: number,
+    @id('membershipId') membershipId: number,
+    @Param(
+      'roleCode',
+      new ParseEnumPipe(INVITABLE_ROLE_CODES, {
+        errorHttpStatusCode: HttpStatus.BAD_REQUEST,
+      }),
+    )
+    roleCode: string,
+    @CurrentUser() user: { id: number },
+  ) {
+    return this.members.revokeRole(clinicId, membershipId, roleCode, user.id);
   }
 }
 
