@@ -143,9 +143,19 @@ export class PersonasService {
     // Solo los campos ENVIADOS: un formulario parcial (p. ej. el de profesionales, sin
     // fecha de nacimiento) no debe borrar datos cargados desde otro rol de la persona.
     // null explícito sí borra un dato opcional.
-    const changes: Partial<ClinicPersona> = { nombre: data.nombre, apellido: data.apellido };
-    if (data.documento_numero !== undefined) Object.assign(changes, this.documentPair(data));
-    for (const k of ['fecha_nacimiento', 'telefono', 'email', 'direccion', 'ciudad'] as const)
+    const changes: Partial<ClinicPersona> = {
+      nombre: data.nombre,
+      apellido: data.apellido,
+    };
+    if (data.documento_numero !== undefined)
+      Object.assign(changes, this.documentPair(data));
+    for (const k of [
+      'fecha_nacimiento',
+      'telefono',
+      'email',
+      'direccion',
+      'ciudad',
+    ] as const)
       if (data[k] !== undefined) changes[k] = data[k] ?? null;
     try {
       await m
