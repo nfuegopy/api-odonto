@@ -121,7 +121,6 @@ export class ProfessionalsService {
       if (dto.matricula !== undefined)
         changes.matricula = normalizeLicense(dto.matricula);
       if (dto.especialidad) changes.especialidad = dto.especialidad;
-      if (dto.status) changes.status = dto.status;
       if (dto.membership_id !== undefined) {
         if (dto.membership_id !== null)
           await this.assertMembership(m, clinicId, dto.membership_id);
@@ -135,6 +134,16 @@ export class ProfessionalsService {
         }
       }
     });
+    return this.get(clinicId, id);
+  }
+
+  /** Activar o desactivar (clinic.professionals.write). Un inactivo no recibe turnos nuevos. */
+  async setStatus(clinicId: number, id: number, status: 'active' | 'inactive') {
+    const res = await this.ds
+      .getRepository(Profesional)
+      .update({ clinic_id: clinicId, id }, { status });
+    if (!res.affected)
+      throw new NotFoundException(PROFESSIONAL_ERRORS.notFound);
     return this.get(clinicId, id);
   }
 

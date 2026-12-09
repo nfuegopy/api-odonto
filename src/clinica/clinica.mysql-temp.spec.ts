@@ -323,7 +323,7 @@ d('V2/V3 on real MySQL (temporary tables, nothing persists)', () => {
     expect(after.persona.apellido).toBe('López Ruiz');
     expect(after.persona.telefono).toBe('0981 123456');
     expect(after.persona.fecha_nacimiento).toBe('2018-04-02');
-    await profs.update(A, prof.id, { status: 'inactive' });
+    await profs.setStatus(A, prof.id, 'inactive');
   });
 
   describe('agenda', () => {
@@ -529,7 +529,7 @@ d('V2/V3 on real MySQL (temporary tables, nothing persists)', () => {
           ),
         ),
       ).toBe('422:APPOINTMENT_PROFESSIONAL_INVALID');
-      await profs.update(A, profAna, { status: 'inactive' });
+      await profs.setStatus(A, profAna, 'inactive');
       expect(
         await code(
           appts.create(

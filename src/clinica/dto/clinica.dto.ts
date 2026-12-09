@@ -146,10 +146,6 @@ export class UpdatePatientDto {
   persona?: PersonaDataDto;
 
   @IsOptional()
-  @IsIn(['active', 'inactive'])
-  status?: 'active' | 'inactive';
-
-  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -266,10 +262,12 @@ export class UpdateProfessionalDto {
   @IsInt()
   @Min(1)
   membership_id?: number | null;
+}
 
-  @IsOptional()
+/** Activar/desactivar: operación separada de la edición (permiso propio). */
+export class StatusDto {
   @IsIn(['active', 'inactive'])
-  status?: 'active' | 'inactive';
+  status: 'active' | 'inactive';
 }
 
 /** Instante con zona explícita (Z u offset): nunca hora local ambigua. */
@@ -344,4 +342,10 @@ export class AppointmentsQueryDto {
   @IsInt()
   @Min(1)
   profesional_id?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  paciente_id?: number;
 }

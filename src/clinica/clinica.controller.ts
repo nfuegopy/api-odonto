@@ -34,14 +34,21 @@ import {
   CreateProfessionalDto,
   ListQueryDto,
   RescheduleAppointmentDto,
+  StatusDto,
   UpdatePatientDto,
   UpdateProfessionalDto,
 } from './dto/clinica.dto';
 
-/** Permisos clínicos de la vertical 2/3 (catálogo a sembrar con autorización). */
+/**
+ * Permisos clínicos de la vertical 2/3 (matriz aprobada 09/12):
+ * clinic_admin todos; dentist patients.read/update, professionals.read,
+ * appointments.read/write; staff_future ninguno; platform_admin nada implícito.
+ */
 export const CLINIC_PERMISSIONS = {
   patientsRead: 'clinic.patients.read',
-  patientsWrite: 'clinic.patients.write',
+  patientsCreate: 'clinic.patients.create',
+  patientsUpdate: 'clinic.patients.update',
+  patientsManage: 'clinic.patients.manage',
   professionalsRead: 'clinic.professionals.read',
   professionalsWrite: 'clinic.professionals.write',
   appointmentsRead: 'clinic.appointments.read',
@@ -100,7 +107,7 @@ export class ClinicPatientsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @RequireClinicPermission(P.patientsWrite)
+  @RequireClinicPermission(P.patientsCreate)
   create(
     @CurrentClinic() ctx: ClinicContext,
     @Body() dto: CreatePatientDto,
@@ -110,13 +117,25 @@ export class ClinicPatientsController {
   }
 
   @Patch(':id')
-  @RequireClinicPermission(P.patientsWrite)
+  @RequireClinicPermission(P.patientsUpdate)
   update(
     @CurrentClinic() ctx: ClinicContext,
     @id('id') patientId: number,
     @Body() dto: UpdatePatientDto,
   ) {
     return this.patients.update(ctx.clinic_id, patientId, dto);
+  }
+
+  /** Activar/desactivar: permiso propio (la edición de datos no lo incluye). */
+  @Post(':id/status')
+  @HttpCode(HttpStatus.OK)
+  @RequireClinicPermission(P.patientsManage)
+  setStatus(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') patientId: number,
+    @Body() dto: StatusDto,
+  ) {
+    return this.patients.setStatus(ctx.clinic_id, patientId, dto.status);
   }
 }
 
@@ -157,6 +176,17 @@ export class ClinicProfessionalsController {
     @Body() dto: UpdateProfessionalDto,
   ) {
     return this.professionals.update(ctx.clinic_id, profId, dto);
+  }
+
+  @Post(':id/status')
+  @HttpCode(HttpStatus.OK)
+  @RequireClinicPermission(P.professionalsWrite)
+  setStatus(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') profId: number,
+    @Body() dto: StatusDto,
+  ) {
+    return this.professionals.setStatus(ctx.clinic_id, profId, dto.status);
   }
 }
 

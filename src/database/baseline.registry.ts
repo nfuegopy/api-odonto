@@ -52,7 +52,7 @@ export interface ExpectedEntityDescriptor {
 }
 
 export interface ExpectedMigrationDescriptor {
-  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -774,6 +774,222 @@ export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
         'append-only: sin updated_at; result IN (success, denied, failed)',
       ],
     },
+    // --- B5: entidades de las migraciones >= 09 (se agregan, nunca se renumeran) ---
+    {
+      tableName: 'clinic_personas',
+      exportName: 'ClinicPersona',
+      modulePath: 'src/clinica/entities/clinic-persona.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['created_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'UNIQUE(clinic_id,documento_tipo,documento_numero)',
+        'status IN (active, inactive) sin default',
+        'documento_tipo y documento_numero juntos o ambos NULL',
+        'persona por clínica: la tabla global personas no se modifica (decisión 09/12)',
+      ],
+    },
+    {
+      tableName: 'pacientes',
+      exportName: 'Paciente',
+      modulePath: 'src/clinica/entities/paciente.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'persona_id'],
+          referencedTable: 'clinic_personas',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'responsable_persona_id'],
+          referencedTable: 'clinic_personas',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['created_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'UNIQUE(clinic_id,persona_id)',
+        'UNIQUE(clinic_id,numero_ficha)',
+        'responsable distinto del paciente y con relación',
+        'sin cuenta de usuario',
+      ],
+    },
+    {
+      tableName: 'profesionales',
+      exportName: 'Profesional',
+      modulePath: 'src/clinica/entities/profesional.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'persona_id'],
+          referencedTable: 'clinic_personas',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'membership_id'],
+          referencedTable: 'clinic_memberships',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['created_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'UNIQUE(clinic_id,persona_id)',
+        'UNIQUE(clinic_id,matricula)',
+        'UNIQUE(clinic_id,membership_id)',
+        'membresía opcional de la misma clínica; la especialidad no concede permisos',
+      ],
+    },
+    {
+      tableName: 'turnos',
+      exportName: 'Turno',
+      modulePath: 'src/clinica/entities/turno.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'paciente_id'],
+          referencedTable: 'pacientes',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'profesional_id'],
+          referencedTable: 'profesionales',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['created_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['updated_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'CHECK (ends_at > starts_at)',
+        'status IN (scheduled, confirmed, cancelled, attended, no_show) sin default',
+        'cancelled_at solo y siempre con status cancelled',
+        'sin superposición por profesional/paciente: servicio con bloqueo FOR UPDATE',
+      ],
+    },
   ]);
 
 export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[] =
@@ -877,6 +1093,32 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary:
         'reemplazo de columnas plaintext en refresh_tokens y password_reset_tokens por token_hash binary(32) y FK RESTRICT',
+    },
+    // --- B5: migraciones >= 09, agregadas al final sin renumerar 01..08 ---
+    {
+      order: 9,
+      versionTimestamp: '1800000000009',
+      baseName: 'ClinicPersonasPatientsProfessionals',
+      className: 'ClinicPersonasPatientsProfessionals1800000000009',
+      fileName: '1800000000009-ClinicPersonasPatientsProfessionals.ts',
+      modulePath:
+        'src/database/migrations/1800000000009-ClinicPersonasPatientsProfessionals.ts',
+      dependsOnOrders: [2, 5, 6],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'clinic_personas (persona por clínica), pacientes y profesionales con FKs compuestas (clinic_id, persona_id) y membership_id opcional',
+    },
+    {
+      order: 10,
+      versionTimestamp: '1800000000010',
+      baseName: 'Appointments',
+      className: 'Appointments1800000000010',
+      fileName: '1800000000010-Appointments.ts',
+      modulePath: 'src/database/migrations/1800000000010-Appointments.ts',
+      dependsOnOrders: [9],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'turnos UTC con FKs compuestas a pacientes y profesionales de la misma clínica y estados con CHECK',
     },
   ]);
 

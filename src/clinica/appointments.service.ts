@@ -102,6 +102,8 @@ export class AppointmentsService {
       .andWhere('t.starts_at < :to AND t.ends_at > :from', { from, to });
     if (q.profesional_id)
       qb.andWhere('t.profesional_id = :pid', { pid: q.profesional_id });
+    if (q.paciente_id)
+      qb.andWhere('t.paciente_id = :paid', { paid: q.paciente_id });
     const rows = await qb
       .orderBy('t.starts_at', 'ASC')
       .addOrderBy('t.id', 'ASC')

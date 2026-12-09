@@ -130,7 +130,6 @@ export class PatientsService {
         await this.personas.update(m, persona, dto.persona);
       }
       const changes: Partial<Paciente> = {};
-      if (dto.status) changes.status = dto.status;
       if (dto.responsable_persona_id !== undefined)
         Object.assign(
           changes,
@@ -145,6 +144,19 @@ export class PatientsService {
       if (Object.keys(changes).length)
         await repo.update({ clinic_id: clinicId, id: patientId }, changes);
     });
+    return this.get(clinicId, patientId);
+  }
+
+  /** Activar o desactivar (permiso clinic.patients.manage). Idempotente. */
+  async setStatus(
+    clinicId: number,
+    patientId: number,
+    status: 'active' | 'inactive',
+  ) {
+    const res = await this.ds
+      .getRepository(Paciente)
+      .update({ clinic_id: clinicId, id: patientId }, { status });
+    if (!res.affected) throw new NotFoundException(PATIENT_ERRORS.notFound);
     return this.get(clinicId, patientId);
   }
 
