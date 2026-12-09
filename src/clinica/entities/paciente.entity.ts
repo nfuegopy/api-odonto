@@ -15,6 +15,7 @@ export type PatientStatus = (typeof PATIENT_STATUSES)[number];
 @Index('uq_pacientes_clinic_ficha', ['clinic_id', 'numero_ficha'], {
   unique: true,
 })
+@Index('idx_pacientes_responsable', ['clinic_id', 'responsable_persona_id'])
 export class Paciente {
   @PrimaryGeneratedColumn({ type: 'int', unsigned: true })
   id: number;
