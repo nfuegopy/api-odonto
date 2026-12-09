@@ -43,6 +43,12 @@ export interface AppointmentScope {
   profesionalId: number | null;
   membershipId: number | null;
   allowOverride: boolean;
+  /**
+   * Ficha profesional propia (activa y vinculada a la membresía), también cuando el
+   * alcance es toda la clínica (p. ej. dentist + clinic_admin). Solo informa a la
+   * interfaz; no amplía ni restringe permisos.
+   */
+  ownProfesionalId?: number | null;
 }
 /** Alcance completo: uso interno (scripts y pruebas de servicio). */
 export const FULL_SCOPE: AppointmentScope = {
@@ -136,13 +142,6 @@ export class AppointmentsService {
     permissions: string[];
   }): Promise<AppointmentScope> {
     const allowOverride = ctx.permissions.includes(OVERRIDE_SCHEDULE);
-    if (ctx.permissions.includes(MANAGE_ALL_APPOINTMENTS))
-      return {
-        all: true,
-        profesionalId: null,
-        membershipId: ctx.membership_id,
-        allowOverride,
-      };
     const prof = await this.ds.getRepository(Profesional).findOne({
       where: {
         clinic_id: ctx.clinic_id,
@@ -150,46 +149,66 @@ export class AppointmentsService {
         status: 'active',
       },
     });
+    const own = prof?.id ?? null;
+    if (ctx.permissions.includes(MANAGE_ALL_APPOINTMENTS))
+      return {
+        all: true,
+        profesionalId: null,
+        membershipId: ctx.membership_id,
+        allowOverride,
+        ownProfesionalId: own,
+      };
     return {
       all: false,
-      profesionalId: prof?.id ?? null,
+      profesionalId: own,
       membershipId: ctx.membership_id,
       allowOverride,
+      ownProfesionalId: own,
     };
   }
 
-  /** Para la interfaz: qué agenda ve el usuario. */
+  /**
+   * Para la interfaz: qué agenda ve el usuario. Con toda la agenda (manage_all) y una
+   * ficha propia vinculada (p. ej. dentist + clinic_admin) informa también esa ficha,
+   * para ofrecer "mis turnos" sin perder la vista completa.
+   */
   async describeScope(clinicId: number, scope: AppointmentScope) {
-    if (scope.all)
+    if (scope.all) {
+      const own = scope.ownProfesionalId ?? null;
       return {
         alcance: 'clinica' as const,
-        profesional: null,
+        profesional: own ? await this.professionalSummary(clinicId, own) : null,
         puede_excepciones: scope.allowOverride,
       };
+    }
     if (!scope.profesionalId)
       return {
         alcance: 'sin_ficha' as const,
         profesional: null,
         puede_excepciones: false,
       };
-    const prof = await this.ds
-      .getRepository(Profesional)
-      .findOne({ where: { clinic_id: clinicId, id: scope.profesionalId } });
-    const persona = prof
-      ? await this.ds
-          .getRepository(ClinicPersona)
-          .findOne({ where: { clinic_id: clinicId, id: prof.persona_id } })
-      : null;
     return {
       alcance: 'propio' as const,
-      profesional: prof
-        ? {
-            id: prof.id,
-            nombre: persona ? `${persona.nombre} ${persona.apellido}` : '',
-            especialidad: prof.especialidad,
-          }
-        : null,
+      profesional: await this.professionalSummary(
+        clinicId,
+        scope.profesionalId,
+      ),
       puede_excepciones: scope.allowOverride,
+    };
+  }
+
+  private async professionalSummary(clinicId: number, profesionalId: number) {
+    const prof = await this.ds
+      .getRepository(Profesional)
+      .findOne({ where: { clinic_id: clinicId, id: profesionalId } });
+    if (!prof) return null;
+    const persona = await this.ds
+      .getRepository(ClinicPersona)
+      .findOne({ where: { clinic_id: clinicId, id: prof.persona_id } });
+    return {
+      id: prof.id,
+      nombre: persona ? `${persona.nombre} ${persona.apellido}` : '',
+      especialidad: prof.especialidad,
     };
   }
 
