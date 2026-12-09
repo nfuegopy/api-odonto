@@ -23,7 +23,10 @@ export type DocumentType = (typeof DOCUMENT_TYPES)[number];
   { unique: true },
 )
 @Index('idx_clinic_personas_nombre', ['clinic_id', 'apellido', 'nombre'])
-@Index('idx_clinic_personas_documento_numero', ['clinic_id', 'documento_numero'])
+@Index('idx_clinic_personas_documento_numero', [
+  'clinic_id',
+  'documento_numero',
+])
 export class ClinicPersona {
   @PrimaryGeneratedColumn({ type: 'int', unsigned: true })
   id: number;

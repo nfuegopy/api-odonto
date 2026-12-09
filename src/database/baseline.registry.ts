@@ -52,7 +52,7 @@ export interface ExpectedEntityDescriptor {
 }
 
 export interface ExpectedMigrationDescriptor {
-  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -990,6 +990,89 @@ export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
         'sin superposición por profesional/paciente: servicio con bloqueo FOR UPDATE',
       ],
     },
+    {
+      tableName: 'clinic_agenda_settings',
+      exportName: 'ClinicAgendaSettings',
+      modulePath: 'src/clinica/entities/clinic-agenda-settings.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['clinic_id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['updated_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'una fila por clínica (PK clinic_id)',
+        'CHECK (default_duration_min BETWEEN 5 AND 480)',
+        'CHECK (slot_step_min IN (5,10,15,20,30,60))',
+        'CHECK (utc_offset_min BETWEEN -720 AND 840)',
+      ],
+    },
+    {
+      tableName: 'profesional_horarios',
+      exportName: 'ProfesionalHorario',
+      modulePath: 'src/clinica/entities/profesional-horario.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'profesional_id'],
+          referencedTable: 'profesionales',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['created_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'CHECK (dia_semana BETWEEN 1 AND 7)',
+        'CHECK (hora_fin > hora_inicio)',
+        'bloques sin superposición por día: servicio con bloqueo de la fila del profesional',
+      ],
+    },
   ]);
 
 export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[] =
@@ -1119,6 +1202,18 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary:
         'turnos UTC con FKs compuestas a pacientes y profesionales de la misma clínica y estados con CHECK',
+    },
+    {
+      order: 11,
+      versionTimestamp: '1800000000011',
+      baseName: 'AgendaSchedules',
+      className: 'AgendaSchedules1800000000011',
+      fileName: '1800000000011-AgendaSchedules.ts',
+      modulePath: 'src/database/migrations/1800000000011-AgendaSchedules.ts',
+      dependsOnOrders: [9],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'clinic_agenda_settings (duración, paso y desplazamiento UTC por clínica) y profesional_horarios (bloques semanales por profesional, FK compuesta)',
     },
   ]);
 

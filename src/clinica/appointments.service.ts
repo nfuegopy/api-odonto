@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -11,6 +12,7 @@ import { ClinicPersona } from './entities/clinic-persona.entity';
 import { Paciente } from './entities/paciente.entity';
 import { Profesional } from './entities/profesional.entity';
 import { Turno, type AppointmentStatus } from './entities/turno.entity';
+import { ScheduleService } from './schedule.service';
 import type {
   AppointmentsQueryDto,
   CreateAppointmentDto,
@@ -27,7 +29,44 @@ export const CLINIC_TIME_ZONE = 'America/Asuncion';
 const MAX_RANGE_DAYS = 42;
 const PAST_TOLERANCE_MS = 5 * 60 * 1000;
 
+/** Permisos de alcance (matriz aprobada 09/12: solo clinic_admin). */
+export const MANAGE_ALL_APPOINTMENTS = 'clinic.appointments.manage_all';
+export const OVERRIDE_SCHEDULE = 'clinic.appointments.override_schedule';
+
+/**
+ * Alcance de agenda de la petición: toda la clínica (manage_all) o SOLO el profesional
+ * vinculado a la membresía del usuario. Se calcula en cada petición desde la base y se
+ * revalida dentro de la transacción de escritura.
+ */
+export interface AppointmentScope {
+  all: boolean;
+  profesionalId: number | null;
+  membershipId: number | null;
+  allowOverride: boolean;
+}
+/** Alcance completo: uso interno (scripts y pruebas de servicio). */
+export const FULL_SCOPE: AppointmentScope = {
+  all: true,
+  profesionalId: null,
+  membershipId: null,
+  allowOverride: true,
+};
+
 export const APPOINTMENT_ERRORS = {
+  noLink: {
+    code: 'APPOINTMENT_NO_PROFESSIONAL_LINK',
+    message:
+      'Tu cuenta no está vinculada a una ficha profesional activa de esta clínica.',
+  },
+  scope: {
+    code: 'APPOINTMENT_SCOPE_DENIED',
+    message: 'Solo podés gestionar tus propios turnos.',
+  },
+  outsideSchedule: {
+    code: 'APPOINTMENT_OUTSIDE_SCHEDULE',
+    message:
+      'El horario está fuera de la atención configurada para el profesional.',
+  },
   notFound: { code: 'APPOINTMENT_NOT_FOUND', message: 'Turno no encontrado.' },
   patient: {
     code: 'APPOINTMENT_PATIENT_INVALID',
@@ -81,13 +120,122 @@ const TRANSITIONS: Record<AppointmentStatus, AppointmentStatus[]> = {
  */
 @Injectable()
 export class AppointmentsService {
-  constructor(@InjectDataSource() private readonly ds: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    private readonly schedule: ScheduleService,
+  ) {}
 
   protected now(): Date {
     return new Date();
   }
 
-  async list(clinicId: number, q: AppointmentsQueryDto) {
+  /** Alcance efectivo para el contexto validado por ClinicContextGuard. */
+  async scopeFor(ctx: {
+    clinic_id: number;
+    membership_id: number;
+    permissions: string[];
+  }): Promise<AppointmentScope> {
+    const allowOverride = ctx.permissions.includes(OVERRIDE_SCHEDULE);
+    if (ctx.permissions.includes(MANAGE_ALL_APPOINTMENTS))
+      return {
+        all: true,
+        profesionalId: null,
+        membershipId: ctx.membership_id,
+        allowOverride,
+      };
+    const prof = await this.ds.getRepository(Profesional).findOne({
+      where: {
+        clinic_id: ctx.clinic_id,
+        membership_id: ctx.membership_id,
+        status: 'active',
+      },
+    });
+    return {
+      all: false,
+      profesionalId: prof?.id ?? null,
+      membershipId: ctx.membership_id,
+      allowOverride,
+    };
+  }
+
+  /** Para la interfaz: qué agenda ve el usuario. */
+  async describeScope(clinicId: number, scope: AppointmentScope) {
+    if (scope.all)
+      return {
+        alcance: 'clinica' as const,
+        profesional: null,
+        puede_excepciones: scope.allowOverride,
+      };
+    if (!scope.profesionalId)
+      return {
+        alcance: 'sin_ficha' as const,
+        profesional: null,
+        puede_excepciones: false,
+      };
+    const prof = await this.ds
+      .getRepository(Profesional)
+      .findOne({ where: { clinic_id: clinicId, id: scope.profesionalId } });
+    const persona = prof
+      ? await this.ds
+          .getRepository(ClinicPersona)
+          .findOne({ where: { clinic_id: clinicId, id: prof.persona_id } })
+      : null;
+    return {
+      alcance: 'propio' as const,
+      profesional: prof
+        ? {
+            id: prof.id,
+            nombre: persona ? `${persona.nombre} ${persona.apellido}` : '',
+            especialidad: prof.especialidad,
+          }
+        : null,
+      puede_excepciones: scope.allowOverride,
+    };
+  }
+
+  /** Escritura sobre un profesional: dentro del alcance o 403. */
+  private assertWritable(scope: AppointmentScope, profesionalId: number) {
+    if (scope.all) return;
+    if (!scope.profesionalId)
+      throw new ForbiddenException(APPOINTMENT_ERRORS.noLink);
+    if (profesionalId !== scope.profesionalId)
+      throw new ForbiddenException(APPOINTMENT_ERRORS.scope);
+  }
+
+  /** Turno fuera del alcance = "no encontrado" (no revela turnos de otros). */
+  private assertVisible(scope: AppointmentScope, t: Turno) {
+    if (!scope.all && t.profesional_id !== scope.profesionalId)
+      throw new NotFoundException(APPOINTMENT_ERRORS.notFound);
+  }
+
+  async availability(
+    clinicId: number,
+    profesionalId: number,
+    fecha: string,
+    duracion: number | undefined,
+    scope: AppointmentScope = FULL_SCOPE,
+  ) {
+    this.assertWritable(scope, profesionalId);
+    return this.schedule.availability(
+      clinicId,
+      profesionalId,
+      fecha,
+      duracion,
+      this.now(),
+    );
+  }
+
+  async list(
+    clinicId: number,
+    q: AppointmentsQueryDto,
+    scope: AppointmentScope = FULL_SCOPE,
+  ) {
+    if (!scope.all) {
+      if (!scope.profesionalId) return [];
+      if (q.profesional_id && q.profesional_id !== scope.profesionalId)
+        throw new ForbiddenException(APPOINTMENT_ERRORS.scope);
+      q = { ...q, profesional_id: scope.profesionalId };
+    }
     const from = new Date(q.from);
     const to = new Date(q.to);
     if (
@@ -111,15 +259,26 @@ export class AppointmentsService {
     return this.hydrate(clinicId, rows);
   }
 
-  async get(clinicId: number, id: number) {
+  async get(
+    clinicId: number,
+    id: number,
+    scope: AppointmentScope = FULL_SCOPE,
+  ) {
     const t = await this.ds
       .getRepository(Turno)
       .findOne({ where: { clinic_id: clinicId, id } });
     if (!t) throw new NotFoundException(APPOINTMENT_ERRORS.notFound);
+    this.assertVisible(scope, t);
     return (await this.hydrate(clinicId, [t]))[0];
   }
 
-  async create(clinicId: number, dto: CreateAppointmentDto, userId: number) {
+  async create(
+    clinicId: number,
+    dto: CreateAppointmentDto,
+    userId: number,
+    scope: AppointmentScope = FULL_SCOPE,
+  ) {
+    this.assertWritable(scope, dto.profesional_id);
     const { start, end } = this.interval(dto.starts_at, dto.duracion_min);
     const id = await this.ds.transaction(async (m) => {
       await this.lockParticipants(
@@ -127,6 +286,16 @@ export class AppointmentsService {
         clinicId,
         dto.profesional_id,
         dto.paciente_id,
+        scope,
+      );
+      await this.assertSchedule(
+        m,
+        clinicId,
+        dto.profesional_id,
+        start,
+        end,
+        scope,
+        dto.fuera_de_horario === true,
       );
       await this.assertFree(
         m,
@@ -154,7 +323,7 @@ export class AppointmentsService {
       );
       return saved.id;
     });
-    return this.get(clinicId, id);
+    return this.get(clinicId, id, scope);
   }
 
   async reschedule(
@@ -162,18 +331,31 @@ export class AppointmentsService {
     id: number,
     dto: RescheduleAppointmentDto,
     userId: number,
+    scope: AppointmentScope = FULL_SCOPE,
   ) {
     const { start, end } = this.interval(dto.starts_at, dto.duracion_min);
     await this.ds.transaction(async (m) => {
       const current = await this.findForUpdate(m, clinicId, id);
+      this.assertVisible(scope, current);
       if (!['scheduled', 'confirmed'].includes(current.status))
         throw new ConflictException(APPOINTMENT_ERRORS.transition);
       const profesionalId = dto.profesional_id ?? current.profesional_id;
+      this.assertWritable(scope, profesionalId);
       await this.lockParticipants(
         m,
         clinicId,
         profesionalId,
         current.paciente_id,
+        scope,
+      );
+      await this.assertSchedule(
+        m,
+        clinicId,
+        profesionalId,
+        start,
+        end,
+        scope,
+        dto.fuera_de_horario === true,
       );
       await this.assertFree(
         m,
@@ -196,7 +378,7 @@ export class AppointmentsService {
         },
       );
     });
-    return this.get(clinicId, id);
+    return this.get(clinicId, id, scope);
   }
 
   async transition(
@@ -205,9 +387,13 @@ export class AppointmentsService {
     to: Exclude<AppointmentStatus, 'scheduled'>,
     userId: number,
     reason: string | null = null,
+    scope: AppointmentScope = FULL_SCOPE,
   ) {
     await this.ds.transaction(async (m) => {
       const current = await this.findForUpdate(m, clinicId, id);
+      this.assertVisible(scope, current);
+      if (!scope.all)
+        await this.assertLinked(m, clinicId, current.profesional_id, scope);
       if (!TRANSITIONS[current.status].includes(to))
         throw new ConflictException(APPOINTMENT_ERRORS.transition);
       if (
@@ -226,7 +412,7 @@ export class AppointmentsService {
         },
       );
     });
-    return this.get(clinicId, id);
+    return this.get(clinicId, id, scope);
   }
 
   private interval(startsAt: string, minutes: number) {
@@ -248,12 +434,57 @@ export class AppointmentsService {
     return t;
   }
 
+  /**
+   * Revalida el vínculo cuenta ↔ ficha DENTRO de la transacción, con la fila del
+   * profesional bloqueada: si otra petición lo desvinculó o desactivó antes, se rechaza.
+   */
+  private async assertLinked(
+    m: EntityManager,
+    clinicId: number,
+    profesionalId: number,
+    scope: AppointmentScope,
+  ) {
+    const prof = await m.getRepository(Profesional).findOne({
+      where: { clinic_id: clinicId, id: profesionalId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (
+      !prof ||
+      prof.status !== 'active' ||
+      prof.membership_id !== scope.membershipId
+    )
+      throw new ForbiddenException(APPOINTMENT_ERRORS.noLink);
+  }
+
+  /** Fuera del horario configurado: 422, salvo excepción explícita con permiso. */
+  private async assertSchedule(
+    m: EntityManager,
+    clinicId: number,
+    profesionalId: number,
+    start: Date,
+    end: Date,
+    scope: AppointmentScope,
+    exception: boolean,
+  ) {
+    const fit = await this.schedule.fits(
+      m,
+      clinicId,
+      profesionalId,
+      start,
+      end,
+    );
+    if (fit.ok) return;
+    if (exception && scope.allowOverride) return;
+    throw new UnprocessableEntityException(APPOINTMENT_ERRORS.outsideSchedule);
+  }
+
   /** Bloqueo en orden fijo (profesional → paciente) y validación de pertenencia/estado. */
   private async lockParticipants(
     m: EntityManager,
     clinicId: number,
     profesionalId: number,
     pacienteId: number,
+    scope: AppointmentScope = FULL_SCOPE,
   ) {
     const prof = await m.getRepository(Profesional).findOne({
       where: { clinic_id: clinicId, id: profesionalId },
@@ -261,6 +492,8 @@ export class AppointmentsService {
     });
     if (!prof || prof.status !== 'active')
       throw new UnprocessableEntityException(APPOINTMENT_ERRORS.professional);
+    if (!scope.all && prof.membership_id !== scope.membershipId)
+      throw new ForbiddenException(APPOINTMENT_ERRORS.noLink);
     const pac = await m.getRepository(Paciente).findOne({
       where: { clinic_id: clinicId, id: pacienteId },
       lock: { mode: 'pessimistic_write' },

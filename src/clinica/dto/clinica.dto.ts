@@ -1,5 +1,8 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
   IsDateString,
   IsEmail,
   IsIn,
@@ -300,6 +303,11 @@ export class CreateAppointmentDto {
   @IsString()
   @MaxLength(200)
   motivo?: string | null;
+
+  /** Excepción explícita al horario (requiere clinic.appointments.override_schedule). */
+  @IsOptional()
+  @IsBoolean()
+  fuera_de_horario?: boolean;
 }
 
 export class RescheduleAppointmentDto {
@@ -318,6 +326,10 @@ export class RescheduleAppointmentDto {
   @IsInt()
   @Min(1)
   profesional_id?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  fuera_de_horario?: boolean;
 }
 
 export class CancelAppointmentDto {
@@ -348,4 +360,58 @@ export class AppointmentsQueryDto {
   @IsInt()
   @Min(1)
   paciente_id?: number;
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export class ScheduleBlockDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  dia_semana: number;
+
+  @Matches(HHMM, { message: 'hora_inicio: HH:MM.' })
+  hora_inicio: string;
+
+  @Matches(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, { message: 'hora_fin: HH:MM.' })
+  hora_fin: string;
+}
+
+/** Reemplaza el horario semanal completo del profesional (lista vacía = sin horario). */
+export class ScheduleDto {
+  @IsArray()
+  @ArrayMaxSize(28)
+  @ValidateNested({ each: true })
+  @Type(() => ScheduleBlockDto)
+  bloques: ScheduleBlockDto[];
+}
+
+export class AgendaSettingsDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(480)
+  default_duration_min: number;
+
+  @Type(() => Number)
+  @IsIn([5, 10, 15, 20, 30, 60])
+  slot_step_min: number;
+}
+
+export class AvailabilityQueryDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  profesional_id: number;
+
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  fecha: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(480)
+  duracion_min?: number;
 }

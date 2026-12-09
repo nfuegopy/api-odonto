@@ -22,6 +22,7 @@ import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
 import { AppointmentsService } from './appointments.service';
+import { ScheduleService } from './schedule.service';
 import type { PersonaDataDto } from './dto/clinica.dto';
 
 jest.mock('../common/guards/menu-rol.guard', () => ({
@@ -107,7 +108,7 @@ d('V2/V3 on real MySQL (temporary tables, nothing persists)', () => {
     personas = new PersonasService(ds);
     patients = new PatientsService(ds, personas);
     profs = new ProfessionalsService(ds, personas);
-    appts = new TestClock(ds);
+    appts = new TestClock(ds, new ScheduleService(ds));
   }, 30000);
 
   afterAll(async () => {

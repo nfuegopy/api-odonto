@@ -18,6 +18,8 @@ import {
   ClinicPatientsController,
   ClinicPersonasController,
   ClinicProfessionalsController,
+  ClinicSchedulesController,
+  ClinicAgendaSettingsController,
 } from './clinica.controller';
 import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
 import { ValidationPipe } from '@nestjs/common';
@@ -32,7 +34,11 @@ const controllers = [
   ClinicPatientsController,
   ClinicProfessionalsController,
   ClinicAppointmentsController,
+  ClinicSchedulesController,
+  ClinicAgendaSettingsController,
 ];
+/** Ayudantes internos (no son rutas). */
+const HELPERS = new Set(['constructor', 'scope']);
 
 const perm = (ctrl: object, method: string) =>
   Reflect.getMetadata(
@@ -73,6 +79,16 @@ describe('V2/V3 controllers — guards and permissions', () => {
       ],
       [ClinicAppointmentsController.prototype, 'list', P.appointmentsRead],
       [ClinicAppointmentsController.prototype, 'get', P.appointmentsRead],
+      [ClinicAppointmentsController.prototype, 'describe', P.appointmentsRead],
+      [
+        ClinicAppointmentsController.prototype,
+        'availability',
+        P.appointmentsRead,
+      ],
+      [ClinicSchedulesController.prototype, 'get', P.professionalsRead],
+      [ClinicSchedulesController.prototype, 'replace', P.professionalsWrite],
+      [ClinicAgendaSettingsController.prototype, 'get', P.appointmentsRead],
+      [ClinicAgendaSettingsController.prototype, 'save', P.settingsWrite],
       ...(
         [
           'create',
@@ -96,7 +112,7 @@ describe('V2/V3 controllers — guards and permissions', () => {
     // Ningún handler queda sin permiso declarado.
     for (const c of controllers)
       for (const m of Object.getOwnPropertyNames(c.prototype).filter(
-        (n) => n !== 'constructor',
+        (n) => !HELPERS.has(n),
       ))
         expect(perm(c.prototype, m)).toBeDefined();
   });

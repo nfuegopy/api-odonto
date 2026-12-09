@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
   UseInterceptors,
@@ -24,9 +25,15 @@ import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
 import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
-import { AppointmentsService } from './appointments.service';
 import {
+  AppointmentsService,
+  type AppointmentScope,
+} from './appointments.service';
+import { ScheduleService } from './schedule.service';
+import {
+  AgendaSettingsDto,
   AppointmentsQueryDto,
+  AvailabilityQueryDto,
   CancelAppointmentDto,
   CandidatesQueryDto,
   CreateAppointmentDto,
@@ -34,6 +41,7 @@ import {
   CreateProfessionalDto,
   ListQueryDto,
   RescheduleAppointmentDto,
+  ScheduleDto,
   StatusDto,
   UpdatePatientDto,
   UpdateProfessionalDto,
@@ -53,6 +61,10 @@ export const CLINIC_PERMISSIONS = {
   professionalsWrite: 'clinic.professionals.write',
   appointmentsRead: 'clinic.appointments.read',
   appointmentsWrite: 'clinic.appointments.write',
+  /** V3b (solo clinic_admin): toda la agenda / excepciones de horario / configuración. */
+  appointmentsAll: 'clinic.appointments.manage_all',
+  appointmentsOverride: 'clinic.appointments.override_schedule',
+  settingsWrite: 'clinic.settings.write',
 } as const;
 const P = CLINIC_PERMISSIONS;
 
@@ -196,45 +208,91 @@ export class ClinicProfessionalsController {
 export class ClinicAppointmentsController {
   constructor(private readonly appointments: AppointmentsService) {}
 
+  /**
+   * Alcance por petición (desde la base): manage_all = toda la clínica; si no, solo
+   * el profesional vinculado a la membresía. Ningún dato del cliente lo amplía.
+   */
+  private scope(ctx: ClinicContext): Promise<AppointmentScope> {
+    return this.appointments.scopeFor(ctx);
+  }
+
+  @Get('scope')
+  @RequireClinicPermission(P.appointmentsRead)
+  async describe(@CurrentClinic() ctx: ClinicContext) {
+    return this.appointments.describeScope(
+      ctx.clinic_id,
+      await this.scope(ctx),
+    );
+  }
+
+  @Get('availability')
+  @RequireClinicPermission(P.appointmentsRead)
+  async availability(
+    @CurrentClinic() ctx: ClinicContext,
+    @Query() q: AvailabilityQueryDto,
+  ) {
+    return this.appointments.availability(
+      ctx.clinic_id,
+      q.profesional_id,
+      q.fecha,
+      q.duracion_min,
+      await this.scope(ctx),
+    );
+  }
+
   @Get()
   @RequireClinicPermission(P.appointmentsRead)
-  list(@CurrentClinic() ctx: ClinicContext, @Query() q: AppointmentsQueryDto) {
-    return this.appointments.list(ctx.clinic_id, q);
+  async list(
+    @CurrentClinic() ctx: ClinicContext,
+    @Query() q: AppointmentsQueryDto,
+  ) {
+    return this.appointments.list(ctx.clinic_id, q, await this.scope(ctx));
   }
 
   @Get(':id')
   @RequireClinicPermission(P.appointmentsRead)
-  get(@CurrentClinic() ctx: ClinicContext, @id('id') apptId: number) {
-    return this.appointments.get(ctx.clinic_id, apptId);
+  async get(@CurrentClinic() ctx: ClinicContext, @id('id') apptId: number) {
+    return this.appointments.get(ctx.clinic_id, apptId, await this.scope(ctx));
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @RequireClinicPermission(P.appointmentsWrite)
-  create(
+  async create(
     @CurrentClinic() ctx: ClinicContext,
     @Body() dto: CreateAppointmentDto,
     @CurrentUser() u: User,
   ) {
-    return this.appointments.create(ctx.clinic_id, dto, u.id);
+    return this.appointments.create(
+      ctx.clinic_id,
+      dto,
+      u.id,
+      await this.scope(ctx),
+    );
   }
 
   @Post(':id/reschedule')
   @HttpCode(HttpStatus.OK)
   @RequireClinicPermission(P.appointmentsWrite)
-  reschedule(
+  async reschedule(
     @CurrentClinic() ctx: ClinicContext,
     @id('id') apptId: number,
     @Body() dto: RescheduleAppointmentDto,
     @CurrentUser() u: User,
   ) {
-    return this.appointments.reschedule(ctx.clinic_id, apptId, dto, u.id);
+    return this.appointments.reschedule(
+      ctx.clinic_id,
+      apptId,
+      dto,
+      u.id,
+      await this.scope(ctx),
+    );
   }
 
   @Post(':id/confirm')
   @HttpCode(HttpStatus.OK)
   @RequireClinicPermission(P.appointmentsWrite)
-  confirm(
+  async confirm(
     @CurrentClinic() ctx: ClinicContext,
     @id('id') apptId: number,
     @CurrentUser() u: User,
@@ -244,13 +302,15 @@ export class ClinicAppointmentsController {
       apptId,
       'confirmed',
       u.id,
+      null,
+      await this.scope(ctx),
     );
   }
 
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @RequireClinicPermission(P.appointmentsWrite)
-  cancel(
+  async cancel(
     @CurrentClinic() ctx: ClinicContext,
     @id('id') apptId: number,
     @Body() dto: CancelAppointmentDto,
@@ -262,13 +322,14 @@ export class ClinicAppointmentsController {
       'cancelled',
       u.id,
       dto.motivo ?? null,
+      await this.scope(ctx),
     );
   }
 
   @Post(':id/attended')
   @HttpCode(HttpStatus.OK)
   @RequireClinicPermission(P.appointmentsWrite)
-  attended(
+  async attended(
     @CurrentClinic() ctx: ClinicContext,
     @id('id') apptId: number,
     @CurrentUser() u: User,
@@ -278,17 +339,80 @@ export class ClinicAppointmentsController {
       apptId,
       'attended',
       u.id,
+      null,
+      await this.scope(ctx),
     );
   }
 
   @Post(':id/no-show')
   @HttpCode(HttpStatus.OK)
   @RequireClinicPermission(P.appointmentsWrite)
-  noShow(
+  async noShow(
     @CurrentClinic() ctx: ClinicContext,
     @id('id') apptId: number,
     @CurrentUser() u: User,
   ) {
-    return this.appointments.transition(ctx.clinic_id, apptId, 'no_show', u.id);
+    return this.appointments.transition(
+      ctx.clinic_id,
+      apptId,
+      'no_show',
+      u.id,
+      null,
+      await this.scope(ctx),
+    );
+  }
+}
+
+/** V3b — Horario semanal de atención de cada profesional. */
+@Controller('clinic/professionals/:id/schedule')
+@UseGuards(JwtAuthGuard, ClinicContextGuard)
+@UseInterceptors(ClinicSchemaMissingInterceptor)
+export class ClinicSchedulesController {
+  constructor(private readonly schedules: ScheduleService) {}
+
+  @Get()
+  @RequireClinicPermission(P.professionalsRead)
+  get(@CurrentClinic() ctx: ClinicContext, @id('id') profId: number) {
+    return this.schedules.schedule(ctx.clinic_id, profId);
+  }
+
+  @Put()
+  @RequireClinicPermission(P.professionalsWrite)
+  replace(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') profId: number,
+    @Body() dto: ScheduleDto,
+    @CurrentUser() u: User,
+  ) {
+    return this.schedules.replaceSchedule(
+      ctx.clinic_id,
+      profId,
+      dto.bloques,
+      u.id,
+    );
+  }
+}
+
+/** V3b — Configuración de agenda de la clínica (duración predeterminada y paso). */
+@Controller('clinic/agenda-settings')
+@UseGuards(JwtAuthGuard, ClinicContextGuard)
+@UseInterceptors(ClinicSchemaMissingInterceptor)
+export class ClinicAgendaSettingsController {
+  constructor(private readonly schedules: ScheduleService) {}
+
+  @Get()
+  @RequireClinicPermission(P.appointmentsRead)
+  get(@CurrentClinic() ctx: ClinicContext) {
+    return this.schedules.settings(ctx.clinic_id);
+  }
+
+  @Put()
+  @RequireClinicPermission(P.settingsWrite)
+  save(
+    @CurrentClinic() ctx: ClinicContext,
+    @Body() dto: AgendaSettingsDto,
+    @CurrentUser() u: User,
+  ) {
+    return this.schedules.saveSettings(ctx.clinic_id, dto, u.id);
   }
 }
