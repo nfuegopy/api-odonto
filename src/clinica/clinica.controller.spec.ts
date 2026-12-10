@@ -25,6 +25,7 @@ import {
 import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
 import { ValidationPipe } from '@nestjs/common';
 import { CreatePatientDto, CreateAppointmentDto } from './dto/clinica.dto';
+import { TurnoIdsQueryDto } from './dto/clinical-records.dto';
 
 jest.mock('../common/guards/menu-rol.guard', () => ({
   MenuRolGuard: class {},
@@ -92,6 +93,7 @@ describe('V2/V3 controllers — guards and permissions', () => {
       [ClinicAgendaSettingsController.prototype, 'get', P.appointmentsRead],
       [ClinicAgendaSettingsController.prototype, 'save', P.settingsWrite],
       [ClinicRecordsController.prototype, 'record', P.recordsRead],
+      [ClinicRecordsController.prototype, 'byAppointments', P.recordsRead],
       [ClinicRecordsController.prototype, 'background', P.recordsWrite],
       [ClinicRecordsController.prototype, 'createConsultation', P.recordsWrite],
       [ClinicRecordsController.prototype, 'updateConsultation', P.recordsWrite],
@@ -196,5 +198,24 @@ describe('ClinicSchemaMissingInterceptor', () => {
     await expect(
       lastValueFrom(i.intercept({} as ExecutionContext, handler(other))),
     ).rejects.toBe(other);
+  });
+});
+
+describe('Agenda — consultas por turnos', () => {
+  const pipe = new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
+  const query = (value: object) =>
+    pipe.transform(value, { type: 'query', metatype: TurnoIdsQueryDto });
+
+  it('acepta ids separados por coma y rechaza valores inválidos o excesivos', async () => {
+    await expect(query({ ids: '49,65' })).resolves.toEqual({ ids: [49, 65] });
+    await expect(query({ ids: '49,abc' })).rejects.toBeDefined();
+    await expect(query({ ids: '0' })).rejects.toBeDefined();
+    await expect(
+      query({ ids: Array.from({ length: 201 }, (_, i) => i + 1).join(',') }),
+    ).rejects.toBeDefined();
   });
 });

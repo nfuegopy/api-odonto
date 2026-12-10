@@ -104,3 +104,17 @@ export class VoidConsultationDto {
   @MaxLength(300)
   motivo: string;
 }
+
+/** Agenda: ids de turnos (separados por coma, máximo 200). */
+export class TurnoIdsQueryDto {
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? value.split(',').map((v) => Number(v.trim()))
+      : value,
+  )
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  ids: number[];
+}

@@ -37,6 +37,7 @@ import {
 import {
   BackgroundDto,
   CreateConsultationDto,
+  TurnoIdsQueryDto,
   UpdateConsultationDto,
   VoidConsultationDto,
 } from './dto/clinical-records.dto';
@@ -468,6 +469,15 @@ export class ClinicRecordsController {
       dto,
       this.actor(ctx, u),
     );
+  }
+
+  @Get('consultations/by-appointments')
+  @RequireClinicPermission(P.recordsRead)
+  byAppointments(
+    @CurrentClinic() ctx: ClinicContext,
+    @Query() q: TurnoIdsQueryDto,
+  ) {
+    return this.records.consultasPorTurnos(ctx.clinic_id, q.ids);
   }
 
   @Post('patients/:id/consultations')

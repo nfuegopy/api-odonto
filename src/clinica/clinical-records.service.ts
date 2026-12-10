@@ -453,6 +453,24 @@ export class ClinicalRecordsService {
     return this.one(clinicId, consultaId);
   }
 
+  /**
+   * Agenda: qué turnos ya tienen consulta (solo ids y estado, sin contenido clínico) para
+   * mostrar "Ver consulta" en lugar de "Atender". Turnos de otra clínica no aparecen.
+   */
+  async consultasPorTurnos(clinicId: number, turnoIds: number[]) {
+    if (!turnoIds.length) return [];
+    const rows = await this.ds.getRepository(Consulta).find({
+      where: { clinic_id: clinicId, turno_id: In(turnoIds) },
+      select: { id: true, turno_id: true, paciente_id: true, status: true },
+    });
+    return rows.map((c) => ({
+      turno_id: c.turno_id,
+      consulta_id: c.id,
+      paciente_id: c.paciente_id,
+      status: c.status,
+    }));
+  }
+
   private async one(clinicId: number, consultaId: number) {
     const c = await this.ds
       .getRepository(Consulta)
