@@ -15,8 +15,15 @@ import { PacienteAntecedentes } from './entities/paciente-antecedentes.entity';
 import { DentalFindingType } from './entities/dental-finding-type.entity';
 import { Odontograma } from './entities/odontograma.entity';
 import { OdontogramaRegistro } from './entities/odontograma-registro.entity';
+import { ProcedureCatalog } from './entities/procedure-catalog.entity';
+import { Diagnostico } from './entities/diagnostico.entity';
+import { PlanTratamiento } from './entities/plan-tratamiento.entity';
+import { PlanItem } from './entities/plan-item.entity';
+import { PlanVersion } from './entities/plan-version.entity';
 import { OdontogramService } from './odontogram.service';
+import { TreatmentsService } from './treatments.service';
 import { ClinicOdontogramController } from './odontogram.controller';
+import { ClinicTreatmentsController } from './treatments.controller';
 import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
@@ -34,7 +41,7 @@ import {
 
 /**
  * OD-006 V2/V3 — Persona de clínica, pacientes, profesionales y agenda. Usa el contexto
- * clínico de OrganizacionModule (ClinicContextGuard). Requiere las migraciones 09–13 (sin 11: agenda sin restricción horaria; sin 13: odontograma 503);
+ * clínico de OrganizacionModule (ClinicContextGuard). Requiere las migraciones 09–14 (sin 11: agenda sin restricción horaria; sin 13/14: odontograma y tratamientos 503);
  * sin ellas las rutas responden 503.
  */
 @Module({
@@ -52,6 +59,11 @@ import {
       DentalFindingType,
       Odontograma,
       OdontogramaRegistro,
+      ProcedureCatalog,
+      Diagnostico,
+      PlanTratamiento,
+      PlanItem,
+      PlanVersion,
     ]),
   ],
   controllers: [
@@ -63,6 +75,7 @@ import {
     ClinicAgendaSettingsController,
     ClinicRecordsController,
     ClinicOdontogramController,
+    ClinicTreatmentsController,
   ],
   providers: [
     PersonasService,
@@ -72,6 +85,7 @@ import {
     ScheduleService,
     ClinicalRecordsService,
     OdontogramService,
+    TreatmentsService,
     SecurityEventsService,
     ClinicSchemaMissingInterceptor,
   ],
