@@ -829,6 +829,23 @@ export class TreatmentsService {
           });
           if (r?.estado === 'active') supersede.push(r.id);
         }
+        // Prótesis (implante, corona sobre pieza perdida): reemplaza la ausencia vigente
+        // de esa pieza; el registro de ausencia queda en el historial como superseded.
+        if (ft.category === 'prosthesis') {
+          const ausencias = await m
+            .getRepository(OdontogramaRegistro)
+            .createQueryBuilder('r')
+            .innerJoin(DentalFindingType, 't', 't.id = r.finding_type_id')
+            .where('r.clinic_id = :c AND r.paciente_id = :p AND r.pieza = :z', {
+              c: clinicId,
+              p: plan.paciente_id,
+              z: item.pieza,
+            })
+            .andWhere("r.estado = 'active' AND t.is_absence = 1")
+            .getMany();
+          for (const a of ausencias)
+            if (!supersede.includes(a.id)) supersede.push(a.id);
+        }
         registroId = await this.odontogram.addFindingIn(
           m,
           clinicId,
