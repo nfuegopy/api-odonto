@@ -20,8 +20,7 @@ export const BASELINE_INCOMPLETE_REASONS = deepFreeze({
     'EIGHT_ORDERED_MIGRATIONS_PENDING_IMPLEMENTATION_AND_REVIEW',
   PENDING_METADATA_AND_DDL_VALIDATION:
     'FINAL_METADATA_AND_DDL_VALIDATION_PENDING',
-  UNRESOLVED_UTC_POOL_SESSION:
-    'UTC_POOL_SESSION_ENFORCEMENT_UNRESOLVED',
+  UNRESOLVED_UTC_POOL_SESSION: 'UTC_POOL_SESSION_ENFORCEMENT_UNRESOLVED',
 } as const);
 
 export interface PrimaryKeyDescriptor {
@@ -52,7 +51,7 @@ export interface ExpectedEntityDescriptor {
 }
 
 export interface ExpectedMigrationDescriptor {
-  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -593,8 +592,7 @@ export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
     {
       tableName: 'email_verification_tokens',
       exportName: 'EmailVerificationToken',
-      modulePath:
-        'src/identidad/entities/email-verification-token.entity.ts',
+      modulePath: 'src/identidad/entities/email-verification-token.entity.ts',
       implementationStatus: 'PENDING_NEW_ENTITY',
       primaryKey: {
         columns: ['id'],
@@ -1192,6 +1190,163 @@ export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
         'completada inmutable; anulación con motivo; sin borrado físico',
       ],
     },
+    {
+      tableName: 'dental_finding_types',
+      exportName: 'DentalFindingType',
+      modulePath: 'src/clinica/entities/dental-finding-type.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(code)',
+        'CHECK applies_to IN (tooth, surface, both)',
+        'CHECK category IN (condition, restoration, absence, prosthesis, other)',
+        'CHECK color #RRGGBB',
+        'catálogo global extensible (sin clinic_id)',
+      ],
+    },
+    {
+      tableName: 'odontogramas',
+      exportName: 'Odontograma',
+      modulePath: 'src/clinica/entities/odontograma.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'paciente_id'],
+          referencedTable: 'pacientes',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['updated_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'UNIQUE(clinic_id,paciente_id)',
+        'CHECK denticion IN (permanente, temporal, mixta)',
+        'fila bloqueada FOR UPDATE en toda escritura (concurrencia)',
+      ],
+    },
+    {
+      tableName: 'odontograma_registros',
+      exportName: 'OdontogramaRegistro',
+      modulePath: 'src/clinica/entities/odontograma-registro.entity.ts',
+      implementationStatus: 'PENDING_NEW_ENTITY',
+      primaryKey: {
+        columns: ['id'],
+        dbType: 'int unsigned',
+        composite: false,
+      },
+      foreignKeys: [
+        {
+          columns: ['clinic_id'],
+          referencedTable: 'clinics',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'paciente_id'],
+          referencedTable: 'pacientes',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['finding_type_id'],
+          referencedTable: 'dental_finding_types',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'profesional_id'],
+          referencedTable: 'profesionales',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'consulta_id'],
+          referencedTable: 'consultas',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['clinic_id', 'superseded_by_id'],
+          referencedTable: 'odontograma_registros',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['created_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: false,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
+          columns: ['cerrado_by'],
+          referencedTable: 'usuarios',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+      ],
+      uniqueAndCheckInvariants: [
+        'UNIQUE(clinic_id,id)',
+        'CHECK pieza FDI (11-48 permanentes, 51-85 temporales)',
+        'CHECK superficie IN (O, M, D, V, L)',
+        'CHECK estado IN (active, superseded, corrected) con cierre coherente',
+        'historial append-only: corrección con motivo, sin borrado ni sobrescritura',
+      ],
+    },
   ]);
 
 export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[] =
@@ -1345,6 +1500,18 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary:
         'ficha clínica etapa 1: paciente_antecedentes (uno por paciente) y consultas (profesional responsable, turno opcional, estados) con FKs compuestas',
+    },
+    {
+      order: 13,
+      versionTimestamp: '1800000000013',
+      baseName: 'Odontogram',
+      className: 'Odontogram1800000000013',
+      fileName: '1800000000013-Odontogram.ts',
+      modulePath: 'src/database/migrations/1800000000013-Odontogram.ts',
+      dependsOnOrders: [9, 12],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'odontograma: dental_finding_types (catálogo), odontogramas (uno por paciente, dentición) y odontograma_registros (historial por pieza FDI y superficie, append-only) con FKs compuestas',
     },
   ]);
 

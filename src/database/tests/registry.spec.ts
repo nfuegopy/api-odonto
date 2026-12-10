@@ -27,13 +27,12 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
         'EIGHT_ORDERED_MIGRATIONS_PENDING_IMPLEMENTATION_AND_REVIEW',
       PENDING_METADATA_AND_DDL_VALIDATION:
         'FINAL_METADATA_AND_DDL_VALIDATION_PENDING',
-      UNRESOLVED_UTC_POOL_SESSION:
-        'UTC_POOL_SESSION_ENFORCEMENT_UNRESOLVED',
+      UNRESOLVED_UTC_POOL_SESSION: 'UTC_POOL_SESSION_ENFORCEMENT_UNRESOLVED',
     });
   });
 
   it('exporta el inventario exacto de 22 entidades sin duplicados, con PK/FK int unsigned e invariantes multirrol/active_slot/empleado', () => {
-    expect(EXPECTED_BASELINE_ENTITIES).toHaveLength(31); // 23 de M1 + 8 de B5 (09/10/11/12)
+    expect(EXPECTED_BASELINE_ENTITIES).toHaveLength(34); // 23 de M1 + 11 de B5 (09..13)
 
     const tableNames = EXPECTED_BASELINE_ENTITIES.map((e) => e.tableName);
     const exportNames = EXPECTED_BASELINE_ENTITIES.map((e) => e.exportName);
@@ -118,10 +117,10 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
     );
   });
 
-  it('exporta las migraciones 01..08 de M1 y las 09..12 agregadas por B5, en orden, con rutas y nombres exactos', () => {
-    expect(EXPECTED_BASELINE_MIGRATIONS).toHaveLength(12);
+  it('exporta las migraciones 01..08 de M1 y las 09..13 agregadas por B5, en orden, con rutas y nombres exactos', () => {
+    expect(EXPECTED_BASELINE_MIGRATIONS).toHaveLength(13);
     expect(EXPECTED_BASELINE_MIGRATIONS.map((m) => m.order)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
     ]);
 
     expect(EXPECTED_BASELINE_MIGRATIONS.map((m) => m.fileName)).toEqual([
@@ -137,6 +136,7 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
       '1800000000010-Appointments.ts',
       '1800000000011-AgendaSchedules.ts',
       '1800000000012-ClinicalRecords.ts',
+      '1800000000013-Odontogram.ts',
     ]);
     // B5: cada migración nueva depende solo de órdenes anteriores.
     for (const m of EXPECTED_BASELINE_MIGRATIONS)
@@ -144,8 +144,8 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
 
     const classNames = EXPECTED_BASELINE_MIGRATIONS.map((m) => m.className);
     const modulePaths = EXPECTED_BASELINE_MIGRATIONS.map((m) => m.modulePath);
-    expect(new Set(classNames).size).toBe(12);
-    expect(new Set(modulePaths).size).toBe(12);
+    expect(new Set(classNames).size).toBe(13);
+    expect(new Set(modulePaths).size).toBe(13);
 
     for (const migration of EXPECTED_BASELINE_MIGRATIONS) {
       expect(migration.status).toBe('PENDING_IMPLEMENTATION');
@@ -219,7 +219,8 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
         database: 'odontologia_api_test',
         username: 'odonto_local_runner',
         password: 'ClaveTemporalTest#2026!',
-        entities: EXPECTED_BASELINE_ENTITIES as unknown as LocalDataSourceConfigInput['entities'],
+        entities:
+          EXPECTED_BASELINE_ENTITIES as unknown as LocalDataSourceConfigInput['entities'],
         migrations:
           EXPECTED_BASELINE_MIGRATIONS as unknown as LocalDataSourceConfigInput['migrations'],
       }),

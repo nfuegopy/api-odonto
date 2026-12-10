@@ -12,6 +12,11 @@ import { ClinicalRecordsService } from './clinical-records.service';
 import { SecurityEventsService } from '../identidad/security-events.service';
 import { Consulta } from './entities/consulta.entity';
 import { PacienteAntecedentes } from './entities/paciente-antecedentes.entity';
+import { DentalFindingType } from './entities/dental-finding-type.entity';
+import { Odontograma } from './entities/odontograma.entity';
+import { OdontogramaRegistro } from './entities/odontograma-registro.entity';
+import { OdontogramService } from './odontogram.service';
+import { ClinicOdontogramController } from './odontogram.controller';
 import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
@@ -29,7 +34,7 @@ import {
 
 /**
  * OD-006 V2/V3 — Persona de clínica, pacientes, profesionales y agenda. Usa el contexto
- * clínico de OrganizacionModule (ClinicContextGuard). Requiere las migraciones 09, 10 y 11 (sin 11: agenda sin restricción horaria);
+ * clínico de OrganizacionModule (ClinicContextGuard). Requiere las migraciones 09–13 (sin 11: agenda sin restricción horaria; sin 13: odontograma 503);
  * sin ellas las rutas responden 503.
  */
 @Module({
@@ -44,6 +49,9 @@ import {
       ProfesionalHorario,
       Consulta,
       PacienteAntecedentes,
+      DentalFindingType,
+      Odontograma,
+      OdontogramaRegistro,
     ]),
   ],
   controllers: [
@@ -54,6 +62,7 @@ import {
     ClinicSchedulesController,
     ClinicAgendaSettingsController,
     ClinicRecordsController,
+    ClinicOdontogramController,
   ],
   providers: [
     PersonasService,
@@ -62,6 +71,7 @@ import {
     AppointmentsService,
     ScheduleService,
     ClinicalRecordsService,
+    OdontogramService,
     SecurityEventsService,
     ClinicSchemaMissingInterceptor,
   ],

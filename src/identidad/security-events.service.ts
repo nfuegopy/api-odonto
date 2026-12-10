@@ -21,6 +21,11 @@ export const SECURITY_EVENT_TYPES = [
   'consultation.updated',
   'consultation.completed',
   'consultation.voided',
+  // OD-006 V5/V6: odontograma (solo ids y estados).
+  'odontogram.viewed',
+  'odontogram.dentition_changed',
+  'odontogram.finding_added',
+  'odontogram.finding_corrected',
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 
