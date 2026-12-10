@@ -3,7 +3,6 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
-  IsDateString,
   IsEmail,
   IsIn,
   IsInt,
@@ -18,6 +17,10 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import {
+  IsBirthDateParaguay,
+  IsPersonName,
+} from '../../common/validators/person.validators';
 import { DOCUMENT_TYPES } from '../entities/clinic-persona.entity';
 
 /**
@@ -61,12 +64,14 @@ export class PersonaDataDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
+  @IsPersonName()
   nombre: string;
 
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
+  @IsPersonName()
   apellido: string;
 
   @Transform(trimOrNull)
@@ -88,8 +93,7 @@ export class PersonaDataDto {
 
   @Transform(trimOrNull)
   @ValidateIf(optional)
-  @IsDateString({ strict: true })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'fecha_nacimiento: AAAA-MM-DD.' })
+  @IsBirthDateParaguay()
   fecha_nacimiento?: string | null;
 
   @Transform(trimOrNull)

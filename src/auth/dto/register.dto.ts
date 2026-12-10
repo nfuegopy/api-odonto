@@ -8,6 +8,7 @@ import {
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { NormalizedAccountEmail } from '../../gestion/usuarios/dto/create-usuario.dto';
+import { IsPersonName } from '../../common/validators/person.validators';
 import { BcryptPasswordLength } from './bcrypt-password-length.validator';
 
 /** OD-006-B (V1-5): DTOs públicos con allowlist estricta (forbidNonWhitelisted). */
@@ -54,12 +55,14 @@ export class RegisterDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
+  @IsPersonName()
   nombre: string;
 
   @trimString
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
+  @IsPersonName()
   apellido: string;
 }
 

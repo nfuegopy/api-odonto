@@ -14,6 +14,7 @@ import {
 } from 'class-validator';
 import { NormalizedAccountEmail } from '../../gestion/usuarios/dto/create-usuario.dto';
 import { BcryptPasswordLength } from '../../auth/dto/bcrypt-password-length.validator';
+import { IsPersonName } from '../../common/validators/person.validators';
 import { INVITABLE_ROLE_CODES } from '../clinic-invitations.service';
 
 const trim = ({ value }: { value: unknown }): unknown =>
@@ -28,12 +29,14 @@ export class CreateInvitationDto {
   @Transform(trim)
   @IsString()
   @MaxLength(100)
+  @IsPersonName()
   nombre?: string;
 
   @IsOptional()
   @Transform(trim)
   @IsString()
   @MaxLength(100)
+  @IsPersonName()
   apellido?: string;
 
   @IsArray()

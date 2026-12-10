@@ -157,6 +157,9 @@ describe('Plataforma: invitaciones y miembros', () => {
     ['sin roles', { ...valid, role_codes: [] }],
     ['clinic_id en el cuerpo', { ...valid, clinic_id: 12 }],
     ['correo inválido', { ...valid, email: 'no-es-correo' }],
+    ['nombre inválido con dígitos', { ...valid, nombre: 'Juan123' }],
+    ['apellido inválido con símbolos', { ...valid, apellido: 'Pedro!!!' }],
+    ['nombre en blanco', { ...valid, nombre: '   ' }],
   ])('400 por %s', async (_l, body) => {
     await http()
       .post('/platform/clinics/11/invitations')

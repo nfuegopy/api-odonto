@@ -5,18 +5,29 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { IsPersonName } from '../../../common/validators/person.validators';
 import { UpdateDocumentoDto } from './update-documento.dto';
 
+const trim = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim() : value;
+
 export class UpdatePersonaDto {
-  @IsString()
   @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  @IsPersonName()
   nombre?: string;
 
-  @IsString()
   @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  @IsPersonName()
   apellido?: string;
 
   @IsString()
