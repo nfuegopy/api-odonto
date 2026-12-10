@@ -1,50 +1,37 @@
-/* eslint-disable prettier/prettier */
-
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
-  Query,
-} from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { PaisController } from './pais.controller';
 import { PaisService } from './pais.service';
-import { CreatePaisDto } from './dto/create-pais.dto';
-import { UpdatePaisDto } from './dto/update-pais.dto';
 
-@Controller('pais')
-export class PaisController {
-  constructor(private readonly paisService: PaisService) {}
+// El archivo contenía por error una copia del controlador (sin pruebas). Prueba real:
+// el controlador delega en el servicio sin lógica propia.
+describe('PaisController', () => {
+  let controller: PaisController;
+  const service = {
+    findAll: jest.fn().mockResolvedValue([{ id: 1, nombre: 'Paraguay' }]),
+    findOne: jest.fn().mockResolvedValue({ id: 1, nombre: 'Paraguay' }),
+  };
 
-  @Post()
-  create(@Body() createPaisDto: CreatePaisDto) {
-    return this.paisService.create(createPaisDto);
-  }
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [PaisController],
+      providers: [{ provide: PaisService, useValue: service }],
+    }).compile();
+    controller = module.get<PaisController>(PaisController);
+  });
 
-  @Post('masivo')
-  createMasivo(@Body() createPaisDtos: CreatePaisDto[]) {
-    return this.paisService.createMasivo(createPaisDtos);
-  }
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
 
-  @Get()
-  findAll(@Query('nombre') nombre?: string) {
-    return this.paisService.findAll(nombre);
-  }
+  it('findAll delega en el servicio con el filtro por nombre', async () => {
+    await expect(controller.findAll('Par')).resolves.toEqual([
+      { id: 1, nombre: 'Paraguay' },
+    ]);
+    expect(service.findAll).toHaveBeenCalledWith('Par');
+  });
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.paisService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updatePaisDto: UpdatePaisDto) {
-    return this.paisService.update(+id, updatePaisDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.paisService.remove(+id);
-  }
-}
+  it('findOne convierte el id de la ruta a número', async () => {
+    await controller.findOne('1');
+    expect(service.findOne).toHaveBeenCalledWith(1);
+  });
+});

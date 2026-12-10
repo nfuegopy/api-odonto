@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { DataSource } from 'typeorm';
 import { PersonaDocumentosController } from './persona-documentos.controller';
 import { PersonaDocumentosService } from './persona-documentos.service';
 
@@ -8,7 +9,11 @@ describe('PersonaDocumentosController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PersonaDocumentosController],
-      providers: [PersonaDocumentosService],
+      providers: [
+        { provide: PersonaDocumentosService, useValue: {} },
+        // MenuRolGuard (UseGuards) se instancia con DataSource.
+        { provide: DataSource, useValue: {} },
+      ],
     }).compile();
 
     controller = module.get<PersonaDocumentosController>(

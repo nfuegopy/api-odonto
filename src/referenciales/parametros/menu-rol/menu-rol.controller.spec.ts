@@ -8,7 +8,7 @@ describe('MenuRolController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MenuRolController],
-      providers: [MenuRolService],
+      providers: [{ provide: MenuRolService, useValue: {} }],
     }).compile();
 
     controller = module.get<MenuRolController>(MenuRolController);

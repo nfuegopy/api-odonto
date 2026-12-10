@@ -8,7 +8,7 @@ describe('GrupoMenuController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [GrupoMenuController],
-      providers: [GrupoMenuService],
+      providers: [{ provide: GrupoMenuService, useValue: {} }],
     }).compile();
 
     controller = module.get<GrupoMenuController>(GrupoMenuController);

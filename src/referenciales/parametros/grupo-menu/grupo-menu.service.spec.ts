@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { GrupoMenu } from './entities/grupo-menu.entity';
 import { GrupoMenuService } from './grupo-menu.service';
 
 describe('GrupoMenuService', () => {
@@ -6,7 +8,10 @@ describe('GrupoMenuService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [GrupoMenuService],
+      providers: [
+        GrupoMenuService,
+        { provide: getRepositoryToken(GrupoMenu), useValue: {} },
+      ],
     }).compile();
 
     service = module.get<GrupoMenuService>(GrupoMenuService);
