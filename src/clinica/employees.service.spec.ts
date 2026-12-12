@@ -13,8 +13,10 @@ import { EmployeesService } from './employees.service';
 import type { PersonasService } from './personas.service';
 import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
 import {
+  FROZEN_MIGRATION_16_CATALOG,
   RECEPTIONIST_PERMISSION_CODES,
   RECEPTIONIST_ROLE_CODE,
+  ReceptionistRole1800000000016,
 } from '../database/migrations/1800000000016-ReceptionistRole';
 import { verifySchemaReadiness } from '../database/schema-readiness';
 import { INVITABLE_ROLE_CODES } from '../organizacion/clinic-invitations.service';
@@ -543,6 +545,35 @@ describe('H-07: Rol de recepción (mínimo privilegio)', () => {
         'clinic.appointments.write',
         'clinic.appointments.manage_all',
       ]),
+    );
+  });
+
+  it('R-01: migración 16 congela el catálogo exacto (14 permisos, 12/7/7/0) sin depender de seeds mutables', async () => {
+    expect(FROZEN_MIGRATION_16_CATALOG.platformRoles).toHaveLength(1);
+    expect(FROZEN_MIGRATION_16_CATALOG.clinicRoles).toHaveLength(4);
+    expect(FROZEN_MIGRATION_16_CATALOG.clinicPermissions).toHaveLength(14);
+    expect(FROZEN_MIGRATION_16_CATALOG.clinicRolePermissions).toHaveLength(26);
+    const countFor = (role: string) =>
+      FROZEN_MIGRATION_16_CATALOG.clinicRolePermissions.filter(
+        ([r]) => r === role,
+      ).length;
+    expect(countFor('clinic_admin')).toBe(12);
+    expect(countFor('dentist')).toBe(7);
+    expect(countFor('receptionist')).toBe(7);
+    expect(countFor('staff_future')).toBe(0);
+
+    const executed: string[] = [];
+    const mig = new ReceptionistRole1800000000016();
+    await mig.up({
+      query: async (sql: string) => {
+        executed.push(sql);
+        return [];
+      },
+    } as never);
+    expect(executed).toHaveLength(45);
+    expect(executed.every((s) => s.includes('WHERE NOT EXISTS'))).toBe(true);
+    expect(executed.some((s) => /\b(UPDATE|DELETE|REPLACE)\b/i.test(s))).toBe(
+      false,
     );
   });
 });
