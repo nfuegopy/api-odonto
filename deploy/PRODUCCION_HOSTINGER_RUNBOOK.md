@@ -1,10 +1,10 @@
-# Guía operativa de despliegue manual — VPS Hostinger (`https://odonto.acbdeveloper.com`)
+# Guía operativa de despliegue manual — OdontoMy en VPS Hostinger (`https://odonto.acbdeveloper.com`)
 
 > **Estado:** Guía preparada para ejecución **manual y controlada**. No modificar
 > DNS, Hostinger, NFS, Minecraft ni otros servicios activos sin completar cada
 > verificación previa.
 >
-> **Nombre comercial:** pendiente de definición definitiva.
+> **Nombre visible:** **OdontoMy** (`https://odonto.acbdeveloper.com`).
 
 ---
 
@@ -36,13 +36,36 @@ ps aux | grep -E "java|minecraft|nfs|nginx|caddy|apache|mysql|mariadb|docker" | 
 
 Registrar: puertos ocupados (especialmente `80`, `443`, `3306`, `2049`, `25565`), proxy inverso existente (Nginx/Caddy/Traefik) y consumo real de memoria/CPU.
 
-## 3. Compatibilidad y ubicación definitiva de MySQL
+## 3. Base de datos confirmada (Hostinger Business — MariaDB 12.3.4)
 
-Opciones a evaluar según la auditoría del paso 1–2:
-- **Opción A (recomendada si hay RAM suficiente):** MySQL `8.0.40` en contenedor privado **sin publicar puerto al host** (`internal: true`), `utf8mb4` / `utf8mb4_unicode_ci` y zona horaria **`+00:00` (UTC)**.
-- **Opción B (MySQL remoto de Hostinger):** verificar **antes** de elegirla: versión (`>= 8.0`), permisos para `CREATE TABLE`/`ALTER`/`CHECK`/`FOREIGN KEY`, `time_zone = +00:00`, TLS obligatorio y latencia desde el VPS.
+Entorno verificado desde el VPS:
+- **Servidor:** `srv2082.hstgr.io:3306`
+- **Motor:** MariaDB `12.3.4` (compatible con MySQL `8.0.40` mediante `jsonColumnTransformer` e `isCheckConstraintViolation`)
+- **TLS:** obligatorio (`DB_SSL=true`, `rejectUnauthorized: true`, mínimo TLS 1.2; verificado `TLS_AES_256_GCM_SHA384` y certificado del servidor)
+- **Zona horaria:** servidor UTC y `SET SESSION time_zone = '+00:00'` automático en cada conexión (`createUtcMysqlDriver()` + `timezone: 'Z'`)
+- **Límites del hosting:** `wait_timeout=20s`, `interactive_timeout=20s`, `max_user_connections=75`
+- **Bases creadas (vacías):**
+  - QA: `u548533417_odonto_qa`
+  - Producción: `u548533417_odonto_prod` *(mantener vacía hasta aprobar QA)*
 
-**Prohibido:** copiar `odontologia_lab`, `odontologia_api_dev` o `odontologia_api_test` a producción. La base de producción debe crearse **vacía**.
+**Prohibido:** copiar `odontologia_lab`, `odontologia_api_dev` o `odontologia_api_test` a QA o producción.
+
+Variables de conexión obligatorias en entorno remoto (sin secretos en Git):
+
+```env
+DB_HOST=srv2082.hstgr.io
+DB_PORT=3306
+DB_DATABASE=<u548533417_odonto_qa|u548533417_odonto_prod>
+DB_USERNAME=<usuario_dedicado_de_esa_base>
+DB_PASSWORD=<password_en_archivo_600_fuera_de_git>
+DB_SSL=true
+# DB_SSL_CA_FILE=/ruta/a/ca.pem  # opcional solo si el sistema no incluye el CA
+DB_POOL_MAX=5
+DB_POOL_IDLE_TIMEOUT_MS=10000
+DB_CONNECT_TIMEOUT_MS=10000
+```
+
+> `run-migrations.ts` y `runtime-typeorm.options.ts` rechazan de forma cerrada (`fail-closed`) cualquier host remoto sin `DB_SSL=true`. `DB_POOL_IDLE_TIMEOUT_MS=10000` mantiene las conexiones ociosas por debajo del `wait_timeout=20s` de Hostinger.
 
 ## 4. Instalación o reutilización segura de Docker
 
