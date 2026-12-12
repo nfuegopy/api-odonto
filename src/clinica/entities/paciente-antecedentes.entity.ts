@@ -1,4 +1,5 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import { jsonColumnTransformer } from '../../database/json-transformer';
 
 /** Catálogo fijo de condiciones relevantes para la atención odontológica. */
 export const CONDICIONES_ODONTOLOGICAS = [
@@ -38,7 +39,7 @@ export class PacienteAntecedentes {
   @Column({ type: 'int', unsigned: true })
   paciente_id: number;
 
-  @Column({ type: 'json' })
+  @Column({ type: 'json', transformer: jsonColumnTransformer })
   condiciones: string[];
 
   @Column({ type: 'text', nullable: true })

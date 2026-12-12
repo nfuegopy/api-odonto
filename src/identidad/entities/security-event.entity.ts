@@ -7,6 +7,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { jsonColumnTransformer } from '../../database/json-transformer';
 import { Usuario } from '../../gestion/usuarios/entities/usuario.entity';
 import { Clinic } from '../../organizacion/entities/clinic.entity';
 import { ClinicInvitation } from '../../organizacion/entities/clinic-invitation.entity';
@@ -59,7 +60,7 @@ export class SecurityEvent {
   @Column({ type: 'int', unsigned: true, nullable: true })
   invitation_id: number | null;
 
-  @Column({ type: 'json', nullable: true })
+  @Column({ type: 'json', nullable: true, transformer: jsonColumnTransformer })
   details: Record<string, unknown> | null;
 
   @Column({

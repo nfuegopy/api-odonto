@@ -1,4 +1,5 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import { jsonColumnTransformer } from '../../database/json-transformer';
 
 export type PlanEvento =
   | 'proposed'
@@ -23,7 +24,8 @@ export class PlanVersion {
   @Column({ type: 'varchar', length: 300, nullable: true }) motivo:
     | string
     | null;
-  @Column({ type: 'json' }) snapshot: unknown;
+  @Column({ type: 'json', transformer: jsonColumnTransformer })
+  snapshot: unknown;
   @Column({ type: 'bigint', unsigned: true }) total: string;
   @Column({ type: 'int', unsigned: true }) created_by: number;
   @Column({
