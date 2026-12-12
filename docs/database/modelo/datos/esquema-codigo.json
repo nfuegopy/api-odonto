@@ -1,5 +1,5 @@
 {
-  "generadoEn": "2026-12-12T11:46:25.314Z",
+  "generadoEn": "2026-12-12T16:57:58.290Z",
   "entidades": [
     {
       "clase": "Pais",
@@ -6147,6 +6147,19 @@
           "esVersion": false
         },
         {
+          "propiedad": "persona_id",
+          "nombre": "persona_id",
+          "tipo": "int unsigned",
+          "nullable": true,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
           "propiedad": "membership_id",
           "nombre": "membership_id",
           "tipo": "int unsigned",
@@ -6290,6 +6303,15 @@
         }
       ],
       "indices": [
+        {
+          "nombre": "uq_clinic_employees_clinic_persona",
+          "explicito": true,
+          "unico": true,
+          "columnas": [
+            "clinic_id",
+            "persona_id"
+          ]
+        },
         {
           "nombre": "uq_clinic_employees_clinic_id_id",
           "explicito": true,
@@ -7546,6 +7568,7 @@
         "servicios": [
           "src/clinica/appointments.service.ts",
           "src/clinica/clinical-records.service.ts",
+          "src/clinica/employees.service.ts",
           "src/clinica/odontogram.service.ts",
           "src/clinica/patients.service.ts",
           "src/clinica/personas.service.ts",
@@ -7902,6 +7925,7 @@
         ],
         "cargadaEnRuntime": true,
         "servicios": [
+          "src/clinica/employees.service.ts",
           "src/clinica/professionals.service.ts",
           "src/organizacion/clinic-invitations.service.ts",
           "src/organizacion/clinic-members.service.ts"
@@ -7916,10 +7940,18 @@
         ]
       },
       "ClinicEmployee": {
-        "modulos": [],
-        "cargadaEnRuntime": false,
-        "servicios": [],
-        "controladores": [],
+        "modulos": [
+          "src/clinica/clinica.module.ts"
+        ],
+        "cargadaEnRuntime": true,
+        "servicios": [
+          "src/clinica/employees.service.ts",
+          "src/clinica/personas.service.ts"
+        ],
+        "controladores": [
+          "src/clinica/clinica.controller.ts",
+          "src/gestion/personas/personas.controller.ts"
+        ],
         "otros": [
           "src/database/baseline.registry.ts"
         ]
@@ -8208,6 +8240,14 @@
         "CREATE TABLE `planes_tratamiento` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `clinic_id` int unsigned NOT NULL,\n  `paciente_id` int unsigned NOT NULL,\n  `profesional_id` int unsigned NOT NULL,\n  `titulo` varchar(150) NOT NULL,\n  `observaciones` text NULL,\n  `status` varchar(12) NOT NULL,\n  `version` int unsigned NOT NULL DEFAULT 1,\n  `moneda` char(3) NOT NULL DEFAULT 'PYG',\n  `subtotal` bigint unsigned NOT NULL DEFAULT 0,\n  `descuento` bigint unsigned NOT NULL DEFAULT 0,\n  `descuento_motivo` varchar(300) NULL,\n  `total` bigint unsigned NOT NULL DEFAULT 0,\n  `decision_at` datetime(6) NULL,\n  `decision_nota` varchar(300) NULL,\n  `created_by` int unsigned NOT NULL,\n  `updated_by` int unsigned NULL,\n  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_planes_tratamiento_clinic_id_id` (`clinic_id`, `id`),\n  KEY `idx_planes_tratamiento_paciente` (`clinic_id`, `paciente_id`, `status`),\n  CONSTRAINT `fk_planes_tratamiento_clinic_id` FOREIGN KEY (`clinic_id`) REFERENCES `clinics` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_planes_tratamiento_paciente` FOREIGN KEY (`clinic_id`, `paciente_id`) REFERENCES `pacientes` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_planes_tratamiento_profesional` FOREIGN KEY (`clinic_id`, `profesional_id`) REFERENCES `profesionales` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_planes_tratamiento_created_by` FOREIGN KEY (`created_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_planes_tratamiento_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `chk_planes_tratamiento_status` CHECK (`status` IN ('draft', 'proposed', 'accepted', 'rejected', 'in_progress', 'completed', 'cancelled')),\n  CONSTRAINT `chk_planes_tratamiento_moneda` CHECK (`moneda` = 'PYG'),\n  CONSTRAINT `chk_planes_tratamiento_total` CHECK (`descuento` <= `subtotal` AND `total` = `subtotal` - `descuento`),\n  CONSTRAINT `chk_planes_tratamiento_descuento` CHECK (`descuento` = 0 OR `descuento_motivo` IS NOT NULL),\n  CONSTRAINT `chk_planes_tratamiento_titulo` CHECK (CHAR_LENGTH(TRIM(`titulo`)) > 0)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
         "CREATE TABLE `plan_items` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `clinic_id` int unsigned NOT NULL,\n  `plan_id` int unsigned NOT NULL,\n  `procedure_id` int unsigned NOT NULL,\n  `diagnostico_id` int unsigned NULL,\n  `etapa` tinyint unsigned NOT NULL DEFAULT 1,\n  `orden` smallint unsigned NOT NULL DEFAULT 1,\n  `pieza` tinyint unsigned NULL,\n  `superficie` char(1) NULL,\n  `precio_unitario` bigint unsigned NOT NULL,\n  `cantidad` smallint unsigned NOT NULL DEFAULT 1,\n  `subtotal` bigint unsigned NOT NULL,\n  `status` varchar(12) NOT NULL,\n  `fecha_prevista` date NULL,\n  `turno_id` int unsigned NULL,\n  `consulta_id` int unsigned NULL,\n  `profesional_id` int unsigned NULL,\n  `realizado_at` datetime(6) NULL,\n  `odontograma_registro_id` int unsigned NULL,\n  `notas` text NULL,\n  `cancel_reason` varchar(300) NULL,\n  `created_by` int unsigned NOT NULL,\n  `updated_by` int unsigned NULL,\n  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_plan_items_clinic_id_id` (`clinic_id`, `id`),\n  KEY `idx_plan_items_plan` (`clinic_id`, `plan_id`, `etapa`, `orden`),\n  KEY `idx_plan_items_procedure` (`procedure_id`),\n  CONSTRAINT `fk_plan_items_clinic_id` FOREIGN KEY (`clinic_id`) REFERENCES `clinics` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_plan` FOREIGN KEY (`clinic_id`, `plan_id`) REFERENCES `planes_tratamiento` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_procedure` FOREIGN KEY (`procedure_id`) REFERENCES `procedure_catalog` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_diagnostico` FOREIGN KEY (`clinic_id`, `diagnostico_id`) REFERENCES `diagnosticos` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_turno` FOREIGN KEY (`clinic_id`, `turno_id`) REFERENCES `turnos` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_consulta` FOREIGN KEY (`clinic_id`, `consulta_id`) REFERENCES `consultas` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_profesional` FOREIGN KEY (`clinic_id`, `profesional_id`) REFERENCES `profesionales` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_registro` FOREIGN KEY (`clinic_id`, `odontograma_registro_id`) REFERENCES `odontograma_registros` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_created_by` FOREIGN KEY (`created_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_items_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `chk_plan_items_pieza` CHECK (`pieza` IS NULL OR (`pieza` DIV 10 BETWEEN 1 AND 4 AND `pieza` MOD 10 BETWEEN 1 AND 8) OR (`pieza` DIV 10 BETWEEN 5 AND 8 AND `pieza` MOD 10 BETWEEN 1 AND 5)),\n  CONSTRAINT `chk_plan_items_superficie` CHECK (`superficie` IS NULL OR (`pieza` IS NOT NULL AND `superficie` IN ('O', 'M', 'D', 'V', 'L'))),\n  CONSTRAINT `chk_plan_items_status` CHECK (`status` IN ('pending', 'scheduled', 'in_progress', 'done', 'cancelled')),\n  CONSTRAINT `chk_plan_items_cantidad` CHECK (`cantidad` >= 1),\n  CONSTRAINT `chk_plan_items_subtotal` CHECK (`subtotal` = `precio_unitario` * `cantidad`),\n  CONSTRAINT `chk_plan_items_realizado` CHECK ((`status` = 'done' AND `realizado_at` IS NOT NULL AND `profesional_id` IS NOT NULL) OR (`status` <> 'done' AND `realizado_at` IS NULL)),\n  CONSTRAINT `chk_plan_items_cancelado` CHECK (`status` <> 'cancelled' OR `cancel_reason` IS NOT NULL)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
         "CREATE TABLE `plan_versiones` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `clinic_id` int unsigned NOT NULL,\n  `plan_id` int unsigned NOT NULL,\n  `version` int unsigned NOT NULL,\n  `evento` varchar(20) NOT NULL,\n  `motivo` varchar(300) NULL,\n  `snapshot` json NOT NULL,\n  `total` bigint unsigned NOT NULL,\n  `created_by` int unsigned NOT NULL,\n  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_plan_versiones_clinic_id_id` (`clinic_id`, `id`),\n  UNIQUE KEY `uq_plan_versiones_plan_version` (`clinic_id`, `plan_id`, `version`),\n  CONSTRAINT `fk_plan_versiones_clinic_id` FOREIGN KEY (`clinic_id`) REFERENCES `clinics` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_versiones_plan` FOREIGN KEY (`clinic_id`, `plan_id`) REFERENCES `planes_tratamiento` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `fk_plan_versiones_created_by` FOREIGN KEY (`created_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n  CONSTRAINT `chk_plan_versiones_evento` CHECK (`evento` IN ('proposed', 'accepted', 'rejected', 'modified', 'cancelled', 'completed')),\n  CONSTRAINT `chk_plan_versiones_snapshot` CHECK (JSON_VALID(`snapshot`))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+      ]
+    },
+    {
+      "archivo": "src/database/migrations/1800000000015-ClinicEmployeesPersona.ts",
+      "clase": "ClinicEmployeesPersona1800000000015",
+      "timestamp": "1800000000015",
+      "sentencias": [
+        "ALTER TABLE `clinic_employees` ADD COLUMN `persona_id` int unsigned NULL AFTER `clinic_id`, ADD UNIQUE KEY `uq_clinic_employees_clinic_persona` (`clinic_id`, `persona_id`), ADD CONSTRAINT `fk_clinic_employees_persona` FOREIGN KEY (`clinic_id`, `persona_id`) REFERENCES `clinic_personas` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT"
       ]
     }
   ],
@@ -10960,6 +11000,15 @@
             "onUpdate": "CURRENT_TIMESTAMP(6)",
             "charset": null,
             "collation": null
+          },
+          "persona_id": {
+            "nombre": "persona_id",
+            "tipo": "int unsigned",
+            "nullable": true,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
           }
         },
         "ordenColumnas": [
@@ -10970,7 +11019,8 @@
           "display_name",
           "status",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "persona_id"
         ],
         "pk": [
           "id"
@@ -10995,6 +11045,13 @@
             "columnas": [
               "clinic_id",
               "id"
+            ]
+          },
+          "uq_clinic_employees_clinic_persona": {
+            "unico": true,
+            "columnas": [
+              "clinic_id",
+              "persona_id"
             ]
           }
         },
@@ -11022,6 +11079,19 @@
             ],
             "onDelete": "RESTRICT",
             "onUpdate": "RESTRICT"
+          },
+          "fk_clinic_employees_persona": {
+            "columnas": [
+              "clinic_id",
+              "persona_id"
+            ],
+            "tablaRef": "clinic_personas",
+            "columnasRef": [
+              "clinic_id",
+              "id"
+            ],
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT"
           }
         },
         "checks": {
@@ -11042,21 +11112,37 @@
             "display_name": "MembershipsAndEmployees1800000000006",
             "status": "MembershipsAndEmployees1800000000006",
             "created_at": "MembershipsAndEmployees1800000000006",
-            "updated_at": "MembershipsAndEmployees1800000000006"
+            "updated_at": "MembershipsAndEmployees1800000000006",
+            "persona_id": "ClinicEmployeesPersona1800000000015"
           },
           "indices": {
             "uq_clinic_employees_clinic_employee_code": "MembershipsAndEmployees1800000000006",
             "uq_clinic_employees_clinic_membership": "MembershipsAndEmployees1800000000006",
-            "uq_clinic_employees_clinic_id_id": "MembershipsAndEmployees1800000000006"
+            "uq_clinic_employees_clinic_id_id": "MembershipsAndEmployees1800000000006",
+            "uq_clinic_employees_clinic_persona": "ClinicEmployeesPersona1800000000015"
           },
           "fks": {
             "fk_clinic_employees_clinic_id": "MembershipsAndEmployees1800000000006",
-            "fk_clinic_employees_membership": "MembershipsAndEmployees1800000000006"
+            "fk_clinic_employees_membership": "MembershipsAndEmployees1800000000006",
+            "fk_clinic_employees_persona": "ClinicEmployeesPersona1800000000015"
           },
           "checks": {
             "chk_clinic_employees_status": "MembershipsAndEmployees1800000000006"
           },
-          "modificaciones": []
+          "modificaciones": [
+            {
+              "origen": "ClinicEmployeesPersona1800000000015",
+              "clausula": "ADD COLUMN `persona_id` int unsigned NULL AFTER `clinic_id`"
+            },
+            {
+              "origen": "ClinicEmployeesPersona1800000000015",
+              "clausula": "ADD UNIQUE KEY `uq_clinic_employees_clinic_persona` (`clinic_id`, `persona_id`)"
+            },
+            {
+              "origen": "ClinicEmployeesPersona1800000000015",
+              "clausula": "ADD CONSTRAINT `fk_clinic_employees_persona` FOREIGN KEY (`clinic_id`, `persona_id`) REFERENCES `clinic_personas` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT"
+            }
+          ]
         }
       },
       "clinic_invitations": {

@@ -6,7 +6,7 @@ Captura de solo lectura de `SHOW CREATE TABLE` en `odontologia_api_test` (MySQL 
 |---|---|---|---|---|
 | [ciudades](ciudades.ddl) | Referenciales | Compartida | IdentityLegacyBaseline1800000000001 | AccountAndGeographicKeys1800000000002 |
 | [clinic_agenda_settings](clinic_agenda_settings.ddl) | Agenda | Por clínica | AgendaSchedules1800000000011 | — |
-| [clinic_employees](clinic_employees.ddl) | Organización y multitenancy | Por clínica | MembershipsAndEmployees1800000000006 | — |
+| [clinic_employees](clinic_employees.ddl) | Organización y multitenancy | Por clínica | MembershipsAndEmployees1800000000006 | ClinicEmployeesPersona1800000000015 |
 | [clinic_invitation_roles](clinic_invitation_roles.ddl) | Organización y multitenancy | Por clínica | InvitationsAndEvents1800000000007 | — |
 | [clinic_invitations](clinic_invitations.ddl) | Organización y multitenancy | Por clínica | InvitationsAndEvents1800000000007 | — |
 | [clinic_membership_roles](clinic_membership_roles.ddl) | Organización y multitenancy | Por clínica | MembershipsAndEmployees1800000000006 | — |

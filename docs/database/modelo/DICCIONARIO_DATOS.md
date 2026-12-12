@@ -12,7 +12,7 @@
 | Índices (incluye PRIMARY) | 166 |
 | Restricciones CHECK | 82 |
 | Entidades TypeORM | 42 |
-| Migraciones (archivos / aplicadas) | 14 / 14 |
+| Migraciones (archivos / aplicadas) | 15 / 14 |
 
 ## Multitenancy
 
@@ -587,8 +587,8 @@ Empleado de la clínica con código propio y membresía opcional (un empleado pu
 
 - **Multitenancy:** Por clínica · **Clasificación:** por clínica · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (id)
-- **Entidad:** `ClinicEmployee` (src/organizacion/entities/clinic-employee.entity.ts) · **Migración:** `MembershipsAndEmployees1800000000006`
-- **Módulo Nest:** — · **Servicios:** —
+- **Entidad:** `ClinicEmployee` (src/organizacion/entities/clinic-employee.entity.ts) · **Migración:** `MembershipsAndEmployees1800000000006` (modificada por `ClinicEmployeesPersona1800000000015`)
+- **Módulo Nest:** `src/clinica/clinica.module.ts` · **Servicios:** `src/clinica/employees.service.ts`, `src/clinica/personas.service.ts`
 - **DDL:** [ddl/clinic_employees.ddl](ddl/clinic_employees.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |
@@ -745,7 +745,7 @@ Pertenencia de una cuenta a una clínica, con estado (active, suspended, revoked
 - **Multitenancy:** Por clínica · **Clasificación:** por clínica · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (id)
 - **Entidad:** `ClinicMembership` (src/organizacion/entities/clinic-membership.entity.ts) · **Migración:** `MembershipsAndEmployees1800000000006`
-- **Módulo Nest:** `src/organizacion/organizacion.module.ts` · **Servicios:** `src/clinica/professionals.service.ts`, `src/organizacion/clinic-invitations.service.ts`, `src/organizacion/clinic-members.service.ts`
+- **Módulo Nest:** `src/organizacion/organizacion.module.ts` · **Servicios:** `src/clinica/employees.service.ts`, `src/clinica/professionals.service.ts`, `src/organizacion/clinic-invitations.service.ts`, `src/organizacion/clinic-members.service.ts`
 - **DDL:** [ddl/clinic_memberships.ddl](ddl/clinic_memberships.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |
@@ -927,7 +927,7 @@ Identidad civil dentro de una clínica (nombre, documento, contacto). Sin datos 
 - **Multitenancy:** Por clínica · **Clasificación:** por clínica · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (id)
 - **Entidad:** `ClinicPersona` (src/clinica/entities/clinic-persona.entity.ts) · **Migración:** `ClinicPersonasPatientsProfessionals1800000000009`
-- **Módulo Nest:** `src/clinica/clinica.module.ts` · **Servicios:** `src/clinica/appointments.service.ts`, `src/clinica/clinical-records.service.ts`, `src/clinica/odontogram.service.ts`, `src/clinica/patients.service.ts`, `src/clinica/personas.service.ts`, `src/clinica/professionals.service.ts`, `src/clinica/treatments.service.ts`
+- **Módulo Nest:** `src/clinica/clinica.module.ts` · **Servicios:** `src/clinica/appointments.service.ts`, `src/clinica/clinical-records.service.ts`, `src/clinica/employees.service.ts`, `src/clinica/odontogram.service.ts`, `src/clinica/patients.service.ts`, `src/clinica/personas.service.ts`, `src/clinica/professionals.service.ts`, `src/clinica/treatments.service.ts`
 - **DDL:** [ddl/clinic_personas.ddl](ddl/clinic_personas.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |

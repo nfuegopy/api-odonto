@@ -1,6 +1,6 @@
 -- Tabla: clinic_employees   Dominio: Organización y multitenancy   Multitenancy: Por clínica
 -- CAPTURA DE SOLO LECTURA de SHOW CREATE TABLE en odontologia_api_test (MySQL 8.0.40), 2026-12-12T11:29:05.010Z.
--- Es documentación, NO un script para ejecutar. La fuente de verdad es la migración MembershipsAndEmployees1800000000006 (src/database/migrations/1800000000006-MembershipsAndEmployees.ts).
+-- Es documentación, NO un script para ejecutar. La fuente de verdad es la migración MembershipsAndEmployees1800000000006 (src/database/migrations/1800000000006-MembershipsAndEmployees.ts); modificada por ClinicEmployeesPersona1800000000015.
 -- Se omite AUTO_INCREMENT=<n> (contador de filas). Sin datos.
 
 CREATE TABLE `clinic_employees` (
