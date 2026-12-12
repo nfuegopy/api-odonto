@@ -1,0 +1,45 @@
+-- Tabla: odontograma_registros   Dominio: Odontograma   Multitenancy: Por clínica
+-- CAPTURA DE SOLO LECTURA de SHOW CREATE TABLE en odontologia_api_test (MySQL 8.0.40), 2026-12-12T11:29:05.010Z.
+-- Es documentación, NO un script para ejecutar. La fuente de verdad es la migración Odontogram1800000000013 (src/database/migrations/1800000000013-Odontogram.ts).
+-- Se omite AUTO_INCREMENT=<n> (contador de filas). Sin datos.
+
+CREATE TABLE `odontograma_registros` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `clinic_id` int unsigned NOT NULL,
+  `paciente_id` int unsigned NOT NULL,
+  `pieza` tinyint unsigned NOT NULL,
+  `superficie` char(1) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `finding_type_id` int unsigned NOT NULL,
+  `estado` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nota` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `profesional_id` int unsigned NOT NULL,
+  `consulta_id` int unsigned DEFAULT NULL,
+  `registrado_at` datetime(6) NOT NULL,
+  `superseded_by_id` int unsigned DEFAULT NULL,
+  `cerrado_at` datetime(6) DEFAULT NULL,
+  `cerrado_by` int unsigned DEFAULT NULL,
+  `motivo_cierre` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` int unsigned NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_odontograma_registros_clinic_id_id` (`clinic_id`,`id`),
+  KEY `idx_odontograma_registros_paciente_pieza` (`clinic_id`,`paciente_id`,`pieza`,`estado`),
+  KEY `idx_odontograma_registros_finding` (`finding_type_id`),
+  KEY `fk_odontograma_registros_profesional` (`clinic_id`,`profesional_id`),
+  KEY `fk_odontograma_registros_consulta` (`clinic_id`,`consulta_id`),
+  KEY `fk_odontograma_registros_superseded` (`clinic_id`,`superseded_by_id`),
+  KEY `fk_odontograma_registros_created_by` (`created_by`),
+  KEY `fk_odontograma_registros_cerrado_by` (`cerrado_by`),
+  CONSTRAINT `fk_odontograma_registros_cerrado_by` FOREIGN KEY (`cerrado_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_odontograma_registros_clinic_id` FOREIGN KEY (`clinic_id`) REFERENCES `clinics` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_odontograma_registros_consulta` FOREIGN KEY (`clinic_id`, `consulta_id`) REFERENCES `consultas` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_odontograma_registros_created_by` FOREIGN KEY (`created_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_odontograma_registros_finding` FOREIGN KEY (`finding_type_id`) REFERENCES `dental_finding_types` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_odontograma_registros_paciente` FOREIGN KEY (`clinic_id`, `paciente_id`) REFERENCES `pacientes` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_odontograma_registros_profesional` FOREIGN KEY (`clinic_id`, `profesional_id`) REFERENCES `profesionales` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_odontograma_registros_superseded` FOREIGN KEY (`clinic_id`, `superseded_by_id`) REFERENCES `odontograma_registros` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_odontograma_registros_cierre` CHECK ((((`estado` = _utf8mb4'active') and (`cerrado_at` is null) and (`superseded_by_id` is null)) or ((`estado` = _utf8mb4'superseded') and (`cerrado_at` is not null)) or ((`estado` = _utf8mb4'corrected') and (`cerrado_at` is not null) and (`motivo_cierre` is not null)))),
+  CONSTRAINT `chk_odontograma_registros_estado` CHECK ((`estado` in (_utf8mb4'active',_utf8mb4'superseded',_utf8mb4'corrected'))),
+  CONSTRAINT `chk_odontograma_registros_pieza` CHECK (((((`pieza` DIV 10) between 1 and 4) and ((`pieza` % 10) between 1 and 8)) or (((`pieza` DIV 10) between 5 and 8) and ((`pieza` % 10) between 1 and 5)))),
+  CONSTRAINT `chk_odontograma_registros_superficie` CHECK (((`superficie` is null) or (`superficie` in (_utf8mb4'O',_utf8mb4'M',_utf8mb4'D',_utf8mb4'V',_utf8mb4'L'))))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

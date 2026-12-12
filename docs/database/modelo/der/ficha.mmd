@@ -1,0 +1,71 @@
+---
+title: Ficha clínica — odontologia_api_test (2026-12-12)
+---
+erDiagram
+  consultas {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned paciente_id FK
+    int_unsigned profesional_id FK
+    int_unsigned turno_id FK, UK "NULL"
+    datetime(6) fecha_atencion
+    varchar(300) motivo
+    text evolucion "NULL"
+    text observaciones "NULL"
+    varchar(20) status
+    datetime(6) completed_at "NULL"
+    datetime(6) voided_at "NULL"
+    varchar(300) void_reason "NULL"
+    int_unsigned created_by FK
+    int_unsigned updated_by FK "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  paciente_antecedentes {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned paciente_id FK, UK
+    json condiciones
+    text alergias "NULL"
+    text medicacion "NULL"
+    text otros "NULL"
+    int_unsigned updated_by FK
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinics {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  diagnosticos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  odontograma_registros {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  pacientes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  plan_items {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  profesionales {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  turnos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  usuarios {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  clinics ||--o{ consultas : "fk_consultas_clinic_id"
+  usuarios ||--o{ consultas : "fk_consultas_created_by"
+  pacientes ||--o{ consultas : "fk_consultas_paciente"
+  profesionales ||--o{ consultas : "fk_consultas_profesional"
+  turnos |o--o| consultas : "fk_consultas_turno"
+  usuarios |o--o{ consultas : "fk_consultas_updated_by"
+  consultas |o--o{ diagnosticos : "fk_diagnosticos_consulta"
+  consultas |o--o{ odontograma_registros : "fk_odontograma_registros_consulta"
+  clinics ||--o{ paciente_antecedentes : "fk_paciente_antecedentes_clinic_id"
+  pacientes ||--o| paciente_antecedentes : "fk_paciente_antecedentes_paciente"
+  usuarios ||--o{ paciente_antecedentes : "fk_paciente_antecedentes_updated_by"
+  consultas |o--o{ plan_items : "fk_plan_items_consulta"

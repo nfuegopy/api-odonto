@@ -1,0 +1,70 @@
+---
+title: Agenda — odontologia_api_test (2026-12-12)
+---
+erDiagram
+  clinic_agenda_settings {
+    int_unsigned clinic_id PK, FK
+    smallint_unsigned default_duration_min
+    smallint_unsigned slot_step_min
+    smallint utc_offset_min
+    int_unsigned updated_by FK "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  profesional_horarios {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned profesional_id FK
+    tinyint_unsigned dia_semana
+    time hora_inicio
+    time hora_fin
+    int_unsigned created_by FK
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  turnos {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned paciente_id FK
+    int_unsigned profesional_id FK
+    datetime(6) starts_at
+    datetime(6) ends_at
+    varchar(20) status
+    varchar(200) motivo "NULL"
+    varchar(200) cancel_reason "NULL"
+    datetime(6) cancelled_at "NULL"
+    int_unsigned created_by FK
+    int_unsigned updated_by FK "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinics {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  consultas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  pacientes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  plan_items {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  profesionales {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  usuarios {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  clinics ||--o| clinic_agenda_settings : "fk_clinic_agenda_settings_clinic_id"
+  usuarios |o--o{ clinic_agenda_settings : "fk_clinic_agenda_settings_updated_by"
+  turnos |o--o| consultas : "fk_consultas_turno"
+  turnos |o--o{ plan_items : "fk_plan_items_turno"
+  clinics ||--o{ profesional_horarios : "fk_profesional_horarios_clinic_id"
+  usuarios ||--o{ profesional_horarios : "fk_profesional_horarios_created_by"
+  profesionales ||--o{ profesional_horarios : "fk_profesional_horarios_profesional"
+  clinics ||--o{ turnos : "fk_turnos_clinic_id"
+  usuarios ||--o{ turnos : "fk_turnos_created_by"
+  pacientes ||--o{ turnos : "fk_turnos_paciente"
+  profesionales ||--o{ turnos : "fk_turnos_profesional"
+  usuarios |o--o{ turnos : "fk_turnos_updated_by"

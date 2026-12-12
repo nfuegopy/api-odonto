@@ -1,0 +1,105 @@
+---
+title: Pacientes y profesionales — odontologia_api_test (2026-12-12)
+---
+erDiagram
+  clinic_personas {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    varchar(100) nombre
+    varchar(100) apellido
+    varchar(20) documento_tipo UK "NULL"
+    varchar(50) documento_numero UK "NULL"
+    date fecha_nacimiento "NULL"
+    varchar(30) telefono "NULL"
+    varchar(255) email "NULL"
+    varchar(255) direccion "NULL"
+    varchar(100) ciudad "NULL"
+    varchar(20) status
+    int_unsigned created_by FK
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  pacientes {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned persona_id FK, UK
+    int_unsigned numero_ficha UK
+    varchar(20) status
+    int_unsigned responsable_persona_id FK "NULL"
+    varchar(40) responsable_relacion "NULL"
+    int_unsigned created_by FK
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  profesionales {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned persona_id FK, UK
+    varchar(50) matricula UK "NULL"
+    varchar(60) especialidad
+    int_unsigned membership_id FK, UK "NULL"
+    varchar(20) status
+    int_unsigned created_by FK
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinic_memberships {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  clinics {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  consultas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  diagnosticos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  odontograma_registros {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  odontogramas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  paciente_antecedentes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  plan_items {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  planes_tratamiento {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  profesional_horarios {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  turnos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  usuarios {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  clinics ||--o{ clinic_personas : "fk_clinic_personas_clinic_id"
+  usuarios ||--o{ clinic_personas : "fk_clinic_personas_created_by"
+  pacientes ||--o{ consultas : "fk_consultas_paciente"
+  profesionales ||--o{ consultas : "fk_consultas_profesional"
+  pacientes ||--o{ diagnosticos : "fk_diagnosticos_paciente"
+  profesionales ||--o{ diagnosticos : "fk_diagnosticos_profesional"
+  pacientes ||--o{ odontograma_registros : "fk_odontograma_registros_paciente"
+  profesionales ||--o{ odontograma_registros : "fk_odontograma_registros_profesional"
+  pacientes ||--o| odontogramas : "fk_odontogramas_paciente"
+  pacientes ||--o| paciente_antecedentes : "fk_paciente_antecedentes_paciente"
+  clinics ||--o{ pacientes : "fk_pacientes_clinic_id"
+  usuarios ||--o{ pacientes : "fk_pacientes_created_by"
+  clinic_personas ||--o| pacientes : "fk_pacientes_persona"
+  clinic_personas |o--o{ pacientes : "fk_pacientes_responsable"
+  profesionales |o--o{ plan_items : "fk_plan_items_profesional"
+  pacientes ||--o{ planes_tratamiento : "fk_planes_tratamiento_paciente"
+  profesionales ||--o{ planes_tratamiento : "fk_planes_tratamiento_profesional"
+  profesionales ||--o{ profesional_horarios : "fk_profesional_horarios_profesional"
+  clinics ||--o{ profesionales : "fk_profesionales_clinic_id"
+  usuarios ||--o{ profesionales : "fk_profesionales_created_by"
+  clinic_memberships |o--o| profesionales : "fk_profesionales_membership"
+  clinic_personas ||--o| profesionales : "fk_profesionales_persona"
+  pacientes ||--o{ turnos : "fk_turnos_paciente"
+  profesionales ||--o{ turnos : "fk_turnos_profesional"

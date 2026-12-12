@@ -1,0 +1,141 @@
+---
+title: Diagnósticos, planes y presupuestos — odontologia_api_test (2026-12-12)
+---
+erDiagram
+  diagnosticos {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned paciente_id FK
+    int_unsigned profesional_id FK
+    int_unsigned consulta_id FK "NULL"
+    int_unsigned odontograma_registro_id FK "NULL"
+    tinyint_unsigned pieza "NULL"
+    char(1) superficie "NULL"
+    varchar(300) descripcion
+    varchar(10) status
+    varchar(300) status_reason "NULL"
+    int_unsigned created_by FK
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  plan_items {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned plan_id FK
+    int_unsigned procedure_id FK
+    int_unsigned diagnostico_id FK "NULL"
+    tinyint_unsigned etapa
+    smallint_unsigned orden
+    tinyint_unsigned pieza "NULL"
+    char(1) superficie "NULL"
+    bigint_unsigned precio_unitario
+    smallint_unsigned cantidad
+    bigint_unsigned subtotal
+    varchar(12) status
+    date fecha_prevista "NULL"
+    int_unsigned turno_id FK "NULL"
+    int_unsigned consulta_id FK "NULL"
+    int_unsigned profesional_id FK "NULL"
+    datetime(6) realizado_at "NULL"
+    int_unsigned odontograma_registro_id FK "NULL"
+    text notas "NULL"
+    varchar(300) cancel_reason "NULL"
+    int_unsigned created_by FK
+    int_unsigned updated_by FK "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  plan_versiones {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned plan_id FK, UK
+    int_unsigned version UK
+    varchar(20) evento
+    varchar(300) motivo "NULL"
+    json snapshot
+    bigint_unsigned total
+    int_unsigned created_by FK
+    datetime(6) created_at
+  }
+  planes_tratamiento {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned paciente_id FK
+    int_unsigned profesional_id FK
+    varchar(150) titulo
+    text observaciones "NULL"
+    varchar(12) status
+    int_unsigned version
+    char(3) moneda
+    bigint_unsigned subtotal
+    bigint_unsigned descuento
+    varchar(300) descuento_motivo "NULL"
+    bigint_unsigned total
+    datetime(6) decision_at "NULL"
+    varchar(300) decision_nota "NULL"
+    int_unsigned created_by FK
+    int_unsigned updated_by FK "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  procedure_catalog {
+    int_unsigned id PK
+    varchar(40) code UK
+    varchar(150) name
+    varchar(10) requires
+    bigint_unsigned default_price
+    int_unsigned result_finding_type_id FK "NULL"
+    tinyint(1) active
+    smallint_unsigned sort_order
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinics {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  consultas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  dental_finding_types {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  odontograma_registros {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  pacientes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  profesionales {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  turnos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  usuarios {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  clinics ||--o{ diagnosticos : "fk_diagnosticos_clinic_id"
+  consultas |o--o{ diagnosticos : "fk_diagnosticos_consulta"
+  usuarios ||--o{ diagnosticos : "fk_diagnosticos_created_by"
+  pacientes ||--o{ diagnosticos : "fk_diagnosticos_paciente"
+  profesionales ||--o{ diagnosticos : "fk_diagnosticos_profesional"
+  odontograma_registros |o--o{ diagnosticos : "fk_diagnosticos_registro"
+  clinics ||--o{ plan_items : "fk_plan_items_clinic_id"
+  consultas |o--o{ plan_items : "fk_plan_items_consulta"
+  usuarios ||--o{ plan_items : "fk_plan_items_created_by"
+  diagnosticos |o--o{ plan_items : "fk_plan_items_diagnostico"
+  planes_tratamiento ||--o{ plan_items : "fk_plan_items_plan"
+  procedure_catalog ||--o{ plan_items : "fk_plan_items_procedure"
+  profesionales |o--o{ plan_items : "fk_plan_items_profesional"
+  odontograma_registros |o--o{ plan_items : "fk_plan_items_registro"
+  turnos |o--o{ plan_items : "fk_plan_items_turno"
+  usuarios |o--o{ plan_items : "fk_plan_items_updated_by"
+  clinics ||--o{ plan_versiones : "fk_plan_versiones_clinic_id"
+  usuarios ||--o{ plan_versiones : "fk_plan_versiones_created_by"
+  planes_tratamiento ||--o{ plan_versiones : "fk_plan_versiones_plan"
+  clinics ||--o{ planes_tratamiento : "fk_planes_tratamiento_clinic_id"
+  usuarios ||--o{ planes_tratamiento : "fk_planes_tratamiento_created_by"
+  pacientes ||--o{ planes_tratamiento : "fk_planes_tratamiento_paciente"
+  profesionales ||--o{ planes_tratamiento : "fk_planes_tratamiento_profesional"
+  usuarios |o--o{ planes_tratamiento : "fk_planes_tratamiento_updated_by"
+  dental_finding_types |o--o{ procedure_catalog : "fk_procedure_catalog_result_finding"

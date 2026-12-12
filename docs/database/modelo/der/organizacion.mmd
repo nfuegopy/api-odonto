@@ -1,0 +1,169 @@
+---
+title: Organización y multitenancy — odontologia_api_test (2026-12-12)
+---
+erDiagram
+  clinic_employees {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned membership_id FK, UK "NULL"
+    varchar(64) employee_code UK
+    varchar(150) display_name
+    varchar(20) status
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinic_invitation_roles {
+    int_unsigned clinic_id PK, FK
+    int_unsigned invitation_id PK, FK
+    int_unsigned clinic_role_id PK, FK
+    datetime(6) created_at
+  }
+  clinic_invitations {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    varchar(255) email_normalized UK
+    int_unsigned invited_user_id FK "NULL"
+    int_unsigned invited_by FK
+    binary(32) token_hash UK
+    varchar(20) status
+    tinyint_unsigned active_slot UK "NULL"
+    datetime(6) created_at
+    datetime(6) expires_at
+    datetime(6) last_sent_at "NULL"
+    smallint_unsigned resend_count
+    datetime(6) accepted_at "NULL"
+    int_unsigned accepted_by FK "NULL"
+    datetime(6) revoked_at "NULL"
+    int_unsigned revoked_by FK "NULL"
+    datetime(6) updated_at
+  }
+  clinic_membership_roles {
+    int_unsigned clinic_id PK, FK
+    int_unsigned membership_id PK, FK
+    int_unsigned clinic_role_id PK, FK
+    varchar(20) status
+    datetime(6) revoked_at "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinic_memberships {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned user_id FK, UK
+    varchar(20) status
+    int_unsigned authz_version
+    datetime(6) suspended_at "NULL"
+    datetime(6) revoked_at "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinic_permissions {
+    int_unsigned id PK
+    varchar(100) code UK
+    varchar(150) name
+    text description "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinic_role_permissions {
+    int_unsigned id PK
+    int_unsigned role_id FK, UK
+    int_unsigned permission_id FK, UK
+    datetime(6) created_at
+  }
+  clinic_roles {
+    int_unsigned id PK
+    varchar(64) code UK
+    varchar(100) name
+    text description "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinics {
+    int_unsigned id PK
+    varchar(150) name
+    varchar(64) code UK "NULL"
+    varchar(20) status
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinic_agenda_settings {
+    int_unsigned clinic_id PK, FK "tabla de otro dominio"
+  }
+  clinic_personas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  consultas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  diagnosticos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  odontograma_registros {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  odontogramas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  paciente_antecedentes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  pacientes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  plan_items {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  plan_versiones {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  planes_tratamiento {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  profesional_horarios {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  profesionales {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  security_events {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  turnos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  usuarios {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  clinics ||--o| clinic_agenda_settings : "fk_clinic_agenda_settings_clinic_id"
+  clinics ||--o{ clinic_employees : "fk_clinic_employees_clinic_id"
+  clinic_memberships |o--o| clinic_employees : "fk_clinic_employees_membership"
+  clinic_roles ||--o{ clinic_invitation_roles : "fk_clinic_invitation_roles_clinic_role_id"
+  clinic_invitations ||--o{ clinic_invitation_roles : "fk_clinic_invitation_roles_invitation"
+  usuarios |o--o{ clinic_invitations : "fk_clinic_invitations_accepted_by"
+  clinics ||--o{ clinic_invitations : "fk_clinic_invitations_clinic_id"
+  usuarios ||--o{ clinic_invitations : "fk_clinic_invitations_invited_by"
+  usuarios |o--o{ clinic_invitations : "fk_clinic_invitations_invited_user_id"
+  usuarios |o--o{ clinic_invitations : "fk_clinic_invitations_revoked_by"
+  clinic_roles ||--o{ clinic_membership_roles : "fk_clinic_membership_roles_clinic_role_id"
+  clinic_memberships ||--o{ clinic_membership_roles : "fk_clinic_membership_roles_membership"
+  clinics ||--o{ clinic_memberships : "fk_clinic_memberships_clinic_id"
+  usuarios ||--o{ clinic_memberships : "fk_clinic_memberships_user_id"
+  clinics ||--o{ clinic_personas : "fk_clinic_personas_clinic_id"
+  clinic_permissions ||--o{ clinic_role_permissions : "fk_clinic_role_permissions_permission_id"
+  clinic_roles ||--o{ clinic_role_permissions : "fk_clinic_role_permissions_role_id"
+  clinics ||--o{ consultas : "fk_consultas_clinic_id"
+  clinics ||--o{ diagnosticos : "fk_diagnosticos_clinic_id"
+  clinics ||--o{ odontograma_registros : "fk_odontograma_registros_clinic_id"
+  clinics ||--o{ odontogramas : "fk_odontogramas_clinic_id"
+  clinics ||--o{ paciente_antecedentes : "fk_paciente_antecedentes_clinic_id"
+  clinics ||--o{ pacientes : "fk_pacientes_clinic_id"
+  clinics ||--o{ plan_items : "fk_plan_items_clinic_id"
+  clinics ||--o{ plan_versiones : "fk_plan_versiones_clinic_id"
+  clinics ||--o{ planes_tratamiento : "fk_planes_tratamiento_clinic_id"
+  clinics ||--o{ profesional_horarios : "fk_profesional_horarios_clinic_id"
+  clinics ||--o{ profesionales : "fk_profesionales_clinic_id"
+  clinic_memberships |o--o| profesionales : "fk_profesionales_membership"
+  clinics |o--o{ security_events : "fk_security_events_clinic_id"
+  clinic_invitations |o--o{ security_events : "fk_security_events_invitation_id"
+  clinics ||--o{ turnos : "fk_turnos_clinic_id"

@@ -1,0 +1,40 @@
+---
+title: Referenciales — odontologia_api_test (2026-12-12)
+---
+erDiagram
+  ciudades {
+    int_unsigned id PK
+    varchar(100) nombre
+    int_unsigned departamento_id FK, UK
+    varchar(64) codigo_aplicacion UK
+    varchar(32) codigo_oficial UK "NULL"
+  }
+  departamentos {
+    int_unsigned id PK
+    varchar(100) nombre
+    int_unsigned pais_id FK, UK
+    varchar(64) codigo_aplicacion UK
+    varchar(32) codigo_oficial UK "NULL"
+    varchar(20) tipo
+  }
+  paises {
+    int_unsigned id PK
+    varchar(100) nombre UK
+    varchar(64) codigo_aplicacion UK
+    varchar(32) codigo_oficial UK "NULL"
+  }
+  tipos_documento {
+    int_unsigned id PK
+    varchar(100) nombre UK
+    varchar(10) codigo UK
+  }
+  persona_documentos {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  personas {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  departamentos ||--o{ ciudades : "fk_ciudades_departamento_id"
+  paises ||--o{ departamentos : "fk_departamentos_pais_id"
+  tipos_documento ||--o{ persona_documentos : "fk_persona_documentos_tipo_documento_id"
+  ciudades |o--o{ personas : "fk_personas_ciudad_id"

@@ -1,0 +1,863 @@
+// Generado por tools/db-docs/generar.cjs desde odontologia_api_test (2026-12-12). No editar a mano.
+// Abrir en dbdiagram.io (pegar el contenido) o con la extensión DBML de VS Code. Uso local: no publicar.
+
+Project odontologia {
+  database_type: 'MySQL'
+  Note: 'Esquema real de odontologia_api_test, MySQL 8.0.40. 40 tablas, 96 relaciones.'
+}
+
+Table ciudades [note: 'Ciudades de un departamento. Vacía en test: la ciudad del paciente es texto libre. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  nombre "varchar(100)" [not null]
+  departamento_id "int unsigned" [not null]
+  codigo_aplicacion "varchar(64)" [not null]
+  codigo_oficial "varchar(32)" [null]
+  indexes {
+    (departamento_id) [name: 'idx_ciudades_departamento_id']
+    (departamento_id, codigo_aplicacion) [unique, name: 'uq_ciudades_departamento_codigo_aplicacion']
+    (departamento_id, codigo_oficial) [unique, name: 'uq_ciudades_departamento_codigo_oficial']
+  }
+}
+
+Table clinic_agenda_settings [note: 'Configuración de agenda de la clínica (una fila por clínica): duración por defecto, paso de grilla y desplazamiento UTC fijo. [Por clínica]'] {
+  clinic_id "int unsigned" [pk, not null]
+  default_duration_min "smallint unsigned" [not null]
+  slot_step_min "smallint unsigned" [not null]
+  utc_offset_min "smallint" [not null]
+  updated_by "int unsigned" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (updated_by) [name: 'fk_clinic_agenda_settings_updated_by']
+  }
+}
+
+Table clinic_employees [note: 'Empleado de la clínica con código propio y membresía opcional (un empleado puede no tener acceso). [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  membership_id "int unsigned" [null]
+  employee_code "varchar(64)" [not null]
+  display_name "varchar(150)" [not null]
+  status "varchar(20)" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (clinic_id, employee_code) [unique, name: 'uq_clinic_employees_clinic_employee_code']
+    (clinic_id, id) [unique, name: 'uq_clinic_employees_clinic_id_id']
+    (clinic_id, membership_id) [unique, name: 'uq_clinic_employees_clinic_membership']
+  }
+}
+
+Table clinic_invitation_roles [note: 'Roles que otorgará la invitación al aceptarse. [Por clínica]'] {
+  clinic_id "int unsigned" [not null]
+  invitation_id "int unsigned" [not null]
+  clinic_role_id "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (clinic_id, invitation_id, clinic_role_id) [pk]
+    (clinic_role_id) [name: 'idx_clinic_invitation_roles_clinic_role_id']
+  }
+}
+
+Table clinic_invitations [note: 'Invitación por correo a una clínica (único alta de cuentas). Solo hash del token; una pendiente por clínica y correo. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  email_normalized "varchar(255)" [not null]
+  invited_user_id "int unsigned" [null]
+  invited_by "int unsigned" [not null]
+  token_hash "binary(32)" [not null]
+  status "varchar(20)" [not null]
+  active_slot "tinyint unsigned" [null]
+  created_at "datetime(6)" [not null]
+  expires_at "datetime(6)" [not null]
+  last_sent_at "datetime(6)" [null]
+  resend_count "smallint unsigned" [not null, default: 0]
+  accepted_at "datetime(6)" [null]
+  accepted_by "int unsigned" [null]
+  revoked_at "datetime(6)" [null]
+  revoked_by "int unsigned" [null]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (accepted_by) [name: 'idx_clinic_invitations_accepted_by']
+    (email_normalized, status) [name: 'idx_clinic_invitations_email_status']
+    (invited_by) [name: 'idx_clinic_invitations_invited_by']
+    (invited_user_id) [name: 'idx_clinic_invitations_invited_user_id']
+    (revoked_by) [name: 'idx_clinic_invitations_revoked_by']
+    (clinic_id, email_normalized, active_slot) [unique, name: 'uq_clinic_invitations_clinic_email_slot']
+    (clinic_id, id) [unique, name: 'uq_clinic_invitations_clinic_id_id']
+    (token_hash) [unique, name: 'uq_clinic_invitations_token_hash']
+  }
+}
+
+Table clinic_membership_roles [note: 'Roles asignados a una membresía (multirrol). Los permisos efectivos son la unión. [Por clínica]'] {
+  clinic_id "int unsigned" [not null]
+  membership_id "int unsigned" [not null]
+  clinic_role_id "int unsigned" [not null]
+  status "varchar(20)" [not null]
+  revoked_at "datetime(6)" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (clinic_id, membership_id, clinic_role_id) [pk]
+    (clinic_role_id) [name: 'idx_clinic_membership_roles_clinic_role_id']
+  }
+}
+
+Table clinic_memberships [note: 'Pertenencia de una cuenta a una clínica, con estado (active, suspended, revoked) y authz_version para invalidar sesiones. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  user_id "int unsigned" [not null]
+  status "varchar(20)" [not null]
+  authz_version "int unsigned" [not null, default: 1]
+  suspended_at "datetime(6)" [null]
+  revoked_at "datetime(6)" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (user_id, status) [name: 'idx_clinic_memberships_user_id_status']
+    (clinic_id, id) [unique, name: 'uq_clinic_memberships_clinic_id_id']
+    (clinic_id, user_id) [unique, name: 'uq_clinic_memberships_clinic_user']
+  }
+}
+
+Table clinic_permissions [note: 'Catálogo global de permisos clínicos (p. ej. clinic.patients.read, clinic.records.write). [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  code "varchar(100)" [not null]
+  name "varchar(150)" [not null]
+  description "text" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (code) [unique, name: 'uq_clinic_permissions_code']
+  }
+}
+
+Table clinic_personas [note: 'Identidad civil dentro de una clínica (nombre, documento, contacto). Sin datos clínicos. El mismo documento puede repetirse entre clínicas, no dentro de una. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  nombre "varchar(100)" [not null]
+  apellido "varchar(100)" [not null]
+  documento_tipo "varchar(20)" [null]
+  documento_numero "varchar(50)" [null]
+  fecha_nacimiento "date" [null]
+  telefono "varchar(30)" [null]
+  email "varchar(255)" [null]
+  direccion "varchar(255)" [null]
+  ciudad "varchar(100)" [null]
+  status "varchar(20)" [not null]
+  created_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (created_by) [name: 'fk_clinic_personas_created_by']
+    (clinic_id, documento_numero) [name: 'idx_clinic_personas_documento_numero']
+    (clinic_id, apellido, nombre) [name: 'idx_clinic_personas_nombre']
+    (clinic_id, id) [unique, name: 'uq_clinic_personas_clinic_id_id']
+    (clinic_id, documento_tipo, documento_numero) [unique, name: 'uq_clinic_personas_documento']
+  }
+}
+
+Table clinic_role_permissions [note: 'Matriz global rol → permiso, igual para todas las clínicas. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  role_id "int unsigned" [not null]
+  permission_id "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (permission_id) [name: 'idx_clinic_role_permissions_permission_id']
+    (role_id, permission_id) [unique, name: 'uq_clinic_role_permissions_role_permission']
+  }
+}
+
+Table clinic_roles [note: 'Catálogo global de roles de clínica (clinic_admin, dentist, staff_future). [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  code "varchar(64)" [not null]
+  name "varchar(100)" [not null]
+  description "text" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (code) [unique, name: 'uq_clinic_roles_code']
+  }
+}
+
+Table clinics [note: 'Clínica: raíz del aislamiento multitenancy. Toda tabla por clínica referencia clinics.id mediante clinic_id. [Raíz del tenant]'] {
+  id "int unsigned" [pk, increment, not null]
+  name "varchar(150)" [not null]
+  code "varchar(64)" [null]
+  status "varchar(20)" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (code) [unique, name: 'uq_clinics_code']
+  }
+}
+
+Table consultas [note: 'Consulta odontológica: paciente, profesional y turno opcional de la misma clínica. Sin borrado físico (anulación con motivo). [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  paciente_id "int unsigned" [not null]
+  profesional_id "int unsigned" [not null]
+  turno_id "int unsigned" [null]
+  fecha_atencion "datetime(6)" [not null]
+  motivo "varchar(300)" [not null]
+  evolucion "text" [null]
+  observaciones "text" [null]
+  status "varchar(20)" [not null]
+  completed_at "datetime(6)" [null]
+  voided_at "datetime(6)" [null]
+  void_reason "varchar(300)" [null]
+  created_by "int unsigned" [not null]
+  updated_by "int unsigned" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (created_by) [name: 'fk_consultas_created_by']
+    (updated_by) [name: 'fk_consultas_updated_by']
+    (clinic_id, paciente_id, fecha_atencion) [name: 'idx_consultas_paciente_fecha']
+    (clinic_id, profesional_id, fecha_atencion) [name: 'idx_consultas_profesional_fecha']
+    (clinic_id, id) [unique, name: 'uq_consultas_clinic_id_id']
+    (clinic_id, turno_id) [unique, name: 'uq_consultas_turno']
+  }
+}
+
+Table dental_finding_types [note: 'Catálogo global de hallazgos del odontograma (alcance pieza/superficie, categoría, color, ausencia). [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  code "varchar(40)" [not null]
+  name "varchar(100)" [not null]
+  applies_to "varchar(10)" [not null]
+  category "varchar(20)" [not null]
+  color "char(7)" [not null]
+  is_absence "tinyint(1)" [not null, default: 0]
+  active "tinyint(1)" [not null, default: 1]
+  sort_order "smallint unsigned" [not null, default: 100]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (code) [unique, name: 'uq_dental_finding_types_code']
+  }
+}
+
+Table departamentos [note: 'Departamentos (o capital) de un país. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  nombre "varchar(100)" [not null]
+  pais_id "int unsigned" [not null]
+  codigo_aplicacion "varchar(64)" [not null]
+  codigo_oficial "varchar(32)" [null]
+  tipo "varchar(20)" [not null, default: 'department']
+  indexes {
+    (pais_id) [name: 'idx_departamentos_pais_id']
+    (pais_id, codigo_aplicacion) [unique, name: 'uq_departamentos_pais_codigo_aplicacion']
+    (pais_id, codigo_oficial) [unique, name: 'uq_departamentos_pais_codigo_oficial']
+  }
+}
+
+Table diagnosticos [note: 'Diagnóstico del paciente, con pieza/superficie y hallazgo del odontograma opcionales. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  paciente_id "int unsigned" [not null]
+  profesional_id "int unsigned" [not null]
+  consulta_id "int unsigned" [null]
+  odontograma_registro_id "int unsigned" [null]
+  pieza "tinyint unsigned" [null]
+  superficie "char(1)" [null]
+  descripcion "varchar(300)" [not null]
+  status "varchar(10)" [not null]
+  status_reason "varchar(300)" [null]
+  created_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (clinic_id, consulta_id) [name: 'fk_diagnosticos_consulta']
+    (created_by) [name: 'fk_diagnosticos_created_by']
+    (clinic_id, profesional_id) [name: 'fk_diagnosticos_profesional']
+    (clinic_id, odontograma_registro_id) [name: 'fk_diagnosticos_registro']
+    (clinic_id, paciente_id, status) [name: 'idx_diagnosticos_paciente']
+    (clinic_id, id) [unique, name: 'uq_diagnosticos_clinic_id_id']
+  }
+}
+
+Table email_verification_tokens [note: 'Tokens de verificación de correo para cuentas pendientes; solo hash. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  user_id "int unsigned" [not null]
+  purpose "varchar(32)" [not null, default: 'email_verification']
+  email_normalized "varchar(255)" [not null]
+  email_version "int unsigned" [not null]
+  token_hash "binary(32)" [not null]
+  active_slot "tinyint unsigned" [null, default: 1]
+  created_at "datetime(6)" [not null]
+  expires_at "datetime(6)" [not null]
+  consumed_at "datetime(6)" [null]
+  revoked_at "datetime(6)" [null]
+  indexes {
+    (token_hash) [unique, name: 'uq_email_verification_tokens_token_hash']
+    (user_id, purpose, active_slot) [unique, name: 'uq_email_verification_tokens_user_purpose_slot']
+  }
+}
+
+Table migrations [note: 'Registro de migraciones aplicadas que mantiene TypeORM. No tiene entidad. [Compartida]'] {
+  id "int" [pk, increment, not null]
+  timestamp "bigint" [not null]
+  name "varchar(255)" [not null]
+}
+
+Table odontograma_registros [note: 'Historial append-only por pieza FDI y superficie. Un hallazgo deja de estar vigente como superseded o corrected. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  paciente_id "int unsigned" [not null]
+  pieza "tinyint unsigned" [not null]
+  superficie "char(1)" [null]
+  finding_type_id "int unsigned" [not null]
+  estado "varchar(12)" [not null]
+  nota "varchar(500)" [null]
+  profesional_id "int unsigned" [not null]
+  consulta_id "int unsigned" [null]
+  registrado_at "datetime(6)" [not null]
+  superseded_by_id "int unsigned" [null]
+  cerrado_at "datetime(6)" [null]
+  cerrado_by "int unsigned" [null]
+  motivo_cierre "varchar(300)" [null]
+  created_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (cerrado_by) [name: 'fk_odontograma_registros_cerrado_by']
+    (clinic_id, consulta_id) [name: 'fk_odontograma_registros_consulta']
+    (created_by) [name: 'fk_odontograma_registros_created_by']
+    (clinic_id, profesional_id) [name: 'fk_odontograma_registros_profesional']
+    (clinic_id, superseded_by_id) [name: 'fk_odontograma_registros_superseded']
+    (finding_type_id) [name: 'idx_odontograma_registros_finding']
+    (clinic_id, paciente_id, pieza, estado) [name: 'idx_odontograma_registros_paciente_pieza']
+    (clinic_id, id) [unique, name: 'uq_odontograma_registros_clinic_id_id']
+  }
+}
+
+Table odontogramas [note: 'Odontograma del paciente (uno por paciente) con tipo de dentición. Ancla de bloqueo de cada transacción. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  paciente_id "int unsigned" [not null]
+  denticion "varchar(12)" [not null]
+  updated_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (updated_by) [name: 'fk_odontogramas_updated_by']
+    (clinic_id, id) [unique, name: 'uq_odontogramas_clinic_id_id']
+    (clinic_id, paciente_id) [unique, name: 'uq_odontogramas_paciente']
+  }
+}
+
+Table paciente_antecedentes [note: 'Antecedentes médicos relevantes del paciente (uno por paciente): condiciones de catálogo en JSON, alergias, medicación. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  paciente_id "int unsigned" [not null]
+  condiciones "json" [not null]
+  alergias "text" [null]
+  medicacion "text" [null]
+  otros "text" [null]
+  updated_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (updated_by) [name: 'fk_paciente_antecedentes_updated_by']
+    (clinic_id, id) [unique, name: 'uq_paciente_antecedentes_clinic_id_id']
+    (clinic_id, paciente_id) [unique, name: 'uq_paciente_antecedentes_paciente']
+  }
+}
+
+Table pacientes [note: 'Rol paciente de una persona de la clínica (1:0..1): número de ficha y responsable legal opcional de la misma clínica. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  persona_id "int unsigned" [not null]
+  numero_ficha "int unsigned" [not null]
+  status "varchar(20)" [not null]
+  responsable_persona_id "int unsigned" [null]
+  responsable_relacion "varchar(40)" [null]
+  created_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (created_by) [name: 'fk_pacientes_created_by']
+    (clinic_id, responsable_persona_id) [name: 'idx_pacientes_responsable']
+    (clinic_id, numero_ficha) [unique, name: 'uq_pacientes_clinic_ficha']
+    (clinic_id, id) [unique, name: 'uq_pacientes_clinic_id_id']
+    (clinic_id, persona_id) [unique, name: 'uq_pacientes_clinic_persona']
+  }
+}
+
+Table paises [note: 'Países con código de aplicación y código oficial. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  nombre "varchar(100)" [not null]
+  codigo_aplicacion "varchar(64)" [not null]
+  codigo_oficial "varchar(32)" [null]
+  indexes {
+    (codigo_aplicacion) [unique, name: 'uq_paises_codigo_aplicacion']
+    (codigo_oficial) [unique, name: 'uq_paises_codigo_oficial']
+    (nombre) [unique, name: 'uq_paises_nombre']
+  }
+}
+
+Table password_reset_tokens [note: 'Tokens de recuperación de contraseña; solo hash, con vencimiento y uso único. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  usuario_id "int unsigned" [not null]
+  token_hash "binary(32)" [not null]
+  expira_en "timestamp" [not null]
+  usado "tinyint" [not null, default: 0]
+  created_at "timestamp(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (usuario_id) [name: 'idx_password_reset_tokens_usuario_id']
+    (token_hash) [unique, name: 'uq_password_reset_tokens_token_hash']
+  }
+}
+
+Table persona_documentos [note: 'Documentos de identidad de la persona heredada (número y tipo). [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  numero "varchar(50)" [not null]
+  fecha_vencimiento "date" [null]
+  persona_id "int unsigned" [not null]
+  tipo_documento_id "int unsigned" [not null]
+  indexes {
+    (persona_id) [name: 'idx_persona_documentos_persona_id']
+    (tipo_documento_id) [name: 'idx_persona_documentos_tipo_documento_id']
+  }
+}
+
+Table personas [note: 'Persona heredada asociada a la cuenta de usuario (nombre, apellido, ciudad). Global y fuera del modelo clínico: los pacientes y profesionales usan clinic_personas. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  nombre "varchar(100)" [not null]
+  apellido "varchar(100)" [not null]
+  telefono "varchar(20)" [null]
+  direccion "varchar(255)" [null]
+  ciudad_id "int unsigned" [null]
+  indexes {
+    (ciudad_id) [name: 'idx_personas_ciudad_id']
+  }
+}
+
+Table plan_items [note: 'Procedimiento del plan: etapa, orden, pieza/superficie, precio, estado, turno/consulta y registro de odontograma resultante. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  plan_id "int unsigned" [not null]
+  procedure_id "int unsigned" [not null]
+  diagnostico_id "int unsigned" [null]
+  etapa "tinyint unsigned" [not null, default: 1]
+  orden "smallint unsigned" [not null, default: 1]
+  pieza "tinyint unsigned" [null]
+  superficie "char(1)" [null]
+  precio_unitario "bigint unsigned" [not null]
+  cantidad "smallint unsigned" [not null, default: 1]
+  subtotal "bigint unsigned" [not null]
+  status "varchar(12)" [not null]
+  fecha_prevista "date" [null]
+  turno_id "int unsigned" [null]
+  consulta_id "int unsigned" [null]
+  profesional_id "int unsigned" [null]
+  realizado_at "datetime(6)" [null]
+  odontograma_registro_id "int unsigned" [null]
+  notas "text" [null]
+  cancel_reason "varchar(300)" [null]
+  created_by "int unsigned" [not null]
+  updated_by "int unsigned" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (clinic_id, consulta_id) [name: 'fk_plan_items_consulta']
+    (created_by) [name: 'fk_plan_items_created_by']
+    (clinic_id, diagnostico_id) [name: 'fk_plan_items_diagnostico']
+    (clinic_id, profesional_id) [name: 'fk_plan_items_profesional']
+    (clinic_id, odontograma_registro_id) [name: 'fk_plan_items_registro']
+    (clinic_id, turno_id) [name: 'fk_plan_items_turno']
+    (updated_by) [name: 'fk_plan_items_updated_by']
+    (clinic_id, plan_id, etapa, orden) [name: 'idx_plan_items_plan']
+    (procedure_id) [name: 'idx_plan_items_procedure']
+    (clinic_id, id) [unique, name: 'uq_plan_items_clinic_id_id']
+  }
+}
+
+Table plan_versiones [note: 'Instantánea inmutable (JSON) del plan y su presupuesto en cada cambio importante. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  plan_id "int unsigned" [not null]
+  version "int unsigned" [not null]
+  evento "varchar(20)" [not null]
+  motivo "varchar(300)" [null]
+  snapshot "json" [not null]
+  total "bigint unsigned" [not null]
+  created_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (created_by) [name: 'fk_plan_versiones_created_by']
+    (clinic_id, id) [unique, name: 'uq_plan_versiones_clinic_id_id']
+    (clinic_id, plan_id, version) [unique, name: 'uq_plan_versiones_plan_version']
+  }
+}
+
+Table planes_tratamiento [note: 'Plan de tratamiento y presupuesto en PYG (descuento con motivo, total) con estado y versión vigente. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  paciente_id "int unsigned" [not null]
+  profesional_id "int unsigned" [not null]
+  titulo "varchar(150)" [not null]
+  observaciones "text" [null]
+  status "varchar(12)" [not null]
+  version "int unsigned" [not null, default: 1]
+  moneda "char(3)" [not null, default: 'PYG']
+  subtotal "bigint unsigned" [not null, default: 0]
+  descuento "bigint unsigned" [not null, default: 0]
+  descuento_motivo "varchar(300)" [null]
+  total "bigint unsigned" [not null, default: 0]
+  decision_at "datetime(6)" [null]
+  decision_nota "varchar(300)" [null]
+  created_by "int unsigned" [not null]
+  updated_by "int unsigned" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (created_by) [name: 'fk_planes_tratamiento_created_by']
+    (clinic_id, profesional_id) [name: 'fk_planes_tratamiento_profesional']
+    (updated_by) [name: 'fk_planes_tratamiento_updated_by']
+    (clinic_id, paciente_id, status) [name: 'idx_planes_tratamiento_paciente']
+    (clinic_id, id) [unique, name: 'uq_planes_tratamiento_clinic_id_id']
+  }
+}
+
+Table platform_roles [note: 'Catálogo de roles de plataforma (p. ej. platform_admin). Separado de los roles clínicos. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  code "varchar(64)" [not null]
+  name "varchar(100)" [not null]
+  description "text" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (code) [unique, name: 'uq_platform_roles_code']
+  }
+}
+
+Table procedure_catalog [note: 'Catálogo global de procedimientos: precio sugerido en PYG, requisitos de pieza/superficie y hallazgo resultante. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  code "varchar(40)" [not null]
+  name "varchar(150)" [not null]
+  requires "varchar(10)" [not null]
+  default_price "bigint unsigned" [not null, default: 0]
+  result_finding_type_id "int unsigned" [null]
+  active "tinyint(1)" [not null, default: 1]
+  sort_order "smallint unsigned" [not null, default: 100]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (result_finding_type_id) [name: 'fk_procedure_catalog_result_finding']
+    (code) [unique, name: 'uq_procedure_catalog_code']
+  }
+}
+
+Table profesional_horarios [note: 'Bloques semanales de atención por profesional (día ISO y hora local de la clínica). [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  profesional_id "int unsigned" [not null]
+  dia_semana "tinyint unsigned" [not null]
+  hora_inicio "time" [not null]
+  hora_fin "time" [not null]
+  created_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (created_by) [name: 'fk_profesional_horarios_created_by']
+    (clinic_id, profesional_id, dia_semana) [name: 'idx_profesional_horarios_profesional_dia']
+    (clinic_id, id) [unique, name: 'uq_profesional_horarios_clinic_id_id']
+  }
+}
+
+Table profesionales [note: 'Rol profesional de una persona de la clínica (1:0..1): matrícula, especialidad y membresía opcional para acceder. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  persona_id "int unsigned" [not null]
+  matricula "varchar(50)" [null]
+  especialidad "varchar(60)" [not null]
+  membership_id "int unsigned" [null]
+  status "varchar(20)" [not null]
+  created_by "int unsigned" [not null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (created_by) [name: 'fk_profesionales_created_by']
+    (clinic_id, id) [unique, name: 'uq_profesionales_clinic_id_id']
+    (clinic_id, matricula) [unique, name: 'uq_profesionales_clinic_matricula']
+    (clinic_id, membership_id) [unique, name: 'uq_profesionales_clinic_membership']
+    (clinic_id, persona_id) [unique, name: 'uq_profesionales_clinic_persona']
+  }
+}
+
+Table refresh_tokens [note: 'Tokens de renovación de sesión; se guarda solo el hash SHA-256 (migración 08). [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  usuario_id "int unsigned" [not null]
+  token_hash "binary(32)" [not null]
+  expira_en "timestamp" [not null]
+  revocado "tinyint" [not null, default: 0]
+  created_at "timestamp(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (usuario_id) [name: 'idx_refresh_tokens_usuario_id']
+    (token_hash) [unique, name: 'uq_refresh_tokens_token_hash']
+  }
+}
+
+Table roles [note: 'Roles heredados de la cuenta (usuarios.rol_id, hoy opcional). No intervienen en la autorización clínica. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  nombre "varchar(50)" [not null]
+  descripcion "text" [null]
+  indexes {
+    (nombre) [unique, name: 'UQ_a5be7aa67e759e347b1c6464e10']
+  }
+}
+
+Table security_events [note: 'Auditoría append-only de eventos de seguridad (invitaciones, roles, membresías, vistas del odontograma). Clínica opcional; solo ids, nunca texto clínico ni secretos. [Clínica opcional]'] {
+  id "int unsigned" [pk, increment, not null]
+  event_type "varchar(64)" [not null]
+  result "varchar(20)" [not null]
+  actor_user_id "int unsigned" [null]
+  subject_user_id "int unsigned" [null]
+  clinic_id "int unsigned" [null]
+  invitation_id "int unsigned" [null]
+  details "json" [null]
+  occurred_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (actor_user_id) [name: 'idx_security_events_actor_user_id']
+    (clinic_id, occurred_at) [name: 'idx_security_events_clinic_occurred']
+    (invitation_id) [name: 'idx_security_events_invitation_id']
+    (subject_user_id, occurred_at) [name: 'idx_security_events_subject_occurred']
+    (event_type, occurred_at) [name: 'idx_security_events_type_occurred']
+  }
+}
+
+Table tipos_documento [note: 'Tipos de documento heredados. Vacía en test: clinic_personas usa códigos fijos (ci, pasaporte, extranjero, otro). [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  nombre "varchar(100)" [not null]
+  codigo "varchar(10)" [not null]
+  indexes {
+    (codigo) [unique, name: 'uq_tipos_documento_codigo']
+    (nombre) [unique, name: 'uq_tipos_documento_nombre']
+  }
+}
+
+Table turnos [note: 'Turno de un paciente con un profesional de la misma clínica, en UTC. La no superposición la garantiza el servicio con bloqueos. [Por clínica]'] {
+  id "int unsigned" [pk, increment, not null]
+  clinic_id "int unsigned" [not null]
+  paciente_id "int unsigned" [not null]
+  profesional_id "int unsigned" [not null]
+  starts_at "datetime(6)" [not null]
+  ends_at "datetime(6)" [not null]
+  status "varchar(20)" [not null]
+  motivo "varchar(200)" [null]
+  cancel_reason "varchar(200)" [null]
+  cancelled_at "datetime(6)" [null]
+  created_by "int unsigned" [not null]
+  updated_by "int unsigned" [null]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (created_by) [name: 'fk_turnos_created_by']
+    (updated_by) [name: 'fk_turnos_updated_by']
+    (clinic_id, starts_at) [name: 'idx_turnos_inicio']
+    (clinic_id, paciente_id, starts_at) [name: 'idx_turnos_paciente_inicio']
+    (clinic_id, profesional_id, starts_at) [name: 'idx_turnos_profesional_inicio']
+    (clinic_id, id) [unique, name: 'uq_turnos_clinic_id_id']
+  }
+}
+
+Table user_platform_roles [note: 'Asignación de roles de plataforma a cuentas, con estado y revocación. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  user_id "int unsigned" [not null]
+  role_id "int unsigned" [not null]
+  status "varchar(20)" [not null, default: 'active']
+  revoked_at "datetime(6)" [null]
+  version "int unsigned" [not null, default: 1]
+  created_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  updated_at "datetime(6)" [not null, default: `CURRENT_TIMESTAMP(6)`]
+  indexes {
+    (role_id) [name: 'idx_user_platform_roles_role_id']
+    (user_id, role_id) [unique, name: 'uq_user_platform_roles_user_role']
+  }
+}
+
+Table usuarios [note: 'Cuenta de acceso global (correo normalizado, hash de contraseña, estado de cuenta y versiones email/authz). Una cuenta puede pertenecer a varias clínicas mediante membresías. [Compartida]'] {
+  id "int unsigned" [pk, increment, not null]
+  email "varchar(255)" [not null]
+  password "varchar(255)" [not null]
+  persona_id "int unsigned" [not null]
+  rol_id "int unsigned" [null]
+  fecha_creacion "timestamp" [not null, default: `CURRENT_TIMESTAMP`]
+  activo "tinyint" [not null, default: 0]
+  es_temporal "tinyint" [not null, default: 0, note: 'Indica si el usuario fue creado automáticamente durante una cotización rápida']
+  email_normalized "varchar(255)" [not null]
+  account_status "varchar(20)" [not null, default: 'pending_email']
+  email_verified_at "datetime(6)" [null]
+  email_version "int unsigned" [not null, default: 1]
+  authz_version "int unsigned" [not null, default: 1]
+  indexes {
+    (persona_id) [name: 'idx_usuarios_persona_id']
+    (rol_id) [name: 'idx_usuarios_rol_id']
+    (email) [unique, name: 'UQ_446adfc18b35418aac32ae0b7b5']
+    (email_normalized) [unique, name: 'uq_usuarios_email_normalized']
+  }
+}
+
+Ref fk_ciudades_departamento_id: ciudades.departamento_id > departamentos.id [delete: restrict, update: restrict]
+Ref fk_clinic_agenda_settings_clinic_id: clinic_agenda_settings.clinic_id - clinics.id [delete: restrict, update: restrict]
+Ref fk_clinic_agenda_settings_updated_by: clinic_agenda_settings.updated_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_clinic_employees_clinic_id: clinic_employees.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_clinic_employees_membership: clinic_employees.(clinic_id, membership_id) - clinic_memberships.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_clinic_invitation_roles_clinic_role_id: clinic_invitation_roles.clinic_role_id > clinic_roles.id [delete: restrict, update: restrict]
+Ref fk_clinic_invitation_roles_invitation: clinic_invitation_roles.(clinic_id, invitation_id) > clinic_invitations.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_clinic_invitations_accepted_by: clinic_invitations.accepted_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_clinic_invitations_clinic_id: clinic_invitations.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_clinic_invitations_invited_by: clinic_invitations.invited_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_clinic_invitations_invited_user_id: clinic_invitations.invited_user_id > usuarios.id [delete: restrict, update: restrict]
+Ref fk_clinic_invitations_revoked_by: clinic_invitations.revoked_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_clinic_membership_roles_clinic_role_id: clinic_membership_roles.clinic_role_id > clinic_roles.id [delete: restrict, update: restrict]
+Ref fk_clinic_membership_roles_membership: clinic_membership_roles.(clinic_id, membership_id) > clinic_memberships.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_clinic_memberships_clinic_id: clinic_memberships.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_clinic_memberships_user_id: clinic_memberships.user_id > usuarios.id [delete: restrict, update: restrict]
+Ref fk_clinic_personas_clinic_id: clinic_personas.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_clinic_personas_created_by: clinic_personas.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_clinic_role_permissions_permission_id: clinic_role_permissions.permission_id > clinic_permissions.id [delete: restrict, update: restrict]
+Ref fk_clinic_role_permissions_role_id: clinic_role_permissions.role_id > clinic_roles.id [delete: restrict, update: restrict]
+Ref fk_consultas_clinic_id: consultas.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_consultas_created_by: consultas.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_consultas_paciente: consultas.(clinic_id, paciente_id) > pacientes.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_consultas_profesional: consultas.(clinic_id, profesional_id) > profesionales.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_consultas_turno: consultas.(clinic_id, turno_id) - turnos.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_consultas_updated_by: consultas.updated_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_departamentos_pais_id: departamentos.pais_id > paises.id [delete: restrict, update: restrict]
+Ref fk_diagnosticos_clinic_id: diagnosticos.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_diagnosticos_consulta: diagnosticos.(clinic_id, consulta_id) > consultas.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_diagnosticos_created_by: diagnosticos.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_diagnosticos_paciente: diagnosticos.(clinic_id, paciente_id) > pacientes.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_diagnosticos_profesional: diagnosticos.(clinic_id, profesional_id) > profesionales.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_diagnosticos_registro: diagnosticos.(clinic_id, odontograma_registro_id) > odontograma_registros.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_email_verification_tokens_user_id: email_verification_tokens.user_id > usuarios.id [delete: restrict, update: restrict]
+Ref fk_odontograma_registros_cerrado_by: odontograma_registros.cerrado_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_odontograma_registros_clinic_id: odontograma_registros.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_odontograma_registros_consulta: odontograma_registros.(clinic_id, consulta_id) > consultas.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_odontograma_registros_created_by: odontograma_registros.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_odontograma_registros_finding: odontograma_registros.finding_type_id > dental_finding_types.id [delete: restrict, update: restrict]
+Ref fk_odontograma_registros_paciente: odontograma_registros.(clinic_id, paciente_id) > pacientes.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_odontograma_registros_profesional: odontograma_registros.(clinic_id, profesional_id) > profesionales.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_odontograma_registros_superseded: odontograma_registros.(clinic_id, superseded_by_id) > odontograma_registros.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_odontogramas_clinic_id: odontogramas.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_odontogramas_paciente: odontogramas.(clinic_id, paciente_id) - pacientes.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_odontogramas_updated_by: odontogramas.updated_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_paciente_antecedentes_clinic_id: paciente_antecedentes.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_paciente_antecedentes_paciente: paciente_antecedentes.(clinic_id, paciente_id) - pacientes.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_paciente_antecedentes_updated_by: paciente_antecedentes.updated_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_pacientes_clinic_id: pacientes.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_pacientes_created_by: pacientes.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_pacientes_persona: pacientes.(clinic_id, persona_id) - clinic_personas.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_pacientes_responsable: pacientes.(clinic_id, responsable_persona_id) > clinic_personas.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_password_reset_tokens_usuario_id: password_reset_tokens.usuario_id > usuarios.id [delete: restrict, update: restrict]
+Ref fk_persona_documentos_persona_id: persona_documentos.persona_id > personas.id [delete: cascade, update: restrict]
+Ref fk_persona_documentos_tipo_documento_id: persona_documentos.tipo_documento_id > tipos_documento.id [delete: restrict, update: restrict]
+Ref fk_personas_ciudad_id: personas.ciudad_id > ciudades.id [delete: set null, update: restrict]
+Ref fk_plan_items_clinic_id: plan_items.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_plan_items_consulta: plan_items.(clinic_id, consulta_id) > consultas.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_plan_items_created_by: plan_items.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_plan_items_diagnostico: plan_items.(clinic_id, diagnostico_id) > diagnosticos.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_plan_items_plan: plan_items.(clinic_id, plan_id) > planes_tratamiento.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_plan_items_procedure: plan_items.procedure_id > procedure_catalog.id [delete: restrict, update: restrict]
+Ref fk_plan_items_profesional: plan_items.(clinic_id, profesional_id) > profesionales.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_plan_items_registro: plan_items.(clinic_id, odontograma_registro_id) > odontograma_registros.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_plan_items_turno: plan_items.(clinic_id, turno_id) > turnos.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_plan_items_updated_by: plan_items.updated_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_plan_versiones_clinic_id: plan_versiones.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_plan_versiones_created_by: plan_versiones.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_plan_versiones_plan: plan_versiones.(clinic_id, plan_id) > planes_tratamiento.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_planes_tratamiento_clinic_id: planes_tratamiento.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_planes_tratamiento_created_by: planes_tratamiento.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_planes_tratamiento_paciente: planes_tratamiento.(clinic_id, paciente_id) > pacientes.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_planes_tratamiento_profesional: planes_tratamiento.(clinic_id, profesional_id) > profesionales.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_planes_tratamiento_updated_by: planes_tratamiento.updated_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_procedure_catalog_result_finding: procedure_catalog.result_finding_type_id > dental_finding_types.id [delete: restrict, update: restrict]
+Ref fk_profesional_horarios_clinic_id: profesional_horarios.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_profesional_horarios_created_by: profesional_horarios.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_profesional_horarios_profesional: profesional_horarios.(clinic_id, profesional_id) > profesionales.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_profesionales_clinic_id: profesionales.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_profesionales_created_by: profesionales.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_profesionales_membership: profesionales.(clinic_id, membership_id) - clinic_memberships.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_profesionales_persona: profesionales.(clinic_id, persona_id) - clinic_personas.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_refresh_tokens_usuario_id: refresh_tokens.usuario_id > usuarios.id [delete: restrict, update: restrict]
+Ref fk_security_events_actor_user_id: security_events.actor_user_id > usuarios.id [delete: restrict, update: restrict]
+Ref fk_security_events_clinic_id: security_events.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_security_events_invitation_id: security_events.invitation_id > clinic_invitations.id [delete: restrict, update: restrict]
+Ref fk_security_events_subject_user_id: security_events.subject_user_id > usuarios.id [delete: restrict, update: restrict]
+Ref fk_turnos_clinic_id: turnos.clinic_id > clinics.id [delete: restrict, update: restrict]
+Ref fk_turnos_created_by: turnos.created_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_turnos_paciente: turnos.(clinic_id, paciente_id) > pacientes.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_turnos_profesional: turnos.(clinic_id, profesional_id) > profesionales.(clinic_id, id) [delete: restrict, update: restrict]
+Ref fk_turnos_updated_by: turnos.updated_by > usuarios.id [delete: restrict, update: restrict]
+Ref fk_user_platform_roles_role_id: user_platform_roles.role_id > platform_roles.id [delete: restrict, update: restrict]
+Ref fk_user_platform_roles_user_id: user_platform_roles.user_id > usuarios.id [delete: restrict, update: restrict]
+Ref FK_899199fd151861c079720cc508f: usuarios.persona_id > personas.id [delete: no action, update: no action]
+Ref FK_9e519760a660751f4fa21453d3e: usuarios.rol_id > roles.id [delete: no action, update: no action]
+
+TableGroup identidad {
+  email_verification_tokens
+  password_reset_tokens
+  persona_documentos
+  personas
+  platform_roles
+  refresh_tokens
+  roles
+  security_events
+  user_platform_roles
+  usuarios
+}
+
+TableGroup referenciales {
+  ciudades
+  departamentos
+  paises
+  tipos_documento
+}
+
+TableGroup organizacion {
+  clinic_employees
+  clinic_invitation_roles
+  clinic_invitations
+  clinic_membership_roles
+  clinic_memberships
+  clinic_permissions
+  clinic_role_permissions
+  clinic_roles
+  clinics
+}
+
+TableGroup personas {
+  clinic_personas
+  pacientes
+  profesionales
+}
+
+TableGroup agenda {
+  clinic_agenda_settings
+  profesional_horarios
+  turnos
+}
+
+TableGroup ficha {
+  consultas
+  paciente_antecedentes
+}
+
+TableGroup odontograma {
+  dental_finding_types
+  odontograma_registros
+  odontogramas
+}
+
+TableGroup tratamientos {
+  diagnosticos
+  plan_items
+  plan_versiones
+  planes_tratamiento
+  procedure_catalog
+}
+
+TableGroup infraestructura {
+  migrations
+}

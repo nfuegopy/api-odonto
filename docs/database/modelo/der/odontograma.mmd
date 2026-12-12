@@ -1,0 +1,83 @@
+---
+title: Odontograma — odontologia_api_test (2026-12-12)
+---
+erDiagram
+  dental_finding_types {
+    int_unsigned id PK
+    varchar(40) code UK
+    varchar(100) name
+    varchar(10) applies_to
+    varchar(20) category
+    char(7) color
+    tinyint(1) is_absence
+    tinyint(1) active
+    smallint_unsigned sort_order
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  odontograma_registros {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned paciente_id FK
+    tinyint_unsigned pieza
+    char(1) superficie "NULL"
+    int_unsigned finding_type_id FK
+    varchar(12) estado
+    varchar(500) nota "NULL"
+    int_unsigned profesional_id FK
+    int_unsigned consulta_id FK "NULL"
+    datetime(6) registrado_at
+    int_unsigned superseded_by_id FK "NULL"
+    datetime(6) cerrado_at "NULL"
+    int_unsigned cerrado_by FK "NULL"
+    varchar(300) motivo_cierre "NULL"
+    int_unsigned created_by FK
+    datetime(6) created_at
+  }
+  odontogramas {
+    int_unsigned id PK, UK
+    int_unsigned clinic_id FK, UK
+    int_unsigned paciente_id FK, UK
+    varchar(12) denticion
+    int_unsigned updated_by FK
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  clinics {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  consultas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  diagnosticos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  pacientes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  plan_items {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  procedure_catalog {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  profesionales {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  usuarios {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  odontograma_registros |o--o{ diagnosticos : "fk_diagnosticos_registro"
+  usuarios |o--o{ odontograma_registros : "fk_odontograma_registros_cerrado_by"
+  clinics ||--o{ odontograma_registros : "fk_odontograma_registros_clinic_id"
+  consultas |o--o{ odontograma_registros : "fk_odontograma_registros_consulta"
+  usuarios ||--o{ odontograma_registros : "fk_odontograma_registros_created_by"
+  dental_finding_types ||--o{ odontograma_registros : "fk_odontograma_registros_finding"
+  pacientes ||--o{ odontograma_registros : "fk_odontograma_registros_paciente"
+  profesionales ||--o{ odontograma_registros : "fk_odontograma_registros_profesional"
+  odontograma_registros |o--o{ odontograma_registros : "fk_odontograma_registros_superseded"
+  clinics ||--o{ odontogramas : "fk_odontogramas_clinic_id"
+  pacientes ||--o| odontogramas : "fk_odontogramas_paciente"
+  usuarios ||--o{ odontogramas : "fk_odontogramas_updated_by"
+  odontograma_registros |o--o{ plan_items : "fk_plan_items_registro"
+  dental_finding_types |o--o{ procedure_catalog : "fk_procedure_catalog_result_finding"

@@ -1,0 +1,192 @@
+---
+title: Identidad y autenticación — odontologia_api_test (2026-12-12)
+---
+erDiagram
+  email_verification_tokens {
+    int_unsigned id PK
+    int_unsigned user_id FK, UK
+    varchar(32) purpose UK
+    varchar(255) email_normalized
+    int_unsigned email_version
+    binary(32) token_hash UK
+    tinyint_unsigned active_slot UK "NULL"
+    datetime(6) created_at
+    datetime(6) expires_at
+    datetime(6) consumed_at "NULL"
+    datetime(6) revoked_at "NULL"
+  }
+  password_reset_tokens {
+    int_unsigned id PK
+    int_unsigned usuario_id FK
+    binary(32) token_hash UK
+    timestamp expira_en
+    tinyint usado
+    timestamp(6) created_at
+  }
+  persona_documentos {
+    int_unsigned id PK
+    varchar(50) numero
+    date fecha_vencimiento "NULL"
+    int_unsigned persona_id FK
+    int_unsigned tipo_documento_id FK
+  }
+  personas {
+    int_unsigned id PK
+    varchar(100) nombre
+    varchar(100) apellido
+    varchar(20) telefono "NULL"
+    varchar(255) direccion "NULL"
+    int_unsigned ciudad_id FK "NULL"
+  }
+  platform_roles {
+    int_unsigned id PK
+    varchar(64) code UK
+    varchar(100) name
+    text description "NULL"
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  refresh_tokens {
+    int_unsigned id PK
+    int_unsigned usuario_id FK
+    binary(32) token_hash UK
+    timestamp expira_en
+    tinyint revocado
+    timestamp(6) created_at
+  }
+  roles {
+    int_unsigned id PK
+    varchar(50) nombre UK
+    text descripcion "NULL"
+  }
+  security_events {
+    int_unsigned id PK
+    varchar(64) event_type
+    varchar(20) result
+    int_unsigned actor_user_id FK "NULL"
+    int_unsigned subject_user_id FK "NULL"
+    int_unsigned clinic_id FK "NULL"
+    int_unsigned invitation_id FK "NULL"
+    json details "NULL"
+    datetime(6) occurred_at
+  }
+  user_platform_roles {
+    int_unsigned id PK
+    int_unsigned user_id FK, UK
+    int_unsigned role_id FK, UK
+    varchar(20) status
+    datetime(6) revoked_at "NULL"
+    int_unsigned version
+    datetime(6) created_at
+    datetime(6) updated_at
+  }
+  usuarios {
+    int_unsigned id PK
+    varchar(255) email UK
+    varchar(255) password
+    int_unsigned persona_id FK
+    int_unsigned rol_id FK "NULL"
+    timestamp fecha_creacion
+    tinyint activo
+    tinyint es_temporal
+    varchar(255) email_normalized UK
+    varchar(20) account_status
+    datetime(6) email_verified_at "NULL"
+    int_unsigned email_version
+    int_unsigned authz_version
+  }
+  ciudades {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  clinic_agenda_settings {
+    int_unsigned clinic_id PK, FK "tabla de otro dominio"
+  }
+  clinic_invitations {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  clinic_memberships {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  clinic_personas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  clinics {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  consultas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  diagnosticos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  odontograma_registros {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  odontogramas {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  paciente_antecedentes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  pacientes {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  plan_items {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  plan_versiones {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  planes_tratamiento {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  profesional_horarios {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  profesionales {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  tipos_documento {
+    int_unsigned id PK "tabla de otro dominio"
+  }
+  turnos {
+    int_unsigned id PK, UK "tabla de otro dominio"
+  }
+  usuarios |o--o{ clinic_agenda_settings : "fk_clinic_agenda_settings_updated_by"
+  usuarios |o--o{ clinic_invitations : "fk_clinic_invitations_accepted_by"
+  usuarios ||--o{ clinic_invitations : "fk_clinic_invitations_invited_by"
+  usuarios |o--o{ clinic_invitations : "fk_clinic_invitations_invited_user_id"
+  usuarios |o--o{ clinic_invitations : "fk_clinic_invitations_revoked_by"
+  usuarios ||--o{ clinic_memberships : "fk_clinic_memberships_user_id"
+  usuarios ||--o{ clinic_personas : "fk_clinic_personas_created_by"
+  usuarios ||--o{ consultas : "fk_consultas_created_by"
+  usuarios |o--o{ consultas : "fk_consultas_updated_by"
+  usuarios ||--o{ diagnosticos : "fk_diagnosticos_created_by"
+  usuarios ||--o{ email_verification_tokens : "fk_email_verification_tokens_user_id"
+  usuarios |o--o{ odontograma_registros : "fk_odontograma_registros_cerrado_by"
+  usuarios ||--o{ odontograma_registros : "fk_odontograma_registros_created_by"
+  usuarios ||--o{ odontogramas : "fk_odontogramas_updated_by"
+  usuarios ||--o{ paciente_antecedentes : "fk_paciente_antecedentes_updated_by"
+  usuarios ||--o{ pacientes : "fk_pacientes_created_by"
+  usuarios ||--o{ password_reset_tokens : "fk_password_reset_tokens_usuario_id"
+  personas ||--o{ persona_documentos : "fk_persona_documentos_persona_id"
+  tipos_documento ||--o{ persona_documentos : "fk_persona_documentos_tipo_documento_id"
+  ciudades |o--o{ personas : "fk_personas_ciudad_id"
+  usuarios ||--o{ plan_items : "fk_plan_items_created_by"
+  usuarios |o--o{ plan_items : "fk_plan_items_updated_by"
+  usuarios ||--o{ plan_versiones : "fk_plan_versiones_created_by"
+  usuarios ||--o{ planes_tratamiento : "fk_planes_tratamiento_created_by"
+  usuarios |o--o{ planes_tratamiento : "fk_planes_tratamiento_updated_by"
+  usuarios ||--o{ profesional_horarios : "fk_profesional_horarios_created_by"
+  usuarios ||--o{ profesionales : "fk_profesionales_created_by"
+  usuarios ||--o{ refresh_tokens : "fk_refresh_tokens_usuario_id"
+  usuarios |o--o{ security_events : "fk_security_events_actor_user_id"
+  clinics |o--o{ security_events : "fk_security_events_clinic_id"
+  clinic_invitations |o--o{ security_events : "fk_security_events_invitation_id"
+  usuarios |o--o{ security_events : "fk_security_events_subject_user_id"
+  usuarios ||--o{ turnos : "fk_turnos_created_by"
+  usuarios |o--o{ turnos : "fk_turnos_updated_by"
+  platform_roles ||--o{ user_platform_roles : "fk_user_platform_roles_role_id"
+  usuarios ||--o{ user_platform_roles : "fk_user_platform_roles_user_id"
+  personas ||--o{ usuarios : "FK_899199fd151861c079720cc508f"
+  roles |o--o{ usuarios : "FK_9e519760a660751f4fa21453d3e"
