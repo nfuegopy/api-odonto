@@ -2,6 +2,11 @@ import { join, resolve } from 'path';
 import { DataSource } from 'typeorm';
 import { verifySchemaReadiness } from '../schema-readiness';
 import { EXPECTED_BASELINE_MIGRATIONS } from '../baseline.registry';
+import {
+  resolveMysqlPoolExtraOptions,
+  resolveMysqlSslOption,
+} from '../mysql-connection.options';
+import { createUtcMysqlDriver } from '../utc-mysql-driver';
 
 /**
  * D-02 — CLI explícito y seguro para verificar y aplicar migraciones versionadas.
@@ -93,13 +98,23 @@ async function main() {
     return cls;
   });
 
+  const host = process.env.DB_HOST?.trim() || '127.0.0.1';
+  const ssl = resolveMysqlSslOption({ ...process.env, DB_HOST: host });
+  const extra = resolveMysqlPoolExtraOptions(process.env, 1);
+
   const ds = new DataSource({
     type: 'mysql',
-    host: process.env.DB_HOST || '127.0.0.1',
+    connectorPackage: 'mysql2',
+    driver: createUtcMysqlDriver(),
+    host,
     port: Number(process.env.DB_PORT || 3306),
     username: process.env.DB_USERNAME,
     password: process.env.DB_PASSWORD,
     database: dbName,
+    charset: 'utf8mb4',
+    timezone: 'Z',
+    ...(ssl ? { ssl } : {}),
+    extra,
     migrations: migrationClasses as never,
     synchronize: false,
     migrationsRun: false,

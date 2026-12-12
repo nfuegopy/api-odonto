@@ -1,15 +1,23 @@
 import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import {
+  resolveMysqlPoolExtraOptions,
+  resolveMysqlSslOption,
+} from './mysql-connection.options';
 import { createUtcMysqlDriver } from './utc-mysql-driver';
 
 /**
  * Opciones de la conexión runtime usada por AppModule (TypeOrmModule.forRoot).
- * Mismos valores que antes de F1 más el driver con sesión UTC por conexión.
- * Sin migrationsRun/synchronize: la baseline sigue INCOMPLETE y la DataSource
- * de migraciones (`data-source.ts`) permanece cerrada.
+ * Incluye:
+ * - driver con sesión UTC por conexión (`SET SESSION time_zone = '+00:00'`, F1)
+ * - TLS verificado obligatorio para hosts remotos (`DB_SSL=true`)
+ * - pool conservador e `idleTimeout` menor al `wait_timeout=20s` de Hostinger
  */
 export function buildRuntimeTypeOrmOptions(
   env: NodeJS.ProcessEnv = process.env,
 ): TypeOrmModuleOptions {
+  const ssl = resolveMysqlSslOption(env);
+  const extra = resolveMysqlPoolExtraOptions(env);
+
   return {
     type: 'mysql',
     connectorPackage: 'mysql2',
@@ -26,6 +34,8 @@ export function buildRuntimeTypeOrmOptions(
     // columna `date` con la zona LOCAL del proceso, y en Paraguay (UTC-3) restaba un
     // día a cada fecha (detectado en V2 con fecha_nacimiento sobre MySQL real).
     dateStrings: ['DATE'],
+    ...(ssl ? { ssl } : {}),
+    extra,
     autoLoadEntities: true,
     synchronize: false,
     migrationsRun: false,
