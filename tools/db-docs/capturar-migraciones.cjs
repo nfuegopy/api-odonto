@@ -21,6 +21,9 @@ function respuestaSimulada(sql, tablasSimuladas) {
     return [{ total: n, row_count: n, count: n, cnt: n }];
   }
   if (/^\s*SELECT\s+COUNT\(\*\)/i.test(plano)) return [{ total: 0, row_count: 0, count: 0, cnt: 0 }];
+  // Migraciones de datos (p. ej. 16): un `SELECT id FROM <catálogo>` recibe un id ficticio para poder
+  // seguir capturando sus INSERT. Solo afecta a la captura; nada llega a MySQL.
+  if (/^\s*SELECT\s+`?id`?\s+FROM/i.test(plano)) return [{ id: 1 }];
   if (/^\s*SELECT/i.test(plano)) return [];
   return { affectedRows: 0 };
 }
