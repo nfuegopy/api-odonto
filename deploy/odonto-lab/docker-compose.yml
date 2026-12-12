@@ -117,7 +117,7 @@ services:
       api:
         condition: service_healthy
     environment:
-      APP_NAME: "OdontoNex Lab"
+      APP_NAME: "OdontoMy Lab"
       APP_ENV: local
       APP_DEBUG: "false"
       APP_KEY: ${LAB_APP_KEY:?LAB_APP_KEY requerido}

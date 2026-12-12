@@ -13,7 +13,7 @@
  */
 
 export const EMAIL_BRAND = Object.freeze({
-  name: 'Sistema Odontológico',
+  name: 'OdontoMy',
   tagline: 'Gestión clínica odontológica',
   primary: '#0f766e',
   primaryDark: '#115e59',
