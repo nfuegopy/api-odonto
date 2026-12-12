@@ -5,7 +5,7 @@
 ## Método
 
 1. **Esquema real:** `INFORMATION_SCHEMA` y `SHOW CREATE TABLE`, sin leer filas de datos.
-2. **Migraciones:** se ejecutó el `up()` de las 15 migraciones contra un QueryRunner simulado que solo guarda el SQL (ninguna sentencia llegó a MySQL). El esquema resultante se reprodujo sentencia por sentencia (50 sentencias DDL, 0 DML, 0 sin interpretar) y se comparó con el `SHOW CREATE TABLE` real, ambos con el mismo parser.
+2. **Migraciones:** se ejecutó el `up()` de las 16 migraciones contra un QueryRunner simulado que solo guarda el SQL (ninguna sentencia llegó a MySQL). El esquema resultante se reprodujo sentencia por sentencia (60 sentencias DDL, 8 DML, 0 sin interpretar) y se comparó con el `SHOW CREATE TABLE` real, ambos con el mismo parser.
 3. **Entidades:** se construyeron los metadatos de las 42 entidades con TypeORM (`buildMetadatas`, sin conexión) y se derivó el tipo SQL con el mismo algoritmo que usa `synchronize`.
 4. **Registro:** tabla `migrations` ↔ archivos ↔ `baseline.registry.ts` (manifiesto B5).
 
@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | MySQL ↔ migraciones | 3 | 0 | 0 | 38 |
 | MySQL ↔ entidades TypeORM | 4 | 0 | 1 | 23 |
-| Registro de migraciones | 1 | 1 | 0 | 0 |
+| Registro de migraciones | 2 | 0 | 0 | 0 |
 | Multitenancy | 0 | 1 | 0 | 0 |
 | Revisión manual del código | 1 | 0 | 0 | 0 |
 
@@ -111,7 +111,7 @@
 | Severidad | Tabla | Elemento | Detalle |
 |---|---|---|---|
 | alta | (migrations) | ClinicEmployeesPersona1800000000015 | El archivo src/database/migrations/1800000000015-ClinicEmployeesPersona.ts no figura como aplicado en MySQL. |
-| media | (baseline.registry.ts) | ClinicEmployeesPersona1800000000015 | src/database/migrations/1800000000015-ClinicEmployeesPersona.ts no está en el manifiesto B5. |
+| alta | (migrations) | ReceptionistRole1800000000016 | El archivo src/database/migrations/1800000000016-ReceptionistRole.ts no figura como aplicado en MySQL. |
 
 ## Multitenancy
 

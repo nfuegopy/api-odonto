@@ -12,7 +12,7 @@
 | Índices (incluye PRIMARY) | 166 |
 | Restricciones CHECK | 82 |
 | Entidades TypeORM | 42 |
-| Migraciones (archivos / aplicadas) | 15 / 14 |
+| Migraciones (archivos / aplicadas) | 16 / 14 |
 
 ## Multitenancy
 
@@ -376,7 +376,7 @@ Cuenta de acceso global (correo normalizado, hash de contraseña, estado de cuen
 - **Multitenancy:** Compartida · **Clasificación:** identidad global · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (id)
 - **Entidad:** `Usuario` (src/gestion/usuarios/entities/usuario.entity.ts) · **Migración:** `IdentityLegacyBaseline1800000000001` (modificada por `AccountAndGeographicKeys1800000000002`)
-- **Módulo Nest:** `src/auth/auth.module.ts`, `src/gestion/usuarios/usuarios.module.ts`, `src/organizacion/organizacion.module.ts` · **Servicios:** `src/auth/auth.service.ts`, `src/gestion/usuarios/usuarios.service.ts`, `src/identidad/email-verification.service.ts`, `src/organizacion/clinic-invitations.service.ts`, `src/organizacion/clinic-members.service.ts`
+- **Módulo Nest:** `src/auth/auth.module.ts`, `src/gestion/usuarios/usuarios.module.ts`, `src/organizacion/organizacion.module.ts` · **Servicios:** `src/auth/auth.service.ts`, `src/clinica/employees.service.ts`, `src/gestion/usuarios/usuarios.service.ts`, `src/identidad/email-verification.service.ts`, `src/organizacion/clinic-invitations.service.ts`, `src/organizacion/clinic-members.service.ts`
 - **DDL:** [ddl/usuarios.ddl](ddl/usuarios.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |
@@ -711,7 +711,7 @@ Roles asignados a una membresía (multirrol). Los permisos efectivos son la uni�
 - **Multitenancy:** Por clínica · **Clasificación:** por clínica · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (clinic_id, membership_id, clinic_role_id)
 - **Entidad:** `ClinicMembershipRole` (src/organizacion/entities/clinic-membership-role.entity.ts) · **Migración:** `MembershipsAndEmployees1800000000006`
-- **Módulo Nest:** `src/organizacion/organizacion.module.ts` · **Servicios:** `src/organizacion/clinic-invitations.service.ts`, `src/organizacion/clinic-members.service.ts`
+- **Módulo Nest:** `src/organizacion/organizacion.module.ts` · **Servicios:** `src/clinica/employees.service.ts`, `src/organizacion/clinic-invitations.service.ts`, `src/organizacion/clinic-members.service.ts`
 - **DDL:** [ddl/clinic_membership_roles.ddl](ddl/clinic_membership_roles.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |

@@ -304,3 +304,163 @@ La migración 06 documentaba la decisión D-P5: el empleado sin `persona_id`, qu
 - **Qué no se tocó:** las clínicas `lab-a` y `lab-b` de AGY.
 - **Scripts y resultados:** en `.ai-local/scripts/auditoria-*` y `.ai-local/auditoria-12-12/`, fuera de Git.
 - **Limpieza:** se pueden eliminar con `down -v` del laboratorio (requiere autorización) o conservarlos como datos de demostración.
+
+---
+
+# Revisión final de la remediación (12/12/2026, tarde)
+
+| | |
+|---|---|
+| Commits revisados | API `5e024e2` (H-01..H-12) · Frontend `02639c7` (H-04..H-12). Se suman a `e23e426`, `3b46a01`, `e7d2612`…`6bc1ed6`. **Todos locales, sin push.** |
+| Método | Revisión del código; suites completas; migraciones 01→16 ejecutadas de verdad sobre MySQL **efímero** (contenedor desechable); escenarios por API e interfaz en `odonto-lab` con datos sintéticos. |
+| Laboratorio | `api`, `web` y `nginx` se reconstruyeron desde HEAD. Las imágenes anteriores eran de 2 minutos antes de los commits. Los datos persistieron: conteos idénticos antes y después. |
+| Bases intocadas | `odontologia_api_dev`, `odontologia_api_test` y `odontologia_restore_verif`: sin cambios. |
+| Correcciones | Ninguna. Solo documentación. |
+
+## R.1 Estado de H-01 a H-12
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| H-01 | **Cerrado** | `schema-missing.interceptor.ts` traduce también `ER_BAD_FIELD_ERROR` a 503 genérico, con prueba unitaria. El controlador de `candidates` usa el interceptor. Ver además D-02: no hay verificación del esquema al arrancar. |
+| H-02 | **Cerrado** | Jest **59 suites OK, 1 omitida; 799 OK, 16 omitidas, 0 fallidas**. Se repararon `tenant-schema.spec` y `clinica.validation.http.spec`. |
+| H-03 | **Cerrado** | 15 y 16 están en `baseline.registry.ts`, y `registry.spec` espera 16. En MySQL efímero se comprobó la migración 15: aborta sin `clinic_personas`, es idempotente, el `down` aborta con vínculos, revierte limpio sin ellos y se reaplica. FK compuesta y `UNIQUE` verificadas. Total: 15/15 verificaciones. |
+| H-04 | **Cerrado, con hallazgo nuevo N-01** | La decisión es obligatoria: sin `revoke_membership` → 422 `EMPLOYEE_REVOKE_DECISION_REQUIRED`. `false` conserva el acceso; `true` revoca la membresía y los roles e incrementa `authz_version` (membresía y usuario), igual que la revocación de plataforma. El token anterior pasa a 401 y queda el evento `membership.revoked`. Reactivar la ficha **no** restaura el acceso. La interfaz exige elegir antes de confirmar. |
+| H-05 | **Cerrado** | 7 pruebas en `employees.service.spec.ts` y 5 en `tests/Feature/Clinica/EmpleadosTest.php`. Falta una prueba HTTP de la matriz de `receptionist` (ver N-05). |
+| H-06 | **Cerrado** | `PATCH {persona_id}` vincula un empleado antiguo (200). Las demás combinaciones: reasignar → 409; persona que ya es empleada → 409; persona de otra clínica → 404; `{persona}` sin persona vinculada → 400 explícito. La interfaz muestra el buscador y el aviso al editar un empleado antiguo. |
+| H-07 | **Parcial: abierto en la interfaz (N-02)** | En la API, migración 16: `receptionist` con 7 permisos mínimos, sin `records`, `members`, `professionals.write`, `settings`, `override_schedule` ni `patients.manage`. Verificado 34/34 entre permitidos y denegados. **No se puede asignar desde la web.** |
+| H-08 | **Cerrado** | El PersonaPicker distingue un error («No se pudo comprobar…») de la ausencia de resultados («No se encontraron coincidencias…»). |
+| H-09 | **Cerrado** | Pacientes y profesionales piden confirmación con `ConfirmDialog` (registrado en `app.js` y en el layout). Empleados abre su propio diálogo. Verificado en la interfaz, sin confirmar. |
+| H-10 | **Cerrado** | Eventos `employee.created`, `persona_linked`, `membership_linked/unlinked` y `status_changed`. 40 eventos revisados: **sin datos personales** (solo ids y estados). |
+| H-11 | **Cerrado** | `/clinic/employees` devuelve `{data,total,page,limit,totalPages}`. Laravel está adaptado. |
+| H-12 | **Cerrado** | La búsqueda libre `q` encuentra por una palabra, por nombre compuesto, sin tildes ni mayúsculas y por documento con puntos. Detalles: con 1 carácter no busca; `%` y `_` están escapados; máximo 10 resultados; más de 100 caracteres → 400; otra clínica → 0 resultados. |
+
+## R.2 Hallazgos nuevos
+
+| ID | Sev. | Hallazgo |
+|---|---|---|
+| N-01 | **Alta** | Un administrador de clínica puede revocar el acceso de **cualquier** miembro, incluido el suyo, a través de Empleados |
+| N-02 | **Alta** | El rol Recepción no se puede invitar ni agregar desde la interfaz web (H-07 incompleto) |
+| D-01 | **Alta (despliegue)** | Una base nueva no puede completar las migraciones: falta el catálogo de permisos versionado |
+| D-02 | **Media (despliegue)** | No hay procedimiento versionado de migraciones ni verificación del esquema al arrancar |
+| D-03 | **Media (despliegue)** | `docker-compose.odonto-lab.yml` y `.env.odonto-lab.example` no están en ningún repositorio |
+| N-03 | Baja | La **×** del rol «Personal administrativo (futuro)» falla: la API no permite quitarlo |
+| N-04 | Baja | Textos: la tarjeta «Pacientes» de recepción menciona «fichas clínicas»; el modal de invitación tiene «Volver al inicio» |
+| N-05 | Baja | Sin pruebas HTTP de la matriz de permisos de `receptionist` |
+| N-06 | Info | `ER_BAD_FIELD_ERROR` → 503 también puede ocultar un error de programación como «módulo no habilitado» (queda en el log) |
+| N-07 | Info | La API local tradicional escucha en `0.0.0.0:9132`, no solo en loopback. Ya era así; no lo cambió esta etapa. |
+
+### N-01 · Alta · Revocación de accesos ajenos vía Empleados
+
+- **Dónde:**
+  - `src/clinica/employees.service.ts`:
+    - `assertMembership` acepta cualquier membresía activa de la clínica;
+    - `setStatus` revoca la membresía vinculada si `revoke_membership=true`.
+  - La única exigencia es `clinic.professionals.write` (`clinic_admin`).
+- **Reproducción (`odonto-lab`, cuentas descartables):**
+  1. Como `clinic_admin`, crear un empleado con la `membership_id` de un **odontólogo** y desactivarlo con `revoke_membership=true` → la membresía queda `revoked` y el odontólogo pasa a recibir **401** en el odontograma.
+  2. Un segundo administrador vincula **su propia** membresía y hace lo mismo → se revoca a sí mismo (401). Una clínica podría quedar sin administración.
+- **Por qué importa:**
+  - Antes, revocar un acceso era exclusivo de la plataforma (`ClinicMembersService.revoke`).
+  - Ahora un administrador de clínica puede revocar a odontólogos y a otros administradores. No es una escalada de privilegios para obtener datos, pero sí amplía la autoridad del rol más allá de la matriz aprobada.
+- **Sugerencia (requiere autorización; no aplicada):** permitir vincular o revocar solo membresías cuyos roles activos sean `receptionist` o `staff_future`, y nunca la del propio actor. Alternativa: que esta revocación solo exista en Plataforma.
+- **Mientras tanto:** el manual indica usar «Revocar» solo con personal administrativo.
+
+### N-02 · Alta · Recepción no se puede asignar desde la web
+
+- **Dónde:**
+  - `frontend/app/Http/Controllers/Plataforma/ClinicaController.php:33`: `INVITABLE_ROLES = ['clinic_admin','dentist']`. Valida `role_codes.*` (además `max:2`) y el `role_code` de «agregar rol».
+  - `frontend/resources/js/Pages/Plataforma/Clinicas/Show.vue:90`: `ASSIGNABLE` no incluye `receptionist`.
+  - Solo `ROLE_LABEL` (línea 31) se actualizó, por eso la casilla aparece.
+- **Reproducción:**
+  1. Plataforma → «Invitar» → correo ficticio, marcar Recepción → «Enviar invitación».
+  2. El modal queda abierto, sin mensaje visible, y **no se crea** la invitación (0 filas en `clinic_invitations`).
+  3. En «Personal» no existe «+ Recepción».
+- **Nota:** la API sí lo acepta. En la prueba se otorgó el rol con `POST /platform/clinics/:id/members/:m/roles`.
+- **Sugerencia:** agregar `receptionist` a `INVITABLE_ROLES` (y revisar `max:2`) y a `ASSIGNABLE`, con prueba Feature.
+
+### D-01 · Alta (despliegue) · Base nueva: la migración 16 falla y no hay matriz de permisos versionada
+
+- **Prueba:** MySQL 8.0.40 efímero, runner oficial de TypeORM, 01→16.
+- **Resultado:**
+  - Se aplican 01..15.
+  - 16 aborta con *«falta el permiso clinic.patients.read en clinic_permissions»*. La transacción se revierte y no queda el rol a medias.
+- **Causa:**
+  - `src/database/seeds/roles.seed.ts` solo crea los roles y `clinic.members.read`.
+  - Los demás permisos (`patients.*`, `professionals.*`, `appointments.*`, `records.*`, `settings.write`) y la matriz de 19 asignaciones solo existen en scripts **no versionados** (`.ai-local/scripts/sembrar-permisos-*-test.ts`).
+- **Consecuencia:**
+  - En el servidor privado no se pueden completar las migraciones en orden.
+  - Aun saltando la 16, nadie tendría permisos operativos.
+  - `dependsOnOrders: [5]` de la 16 no refleja esta dependencia de datos.
+- **Sugerencia:** versionar el catálogo completo (seed o migración de datos idempotente) y definir el orden: migraciones 01–15 → seed del catálogo → 16. Otra opción es que la 16 cree los permisos que necesita.
+
+### D-02 · Media (despliegue) · Sin procedimiento de migraciones ni verificación al arrancar
+
+- **Runner:** `data-source.ts` mantiene el `DataSource` de migraciones **bloqueado** a propósito. No hay script en `package.json` ni en el `Dockerfile`, y no está documentado cómo se aplicaron la 15 y la 16 en el laboratorio.
+- **Arranque:** la API arranca contra cualquier esquema (`migrationsRun: false`, sin control). Un esquema viejo solo se nota como 503 en las rutas afectadas. Esto es lo pedido en H-01 como contención, pero no impide arrancar el código nuevo con un esquema incompatible.
+- **Sugerencia:**
+  - un comando versionado de migración con respaldo previo (como `aplicar-XX-test.ts`);
+  - una verificación al arrancar que compare la tabla `migrations` con `EXPECTED_BASELINE_MIGRATIONS` y aborte si falta alguna.
+
+### D-03 · Media (despliegue) · Orquestación fuera de Git
+
+`sistema-odontologico/` no es un repositorio. Por eso `docker-compose.odonto-lab.yml` y `.env.odonto-lab.example` no se versionan ni se revisan, aunque son la base del despliegue privado.
+
+## R.3 Pruebas
+
+| Suite | Resultado |
+|---|---|
+| NestJS Jest (completa) | **59 suites OK, 1 omitida; 799 OK, 16 omitidas, 0 fallidas** |
+| TypeScript `tsc --noEmit` | OK |
+| Laravel `php artisan test` | **235 OK** (2063 aserciones) |
+| JavaScript `npm run test:js` | **21/21** |
+| Vite `npm run build` | OK |
+| Migraciones 01→16 en MySQL efímero | 15/15 verificaciones (incluye el fallo esperado de D-01) |
+
+**Escenarios en `odonto-lab`** (`.ai-local/auditoria-12-12/final-resultado.json`, `recepcion-agenda.json`):
+
+- **Recepción, 34/34:** 28 en la primera corrida. Las 6 de agenda y edición fallaron por mi prueba: un día no hábil y un DTO incompleto. Se repitieron con un lunes y el DTO completo: 6/6.
+  - contexto con exactamente 7 permisos;
+  - **permitido:** pacientes (ver, registrar, editar), profesionales y horarios (ver), agenda completa, disponibilidad, búsqueda, y dar, confirmar, reprogramar y cancelar turnos de otro profesional;
+  - **denegado (403):** desactivar pacientes, ficha, antecedentes, consultas, odontograma, hallazgos, tratamientos, diagnósticos, planes, empleados, miembros, alta de profesionales, horarios, configuración de agenda y endpoints de plataforma;
+  - turno con excepción de horario → 422 (sin `override_schedule`);
+  - otra clínica → 403.
+  - **No probado en vivo:** «Asistió/Ausente». Usa `appointments.write`, que el rol tiene, pero exige que llegue la hora del turno.
+- **Búsqueda `q`:** 10/10.
+- **Empleados (H-04, H-06, H-10, H-11):** 17/17. Tres aparecían como «falla» por un error de comparación de mi script; los valores obtenidos coinciden con lo esperado.
+- **Escalada (N-01):** 3 verificaciones. El vínculo de la cuenta se acepta (201) y las otras 2 confirman el hallazgo: revocar a un odontólogo y revocarse a sí mismo.
+- **Regresión clínica:** el odontólogo accede a ficha, odontograma, tratamientos y catálogo, y crea un diagnóstico. La administradora y odontóloga abre la ficha de un paciente registrado por recepción.
+- **Regresión A–L original:** 70/81. Las 11 diferencias se deben al estado acumulado de rondas anteriores en «Demo Norte» (cuentas ya vinculadas → 409 correcto) y a su encadenamiento. **No son regresiones**; K y L se cubrieron de nuevo con datos frescos.
+- **Interfaz (Chrome sin ventana):**
+  - diálogos de desactivación (con y sin cuenta), confirmación de paciente, vínculo de un empleado antiguo, búsqueda por una palabra y sin resultados;
+  - inicio, pacientes, agenda y ficha bloqueada para recepción;
+  - invitación con Recepción (N-02).
+  - Ninguna acción destructiva confirmada: verificado en la base.
+
+## R.4 Revisión de despliegue
+
+| Verificación | Resultado |
+|---|---|
+| 15 y 16 registradas y ejecutables en orden | Registradas: sí. Ejecutables en orden en una base **nueva**: **no** (D-01). En el laboratorio, ya sembrado: aplicadas. |
+| El código nuevo no arranca contra un esquema incompatible | **No se cumple** (D-02). Hay contención 503 por ruta, no bloqueo al arrancar. |
+| Secretos no versionados | OK: ningún `.env`, clave, `.sql` ni `.sqlite` en Git. `.dockerignore` excluye `.env*` y `.ai-local`; las imágenes no contienen `.env`. Los secretos del laboratorio están en `.ai-local/secrets`. |
+| Persistencia Docker | OK: reconstrucción de `api`, `web` y `nginx` con conteos idénticos; volumen MySQL y SQLite de Laravel conservados; Laravel «Nothing to migrate». |
+| Sin dependencias de `odontologia_api_test` | OK en el código de ejecución. Solo aparece en la lista permitida de scripts locales (`assert-local-target.ts`) y en un comentario de uso. |
+| Sistema tradicional disponible | OK: Laravel 8100, API 9132, Mailpit 8025 y MySQL 3306 responden. Sus `.env` no cambiaron (07/12 y 28/11). Puertos sin conflicto con 18100, 19132 y 18025. |
+| NFS, Minecraft, Hostinger | Sin cambios. Los commits sin push solo tocan Dockerfiles, `.dockerignore`, `nginx.conf` y `entrypoint.sh` de la app. |
+
+## R.5 Recomendación
+
+**REQUIERE CORRECCIÓN.**
+
+**Antes del push**, son cambios funcionales chicos que requieren autorización:
+
+1. **N-02:** permitir Recepción en `INVITABLE_ROLES` y `ASSIGNABLE`, con prueba Feature.
+2. **N-01:** limitar la revocación vía Empleados a membresías de personal administrativo, nunca la propia. Alternativa: dejarla solo en Plataforma.
+
+**Antes del despliegue privado:**
+
+1. **D-01:** catálogo de permisos versionado y orden de migración y seed definido.
+2. **D-02:** comando de migración con respaldo y verificación del esquema al arrancar.
+3. **D-03:** versionar la orquestación (sin secretos).
+
+El resto (H-01..H-06, H-08..H-12) está cerrado y verificado. El manual 2.1 documenta el comportamiento real, incluidos los avisos de N-01 y N-02.

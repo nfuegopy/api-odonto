@@ -1,5 +1,5 @@
 {
-  "generadoEn": "2026-12-12T16:57:58.290Z",
+  "generadoEn": "2026-12-12T18:32:12.434Z",
   "entidades": [
     {
       "clase": "Pais",
@@ -7491,6 +7491,7 @@
         "cargadaEnRuntime": true,
         "servicios": [
           "src/auth/auth.service.ts",
+          "src/clinica/employees.service.ts",
           "src/gestion/usuarios/usuarios.service.ts",
           "src/identidad/email-verification.service.ts",
           "src/organizacion/clinic-invitations.service.ts",
@@ -7499,6 +7500,7 @@
         "controladores": [
           "src/gestion/usuarios/usuarios.controller.ts",
           "src/auth/auth.controller.ts",
+          "src/clinica/clinica.controller.ts",
           "src/organizacion/clinic-context.controller.ts",
           "src/organizacion/clinic-invitations.controller.ts"
         ],
@@ -7994,10 +7996,12 @@
         ],
         "cargadaEnRuntime": true,
         "servicios": [
+          "src/clinica/employees.service.ts",
           "src/organizacion/clinic-invitations.service.ts",
           "src/organizacion/clinic-members.service.ts"
         ],
         "controladores": [
+          "src/clinica/clinica.controller.ts",
           "src/organizacion/clinic-context.controller.ts",
           "src/organizacion/clinic-invitations.controller.ts"
         ],
@@ -8247,7 +8251,24 @@
       "clase": "ClinicEmployeesPersona1800000000015",
       "timestamp": "1800000000015",
       "sentencias": [
-        "ALTER TABLE `clinic_employees` ADD COLUMN `persona_id` int unsigned NULL AFTER `clinic_id`, ADD UNIQUE KEY `uq_clinic_employees_clinic_persona` (`clinic_id`, `persona_id`), ADD CONSTRAINT `fk_clinic_employees_persona` FOREIGN KEY (`clinic_id`, `persona_id`) REFERENCES `clinic_personas` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT"
+        "ALTER TABLE `clinic_employees` ADD COLUMN `persona_id` int unsigned NULL AFTER `clinic_id`",
+        "ALTER TABLE `clinic_employees` ADD UNIQUE KEY `uq_clinic_employees_clinic_persona` (`clinic_id`, `persona_id`)",
+        "ALTER TABLE `clinic_employees` ADD CONSTRAINT `fk_clinic_employees_persona` FOREIGN KEY (`clinic_id`, `persona_id`) REFERENCES `clinic_personas` (`clinic_id`, `id`) ON DELETE RESTRICT ON UPDATE RESTRICT"
+      ]
+    },
+    {
+      "archivo": "src/database/migrations/1800000000016-ReceptionistRole.ts",
+      "clase": "ReceptionistRole1800000000016",
+      "timestamp": "1800000000016",
+      "sentencias": [
+        "INSERT INTO `clinic_roles` (`code`, `name`, `description`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `description` = VALUES(`description`)",
+        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
+        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
+        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
+        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
+        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
+        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
+        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)"
       ]
     }
   ],
@@ -15922,7 +15943,7 @@
       }
     },
     "noInterpretadas": [],
-    "dml": 0
+    "dml": 8
   },
   "registroBaseline": [
     "src/database/migrations/1800000000001-IdentityLegacyBaseline.ts",
@@ -15938,6 +15959,8 @@
     "src/database/migrations/1800000000011-AgendaSchedules.ts",
     "src/database/migrations/1800000000012-ClinicalRecords.ts",
     "src/database/migrations/1800000000013-Odontogram.ts",
-    "src/database/migrations/1800000000014-Treatments.ts"
+    "src/database/migrations/1800000000014-Treatments.ts",
+    "src/database/migrations/1800000000015-ClinicEmployeesPersona.ts",
+    "src/database/migrations/1800000000016-ReceptionistRole.ts"
   ]
 }
