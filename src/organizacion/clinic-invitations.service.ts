@@ -47,7 +47,11 @@ import { buildVerificationUrl } from '../identidad/email-verification.service';
  * - Toda operación audita en security_events dentro de su transacción.
  * - Rechazo genérico 400 para token desconocido, vencido, aceptado o revocado.
  */
-export const INVITABLE_ROLE_CODES = ['clinic_admin', 'dentist'] as const;
+export const INVITABLE_ROLE_CODES = [
+  'clinic_admin',
+  'dentist',
+  'receptionist',
+] as const;
 export const INVITATION_TTL_MS = 48 * 60 * 60 * 1000;
 export const RESEND_COOLDOWN_MS = 60 * 1000;
 export const MAX_RESENDS = 5;

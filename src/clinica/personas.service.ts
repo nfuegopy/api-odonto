@@ -186,14 +186,17 @@ export class PersonasService {
 
   /**
    * RN-01 — Posibles duplicados DENTRO de la clínica antes de crear: mismo documento,
-   * mismo nombre y apellido, o mismo apellido y fecha de nacimiento. Informa qué roles
-   * tiene cada persona para reutilizarla (paciente, profesional).
+   * mismo nombre y apellido, mismo apellido y fecha de nacimiento, o búsqueda libre `q`
+   * (mín. 2 caracteres: soporta un solo apellido o nombres compuestos). Informa qué roles
+   * tiene cada persona para reutilizarla (paciente, profesional, empleado).
    */
   async candidates(clinicId: number, q: CandidatesQueryDto) {
+    const query = q.q?.trim() ?? '';
+    const hasQ = query.length >= 2;
     const hasDoc = !!q.documento_numero;
     const hasName = !!(q.nombre && q.apellido);
     const hasBirth = !!(q.apellido && q.fecha_nacimiento);
-    if (!hasDoc && !hasName && !hasBirth) return [];
+    if (!hasQ && !hasDoc && !hasName && !hasBirth) return [];
 
     const qb = this.ds
       .getRepository(ClinicPersona)
@@ -201,6 +204,19 @@ export class PersonasService {
       .where('p.clinic_id = :clinicId', { clinicId })
       .andWhere(
         new Brackets((w) => {
+          if (hasQ) {
+            const term = `%${escapeLike(query)}%`;
+            const normDoc = normalizeDocument(query);
+            if (normDoc) {
+              w.orWhere('p.documento_numero = :qDoc', { qDoc: normDoc });
+            }
+            w.orWhere("p.nombre LIKE :qTerm ESCAPE '\\\\'", { qTerm: term });
+            w.orWhere("p.apellido LIKE :qTerm ESCAPE '\\\\'", { qTerm: term });
+            w.orWhere(
+              "CONCAT(p.nombre, ' ', p.apellido) LIKE :qTerm ESCAPE '\\\\'",
+              { qTerm: term },
+            );
+          }
           if (hasDoc)
             w.orWhere('p.documento_numero = :doc', {
               doc: normalizeDocument(q.documento_numero),

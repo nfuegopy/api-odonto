@@ -51,7 +51,23 @@ export interface ExpectedEntityDescriptor {
 }
 
 export interface ExpectedMigrationDescriptor {
-  readonly order: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+  readonly order:
+    | 1
+    | 2
+    | 3
+    | 4
+    | 5
+    | 6
+    | 7
+    | 8
+    | 9
+    | 10
+    | 11
+    | 12
+    | 13
+    | 14
+    | 15
+    | 16;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -581,12 +597,23 @@ export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
           onDelete: 'RESTRICT',
           onUpdate: 'RESTRICT',
         },
+        {
+          columns: ['clinic_id', 'persona_id'],
+          referencedTable: 'clinic_personas',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
       ],
       uniqueAndCheckInvariants: [
         'UNIQUE(clinic_id,employee_code)',
         'UNIQUE(clinic_id,membership_id)',
+        'UNIQUE(clinic_id,persona_id)',
         'UNIQUE(clinic_id,id)',
         'FK compuesta (clinic_id,membership_id) a clinic_memberships(clinic_id,id) de la misma clínica',
+        'FK compuesta (clinic_id,persona_id) a clinic_personas(clinic_id,id) de la misma clínica (migración 15)',
       ],
     },
     {
@@ -1845,6 +1872,31 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary:
         'tratamientos: procedure_catalog, diagnosticos, planes_tratamiento (presupuesto PYG con versiones), plan_items (etapas, estados, turno/consulta) y plan_versiones con FKs compuestas',
+    },
+    {
+      order: 15,
+      versionTimestamp: '1800000000015',
+      baseName: 'ClinicEmployeesPersona',
+      className: 'ClinicEmployeesPersona1800000000015',
+      fileName: '1800000000015-ClinicEmployeesPersona.ts',
+      modulePath:
+        'src/database/migrations/1800000000015-ClinicEmployeesPersona.ts',
+      dependsOnOrders: [6, 9],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'vincula clinic_employees.persona_id (NULL) con clinic_personas mediante UNIQUE(clinic_id, persona_id) y FK compuesta RESTRICT',
+    },
+    {
+      order: 16,
+      versionTimestamp: '1800000000016',
+      baseName: 'ReceptionistRole',
+      className: 'ReceptionistRole1800000000016',
+      fileName: '1800000000016-ReceptionistRole.ts',
+      modulePath: 'src/database/migrations/1800000000016-ReceptionistRole.ts',
+      dependsOnOrders: [5],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'agrega el rol operativo receptionist con permisos mínimos (pacientes, agenda, lectura de profesionales; sin historia clínica ni administración de roles)',
     },
   ]);
 

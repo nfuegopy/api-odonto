@@ -52,6 +52,7 @@ import {
   CreateEmployeeDto,
   CreatePatientDto,
   CreateProfessionalDto,
+  EmployeeStatusDto,
   ListQueryDto,
   RescheduleAppointmentDto,
   ScheduleDto,
@@ -590,8 +591,9 @@ export class ClinicEmployeesController {
     @CurrentClinic() ctx: ClinicContext,
     @id('id') employeeId: number,
     @Body() dto: UpdateEmployeeDto,
+    @CurrentUser() u: User,
   ) {
-    return this.employees.update(ctx.clinic_id, employeeId, dto);
+    return this.employees.update(ctx.clinic_id, employeeId, dto, u.id);
   }
 
   @Post(':id/status')
@@ -600,8 +602,15 @@ export class ClinicEmployeesController {
   setStatus(
     @CurrentClinic() ctx: ClinicContext,
     @id('id') employeeId: number,
-    @Body() dto: StatusDto,
+    @Body() dto: EmployeeStatusDto,
+    @CurrentUser() u: User,
   ) {
-    return this.employees.setStatus(ctx.clinic_id, employeeId, dto.status);
+    return this.employees.setStatus(
+      ctx.clinic_id,
+      employeeId,
+      dto.status,
+      u.id,
+      dto.revoke_membership,
+    );
   }
 }

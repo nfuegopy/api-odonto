@@ -193,6 +193,12 @@ export class CandidatesQueryDto {
   @Transform(trim)
   @IsString()
   @MaxLength(100)
+  q?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
   nombre?: string;
 
   @IsOptional()
@@ -467,6 +473,12 @@ export class UpdateEmployeeDto {
   persona?: PersonaDataDto;
 
   @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  persona_id?: number;
+
+  @IsOptional()
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
@@ -488,4 +500,17 @@ export class UpdateEmployeeDto {
   @IsInt()
   @Min(1)
   membership_id?: number | null;
+}
+
+/**
+ * H-04: Al desactivar un empleado con membresía activa en la clínica, se exige
+ * decisión explícita sobre revocar o conservar el acceso (`revoke_membership`).
+ */
+export class EmployeeStatusDto {
+  @IsIn(['active', 'inactive'])
+  status: 'active' | 'inactive';
+
+  @IsOptional()
+  @IsBoolean()
+  revoke_membership?: boolean;
 }

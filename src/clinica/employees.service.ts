@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -8,6 +9,9 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { ClinicEmployee } from '../organizacion/entities/clinic-employee.entity';
 import { ClinicMembership } from '../organizacion/entities/clinic-membership.entity';
+import { ClinicMembershipRole } from '../organizacion/entities/clinic-membership-role.entity';
+import { Usuario } from '../gestion/usuarios/entities/usuario.entity';
+import { SecurityEventsService } from '../identidad/security-events.service';
 import { ClinicPersona } from './entities/clinic-persona.entity';
 import {
   PersonasService,
@@ -44,6 +48,21 @@ export const EMPLOYEE_ERRORS = {
     code: 'EMPLOYEE_MEMBERSHIP_INVALID',
     message: 'La cuenta indicada no es un miembro activo de esta clínica.',
   },
+  personaAlreadyLinked: {
+    code: 'EMPLOYEE_PERSONA_ALREADY_LINKED',
+    message:
+      'Este empleado ya está vinculado a una persona y no puede reasignarse.',
+  },
+  personaRequiredForEdit: {
+    code: 'EMPLOYEE_PERSONA_REQUIRED',
+    message:
+      'Este empleado no tiene persona vinculada. Vinculá primero una persona existente con persona_id.',
+  },
+  revokeDecisionRequired: {
+    code: 'EMPLOYEE_REVOKE_DECISION_REQUIRED',
+    message:
+      'Este empleado tiene acceso activo en esta clínica. Indicá explícitamente si querés revocar también su acceso (revoke_membership).',
+  },
 } as const;
 
 export interface PublicEmployee {
@@ -63,21 +82,30 @@ export interface PublicEmployee {
  * - Registrar o vincular un empleado NUNCA crea usuarios, membresías, invitaciones
  *   ni permisos automáticamente.
  * - Reutiliza `clinic_personas` mediante FK compuesta `(clinic_id, persona_id)`.
+ * - H-04: desactivar un empleado con membresía activa exige decisión explícita
+ *   (`revoke_membership`) sobre revocar o conservar el acceso en ESTA clínica.
+ * - H-06: permite vincular explícitamente un empleado legado (`persona_id NULL`)
+ *   con una `clinic_persona` de la misma clínica sin ignorar `persona` ni reasignar.
+ * - H-10: registra eventos en `security_events` (solo IDs y estados, sin PII).
+ * - H-11: `list()` devuelve `{ data, total, page, limit, totalPages }`.
  */
 @Injectable()
 export class EmployeesService {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly personas: PersonasService,
+    private readonly events: SecurityEventsService,
   ) {}
 
-  async create(clinicId: number, dto: CreateEmployeeDto, userId: number) {
+  async create(clinicId: number, dto: CreateEmployeeDto, actorUserId: number) {
     const id = await this.ds.transaction(async (m) => {
       const persona = dto.persona_id
         ? await this.personas.find(m, clinicId, dto.persona_id, true)
-        : await this.personas.create(m, clinicId, dto.persona!, userId);
+        : await this.personas.create(m, clinicId, dto.persona!, actorUserId);
+      let linkedUserId: number | null = null;
       if (dto.membership_id) {
-        await this.assertMembership(m, clinicId, dto.membership_id);
+        const mem = await this.assertMembership(m, clinicId, dto.membership_id);
+        linkedUserId = mem.user_id;
       }
       const displayName =
         dto.display_name?.trim() || `${persona.nombre} ${persona.apellido}`.trim();
@@ -93,6 +121,32 @@ export class EmployeesService {
             status: 'active',
           }),
         );
+        await this.events.record(m, {
+          event_type: 'employee.created',
+          result: 'success',
+          actor_user_id: actorUserId,
+          subject_user_id: linkedUserId,
+          clinic_id: clinicId,
+          details: {
+            employee_id: saved.id,
+            persona_id: persona.id,
+            reused_persona: Boolean(dto.persona_id),
+            has_membership: Boolean(dto.membership_id),
+          },
+        });
+        if (dto.membership_id) {
+          await this.events.record(m, {
+            event_type: 'employee.membership_linked',
+            result: 'success',
+            actor_user_id: actorUserId,
+            subject_user_id: linkedUserId,
+            clinic_id: clinicId,
+            details: {
+              employee_id: saved.id,
+              membership_id: dto.membership_id,
+            },
+          });
+        }
         return saved.id;
       } catch (error) {
         throw this.mapDuplicate(error);
@@ -101,7 +155,12 @@ export class EmployeesService {
     return this.get(clinicId, id);
   }
 
-  async update(clinicId: number, id: number, dto: UpdateEmployeeDto) {
+  async update(
+    clinicId: number,
+    id: number,
+    dto: UpdateEmployeeDto,
+    actorUserId: number,
+  ) {
     await this.ds.transaction(async (m) => {
       const repo = m.getRepository(ClinicEmployee);
       const emp = await repo.findOne({
@@ -109,34 +168,114 @@ export class EmployeesService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!emp) throw new NotFoundException(EMPLOYEE_ERRORS.notFound);
-      if (dto.persona && emp.persona_id) {
+
+      const changes: Partial<ClinicEmployee> = {};
+      let linkedPersonaId: number | null = null;
+
+      // H-06: vinculación explícita de empleado legado (`persona_id NULL`).
+      if (dto.persona_id !== undefined) {
+        if (emp.persona_id !== null) {
+          if (emp.persona_id !== dto.persona_id) {
+            throw new ConflictException(EMPLOYEE_ERRORS.personaAlreadyLinked);
+          }
+        } else {
+          const persona = await this.personas.find(
+            m,
+            clinicId,
+            dto.persona_id,
+            true,
+          );
+          changes.persona_id = persona.id;
+          linkedPersonaId = persona.id;
+        }
+      }
+
+      // Prohibido ignorar silenciosamente `dto.persona` cuando el empleado no tiene persona_id.
+      if (dto.persona) {
+        const targetPersonaId = emp.persona_id ?? linkedPersonaId;
+        if (!targetPersonaId) {
+          throw new BadRequestException(EMPLOYEE_ERRORS.personaRequiredForEdit);
+        }
         const persona = await this.personas.find(
           m,
           clinicId,
-          emp.persona_id,
+          targetPersonaId,
           true,
         );
         await this.personas.update(m, persona, dto.persona);
       }
-      const changes: Partial<ClinicEmployee> = {};
+
       if (dto.employee_code !== undefined) {
         changes.employee_code = normalizeEmployeeCode(dto.employee_code);
       }
       if (dto.display_name !== undefined) {
         changes.display_name = dto.display_name.trim();
       }
-      if (dto.membership_id !== undefined) {
+
+      let membershipEvent:
+        | {
+            type: 'employee.membership_linked' | 'employee.membership_unlinked';
+            membership_id: number;
+            subject_user_id: number | null;
+          }
+        | null = null;
+
+      if (dto.membership_id !== undefined && dto.membership_id !== emp.membership_id) {
         if (dto.membership_id !== null) {
-          await this.assertMembership(m, clinicId, dto.membership_id, emp.id);
+          const mem = await this.assertMembership(
+            m,
+            clinicId,
+            dto.membership_id,
+            emp.id,
+          );
+          membershipEvent = {
+            type: 'employee.membership_linked',
+            membership_id: dto.membership_id,
+            subject_user_id: mem.user_id,
+          };
+        } else if (emp.membership_id !== null) {
+          const prevMem = await m.getRepository(ClinicMembership).findOne({
+            where: { clinic_id: clinicId, id: emp.membership_id },
+          });
+          membershipEvent = {
+            type: 'employee.membership_unlinked',
+            membership_id: emp.membership_id,
+            subject_user_id: prevMem?.user_id ?? null,
+          };
         }
         changes.membership_id = dto.membership_id;
       }
+
       if (Object.keys(changes).length) {
         try {
           await repo.update({ clinic_id: clinicId, id }, changes);
         } catch (error) {
           throw this.mapDuplicate(error);
         }
+      }
+
+      if (linkedPersonaId !== null) {
+        await this.events.record(m, {
+          event_type: 'employee.persona_linked',
+          result: 'success',
+          actor_user_id: actorUserId,
+          clinic_id: clinicId,
+          details: { employee_id: emp.id, persona_id: linkedPersonaId },
+        });
+      }
+
+      if (membershipEvent) {
+        await this.events.record(m, {
+          event_type: membershipEvent.type,
+          result: 'success',
+          actor_user_id: actorUserId,
+          subject_user_id: membershipEvent.subject_user_id,
+          clinic_id: clinicId,
+          details: {
+            employee_id: emp.id,
+            membership_id: membershipEvent.membership_id,
+          },
+        });
       }
     });
     return this.get(clinicId, id);
@@ -146,12 +285,90 @@ export class EmployeesService {
     clinicId: number,
     id: number,
     status: 'active' | 'inactive',
-  ): Promise<PublicEmployee> {
-    const repo = this.ds.getRepository(ClinicEmployee);
-    const emp = await repo.findOne({ where: { clinic_id: clinicId, id } });
-    if (!emp) throw new NotFoundException(EMPLOYEE_ERRORS.notFound);
-    await repo.update({ clinic_id: clinicId, id }, { status });
-    return this.get(clinicId, id);
+    actorUserId: number,
+    revokeMembership?: boolean,
+  ): Promise<PublicEmployee & { membership_revoked?: boolean }> {
+    let membershipRevoked = false;
+
+    await this.ds.transaction(async (m) => {
+      const repo = m.getRepository(ClinicEmployee);
+      const emp = await repo.findOne({
+        where: { clinic_id: clinicId, id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!emp) throw new NotFoundException(EMPLOYEE_ERRORS.notFound);
+
+      let subjectUserId: number | null = null;
+      const previousStatus = emp.status;
+
+      if (status === 'inactive' && emp.membership_id !== null) {
+        const memRepo = m.getRepository(ClinicMembership);
+        const membership = await memRepo.findOne({
+          where: { clinic_id: clinicId, id: emp.membership_id },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (membership && membership.status === 'active') {
+          subjectUserId = membership.user_id;
+          if (revokeMembership === undefined) {
+            throw new UnprocessableEntityException(
+              EMPLOYEE_ERRORS.revokeDecisionRequired,
+            );
+          }
+          if (revokeMembership) {
+            const at = new Date();
+            await memRepo.update(
+              { id: membership.id, clinic_id: clinicId },
+              {
+                status: 'revoked',
+                revoked_at: at,
+                authz_version: () => 'authz_version + 1',
+              },
+            );
+            await m.getRepository(ClinicMembershipRole).update(
+              {
+                clinic_id: clinicId,
+                membership_id: membership.id,
+                status: 'active',
+              },
+              { status: 'revoked', revoked_at: at },
+            );
+            await m
+              .getRepository(Usuario)
+              .update(
+                { id: membership.user_id },
+                { authz_version: () => 'authz_version + 1' },
+              );
+            await this.events.record(m, {
+              event_type: 'membership.revoked',
+              result: 'success',
+              actor_user_id: actorUserId,
+              subject_user_id: membership.user_id,
+              clinic_id: clinicId,
+            });
+            membershipRevoked = true;
+          }
+        }
+      }
+
+      await repo.update({ clinic_id: clinicId, id }, { status });
+
+      await this.events.record(m, {
+        event_type: 'employee.status_changed',
+        result: 'success',
+        actor_user_id: actorUserId,
+        subject_user_id: subjectUserId,
+        clinic_id: clinicId,
+        details: {
+          employee_id: emp.id,
+          previous_status: previousStatus,
+          status,
+          membership_revoked: membershipRevoked,
+        },
+      });
+    });
+
+    const updated = await this.get(clinicId, id);
+    return { ...updated, membership_revoked: membershipRevoked };
   }
 
   async get(clinicId: number, id: number): Promise<PublicEmployee> {
@@ -198,15 +415,13 @@ export class EmployeesService {
       : [];
     const byId = new Map(personas.map((p) => [p.id, p]));
     return {
-      items: rows.map((r) =>
+      data: rows.map((r) =>
         this.format(r, r.persona_id ? byId.get(r.persona_id) ?? null : null),
       ),
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
     };
   }
 
@@ -215,7 +430,7 @@ export class EmployeesService {
     clinicId: number,
     membershipId: number,
     currentEmployeeId?: number,
-  ) {
+  ): Promise<ClinicMembership> {
     const mem = await m.getRepository(ClinicMembership).findOne({
       where: { clinic_id: clinicId, id: membershipId, status: 'active' },
     });
@@ -226,6 +441,7 @@ export class EmployeesService {
     });
     if (taken && taken.id !== currentEmployeeId)
       throw new ConflictException(EMPLOYEE_ERRORS.membershipTaken);
+    return mem;
   }
 
   private mapDuplicate(error: unknown) {

@@ -33,6 +33,12 @@ export const SECURITY_EVENT_TYPES = [
   'treatment.plan_changed',
   'treatment.plan_decided',
   'treatment.item_completed',
+  // Identidad y empleados de clínica (solo IDs y estados, sin PII ni texto libre).
+  'employee.created',
+  'employee.persona_linked',
+  'employee.membership_linked',
+  'employee.membership_unlinked',
+  'employee.status_changed',
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 

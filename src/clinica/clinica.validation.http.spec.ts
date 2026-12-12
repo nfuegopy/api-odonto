@@ -225,50 +225,53 @@ describe('HTTP — Validación de personas, fechas Paraguay, aislamiento y roles
 
   describe('Fechas de nacimiento: hoy, ayer, futuras, imposibles y cambio de día en Paraguay', () => {
     it('acepta fechas de hoy y ayer en Paraguay, y rechaza futuras', async () => {
-      jest
-        .spyOn(personValidators, 'todayParaguay')
-        .mockReturnValue('2026-12-10');
+      // Reloj fijo al mediodía de 2026-12-10 en Paraguay (UTC-3 -> 15:00Z).
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      jest.setSystemTime(new Date('2026-12-10T15:00:00.000Z'));
+      try {
+        await http()
+          .post('/clinic/patients')
+          .set('Authorization', 'Bearer 1')
+          .set('X-Clinic-Id', '1')
+          .send({
+            persona: {
+              nombre: 'Ana',
+              apellido: 'Hoy',
+              fecha_nacimiento: '2026-12-10',
+            },
+          })
+          .expect(201);
 
-      await http()
-        .post('/clinic/patients')
-        .set('Authorization', 'Bearer 1')
-        .set('X-Clinic-Id', '1')
-        .send({
-          persona: {
-            nombre: 'Ana',
-            apellido: 'Hoy',
-            fecha_nacimiento: '2026-12-10',
-          },
-        })
-        .expect(201);
+        await http()
+          .post('/clinic/patients')
+          .set('Authorization', 'Bearer 1')
+          .set('X-Clinic-Id', '1')
+          .send({
+            persona: {
+              nombre: 'Ana',
+              apellido: 'Ayer',
+              fecha_nacimiento: '2026-12-09',
+            },
+          })
+          .expect(201);
 
-      await http()
-        .post('/clinic/patients')
-        .set('Authorization', 'Bearer 1')
-        .set('X-Clinic-Id', '1')
-        .send({
-          persona: {
-            nombre: 'Ana',
-            apellido: 'Ayer',
-            fecha_nacimiento: '2026-12-09',
-          },
-        })
-        .expect(201);
+        await http()
+          .post('/clinic/patients')
+          .set('Authorization', 'Bearer 1')
+          .set('X-Clinic-Id', '1')
+          .send({
+            persona: {
+              nombre: 'Ana',
+              apellido: 'Futura',
+              fecha_nacimiento: '2026-12-11',
+            },
+          })
+          .expect(400);
 
-      await http()
-        .post('/clinic/patients')
-        .set('Authorization', 'Bearer 1')
-        .set('X-Clinic-Id', '1')
-        .send({
-          persona: {
-            nombre: 'Ana',
-            apellido: 'Futura',
-            fecha_nacimiento: '2026-12-11',
-          },
-        })
-        .expect(400);
-
-      expect(patients.create).toHaveBeenCalledTimes(2);
+        expect(patients.create).toHaveBeenCalledTimes(2);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('respeta el cambio de día en Paraguay (22:30 PY == 01:30 UTC del día siguiente)', async () => {

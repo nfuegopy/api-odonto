@@ -674,7 +674,14 @@ describe('OD-006-G07 — metadata de entidades (sin conexión)', () => {
     });
   });
 
-  it('índices de la metadata con los mismos nombres, columnas y unicidad que el DDL', () => {
+  it('índices de la metadata con los mismos nombres, columnas y unicidad que el DDL (más la migración 15 en clinic_employees)', () => {
+    const mig15Keys = [
+      {
+        name: 'uq_clinic_employees_clinic_persona',
+        unique: true,
+        columns: ['clinic_id', 'persona_id'],
+      },
+    ];
     for (const target of ENTITIES) {
       const table = tableName(target)!;
       const fromEntity = storage.indices
@@ -685,7 +692,8 @@ describe('OD-006-G07 — metadata de entidades (sin conexión)', () => {
           columns: i.columns as string[],
         }))
         .sort((a, b) => a.name!.localeCompare(b.name!));
-      const fromDdl = [...PARSED[table].keys].sort((a, b) =>
+      const extra = table === 'clinic_employees' ? mig15Keys : [];
+      const fromDdl = [...PARSED[table].keys, ...extra].sort((a, b) =>
         a.name.localeCompare(b.name),
       );
       expect(fromEntity).toEqual(fromDdl);
@@ -826,10 +834,24 @@ describe('OD-006-G07 — metadata de entidades (sin conexión)', () => {
       expect(d!.exportName).toBe(expectedExports[i]);
       expect(existsSync(resolve(API_ROOT, d!.modulePath))).toBe(true);
       expect(d!.implementationStatus).toBe('PENDING_NEW_ENTITY');
-      // Cada FK del manifiesto existe en el DDL con las mismas columnas y acciones.
+      // Cada FK del manifiesto existe en el DDL (más la FK compuesta de la migración 15 en clinic_employees).
+      const expectedFks =
+        table === 'clinic_employees'
+          ? [
+              ...PARSED[table].fks,
+              {
+                name: 'fk_clinic_employees_persona',
+                columns: ['clinic_id', 'persona_id'],
+                refTable: 'clinic_personas',
+                refColumns: ['clinic_id', 'id'],
+                onDelete: 'RESTRICT',
+                onUpdate: 'RESTRICT',
+              },
+            ]
+          : PARSED[table].fks;
       for (const fk of d!.foreignKeys) {
         expect(
-          PARSED[table].fks.some(
+          expectedFks.some(
             (p) =>
               p.columns.join() === fk.columns.join() &&
               p.refTable === fk.referencedTable &&
@@ -839,7 +861,7 @@ describe('OD-006-G07 — metadata de entidades (sin conexión)', () => {
           ),
         ).toBe(true);
       }
-      expect(PARSED[table].fks).toHaveLength(d!.foreignKeys.length);
+      expect(expectedFks).toHaveLength(d!.foreignKeys.length);
     });
     const memberships = EXPECTED_BASELINE_ENTITIES.find(
       (e) => e.tableName === 'clinic_memberships',
@@ -918,10 +940,23 @@ describe('OD-006-G07 — metadata real construida por TypeORM sin conexión', ()
       const meta = ds.getMetadata(target as never);
       const ddl = PARSED[table];
       expect(meta.tableName).toBe(table);
-      expect(meta.columns.map((c) => c.databaseName)).toEqual([
-        ...ddl.columns.keys(),
-      ]);
+      const expectedColumns = [...ddl.columns.keys()];
+      if (table === 'clinic_employees') {
+        expectedColumns.splice(2, 0, 'persona_id');
+      }
+      expect(meta.columns.map((c) => c.databaseName)).toEqual(expectedColumns);
       for (const c of meta.columns) {
+        if (table === 'clinic_employees' && c.databaseName === 'persona_id') {
+          expect({ col: c.databaseName, nullable: c.isNullable }).toEqual({
+            col: 'persona_id',
+            nullable: true,
+          });
+          expect({ col: c.databaseName, unsigned: c.unsigned }).toEqual({
+            col: 'persona_id',
+            unsigned: true,
+          });
+          continue;
+        }
         const def = ddl.columns.get(c.databaseName)!;
         expect({ col: c.databaseName, nullable: c.isNullable }).toEqual({
           col: c.databaseName,
@@ -937,6 +972,17 @@ describe('OD-006-G07 — metadata real construida por TypeORM sin conexión', ()
       expect(meta.primaryColumns.map((c) => c.databaseName)).toEqual(
         ddl.primaryKey,
       );
+      const expectedKeys =
+        table === 'clinic_employees'
+          ? [
+              ...ddl.keys,
+              {
+                name: 'uq_clinic_employees_clinic_persona',
+                unique: true,
+                columns: ['clinic_id', 'persona_id'],
+              },
+            ]
+          : [...ddl.keys];
       expect(
         meta.indices
           .map((i) => ({
@@ -945,7 +991,7 @@ describe('OD-006-G07 — metadata real construida por TypeORM sin conexión', ()
             columns: i.columns.map((c) => c.databaseName),
           }))
           .sort((a, b) => a.name.localeCompare(b.name)),
-      ).toEqual([...ddl.keys].sort((a, b) => a.name.localeCompare(b.name)));
+      ).toEqual(expectedKeys.sort((a, b) => a.name.localeCompare(b.name)));
       // TypeORM no agrega UNIQUE implícitos que el DDL no tenga.
       expect(meta.uniques).toEqual([]);
       expect(
