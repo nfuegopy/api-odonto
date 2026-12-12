@@ -12,6 +12,8 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
+    "db:check": "node dist/database/cli/run-migrations.js --check",
+    "db:migrate": "node dist/database/cli/run-migrations.js",
     "bootstrap:platform-admin": "node dist/identidad/cli/bootstrap-platform-admin.js",
     "account:create-pending": "node dist/identidad/cli/create-pending-account.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",

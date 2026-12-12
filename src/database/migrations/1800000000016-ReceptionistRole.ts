@@ -1,19 +1,23 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { buildSeedPlan } from '../seeds/roles.seed';
 
 /**
- * H-07 — Migración 16: rol operativo de recepción (`receptionist`).
+ * H-07 / D-01 — Migración 16: catálogo completo de roles/permisos clínicos y rol
+ * operativo de recepción (`receptionist`).
  *
- * - No modifica ni amplía `staff_future` ("Personal administrativo (futuro)") ni
- *   `clinic_admin`.
- * - Otorga únicamente permisos administrativos mínimos para tareas de recepción:
- *   pacientes (lectura, alta, edición), profesionales (lectura), agenda y
- *   disponibilidad de toda la clínica.
- * - NO otorga permisos clínicos (`clinic.records.*`), ni baja de pacientes
- *   (`clinic.patients.manage`), ni administración de roles/miembros/empleados
- *   (`clinic.members.read`, `clinic.professionals.write`), ni configuración de agenda
- *   (`clinic.settings.write`, `clinic.appointments.override_schedule`).
- * - Idempotente en `up()`; `down()` aborta si existen membresías o invitaciones
- *   que referencian el rol `receptionist`.
+ * - Autocontenida e idempotente: utiliza `buildSeedPlan()` con
+ *   `INSERT ... SELECT ... WHERE NOT EXISTS`, por lo que una instalación nueva
+ *   puede ejecutar las migraciones 01→16 en orden y quedar con todos los roles,
+ *   los 14 permisos y las 26 asignaciones sin depender de scripts no versionados.
+ * - Nunca usa UPDATE/DELETE/REPLACE/INSERT IGNORE: no sobrescribe ni elimina
+ *   roles o nombres personalizados existentes.
+ * - `staff_future` permanece con 0 permisos.
+ * - `receptionist` recibe únicamente permisos administrativos mínimos (pacientes
+ *   lectura/alta/edición, profesionales lectura, agenda y disponibilidad de toda
+ *   la clínica); NO recibe historia clínica, odontograma, tratamientos, baja de
+ *   pacientes ni administración de roles/empleados.
+ * - `down()` aborta si existen membresías o invitaciones que referencian
+ *   `receptionist`, y solo elimina ese rol y sus asignaciones.
  */
 export const RECEPTIONIST_ROLE_CODE = 'receptionist' as const;
 export const RECEPTIONIST_PERMISSION_CODES = [
@@ -30,41 +34,9 @@ export class ReceptionistRole1800000000016 implements MigrationInterface {
   name = 'ReceptionistRole1800000000016';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      'INSERT INTO `clinic_roles` (`code`, `name`, `description`) ' +
-        'VALUES (?, ?, ?) ' +
-        'ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `description` = VALUES(`description`)',
-      [
-        RECEPTIONIST_ROLE_CODE,
-        'Recepción',
-        'Gestión administrativa de pacientes, agenda y consulta de profesionales. Sin acceso a historia clínica ni administración de roles.',
-      ],
-    );
-
-    const roleRows = (await queryRunner.query(
-      'SELECT `id` FROM `clinic_roles` WHERE `code` = ? LIMIT 1',
-      [RECEPTIONIST_ROLE_CODE],
-    )) as Array<{ id: number }>;
-    const roleId = roleRows[0]?.id;
-    if (!roleId) {
-      throw new Error('No se pudo obtener el id del rol receptionist.');
-    }
-
-    for (const permCode of RECEPTIONIST_PERMISSION_CODES) {
-      const permRows = (await queryRunner.query(
-        'SELECT `id` FROM `clinic_permissions` WHERE `code` = ? LIMIT 1',
-        [permCode],
-      )) as Array<{ id: number }>;
-      const permId = permRows[0]?.id;
-      if (!permId) {
-        throw new Error(
-          `Precondición incumplida: falta el permiso ${permCode} en clinic_permissions.`,
-        );
-      }
-      await queryRunner.query(
-        'INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)',
-        [roleId, permId],
-      );
+    const plan = buildSeedPlan();
+    for (const stmt of plan) {
+      await queryRunner.query(stmt.sql, [...stmt.params]);
     }
   }
 

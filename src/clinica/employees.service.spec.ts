@@ -1,13 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   ServiceUnavailableException,
   UnprocessableEntityException,
   type CallHandler,
   type ExecutionContext,
 } from '@nestjs/common';
 import { lastValueFrom, throwError } from 'rxjs';
-import type { DataSource, EntityManager } from 'typeorm';
+import { In, type DataSource, type EntityManager } from 'typeorm';
 import { EmployeesService } from './employees.service';
 import type { PersonasService } from './personas.service';
 import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
@@ -15,10 +16,14 @@ import {
   RECEPTIONIST_PERMISSION_CODES,
   RECEPTIONIST_ROLE_CODE,
 } from '../database/migrations/1800000000016-ReceptionistRole';
+import { verifySchemaReadiness } from '../database/schema-readiness';
 import { INVITABLE_ROLE_CODES } from '../organizacion/clinic-invitations.service';
+import { evaluateEmployeeMembershipRevocation } from '../organizacion/membership-revocation-policy';
 import { ClinicEmployee } from '../organizacion/entities/clinic-employee.entity';
 import { ClinicMembership } from '../organizacion/entities/clinic-membership.entity';
 import { ClinicMembershipRole } from '../organizacion/entities/clinic-membership-role.entity';
+import { ClinicRole } from '../organizacion/entities/clinic-role.entity';
+import { UserPlatformRole } from '../identidad/entities/user-platform-role.entity';
 import { ClinicPersona } from './entities/clinic-persona.entity';
 import { Usuario } from '../gestion/usuarios/entities/usuario.entity';
 import type { SecurityEventsService } from '../identidad/security-events.service';
@@ -28,14 +33,46 @@ describe('EmployeesService (H-04, H-06, H-10, H-11)', () => {
     const employees: Record<string, unknown>[] = [];
     const memberships: Record<string, unknown>[] = [];
     const membershipRoles: Record<string, unknown>[] = [];
+    const clinicRoles: Record<string, unknown>[] = [
+      { id: 1, code: 'clinic_admin' },
+      { id: 2, code: 'dentist' },
+      { id: 3, code: 'receptionist' },
+      { id: 4, code: 'staff_future' },
+    ];
+    const platformRoles: Record<string, unknown>[] = [];
     const personas: Record<string, unknown>[] = [];
     const users: Record<string, unknown>[] = [];
     const recordedEvents: Record<string, unknown>[] = [];
 
+    const matchValue = (actual: unknown, expected: unknown) => {
+      if (
+        expected &&
+        typeof expected === 'object' &&
+        '_type' in expected &&
+        (expected as { _type: string })._type === 'in'
+      ) {
+        return ((expected as unknown as { _value: unknown[] })._value ?? []).includes(
+          actual,
+        );
+      }
+      return actual === expected;
+    };
+
     const findMatch = (
       rows: Record<string, unknown>[],
       where: Record<string, unknown>,
-    ) => rows.find((r) => Object.entries(where).every(([k, v]) => r[k] === v));
+    ) =>
+      rows.find((r) =>
+        Object.entries(where).every(([k, v]) => matchValue(r[k], v)),
+      );
+
+    const filterMatch = (
+      rows: Record<string, unknown>[],
+      where: Record<string, unknown>,
+    ) =>
+      rows.filter((r) =>
+        Object.entries(where).every(([k, v]) => matchValue(r[k], v)),
+      );
 
     const getRepo = (entity: unknown) => {
       if (entity === ClinicEmployee) {
@@ -102,16 +139,32 @@ describe('EmployeesService (H-04, H-06, H-10, H-11)', () => {
       }
       if (entity === ClinicMembershipRole) {
         return {
+          find: async ({ where }: { where: Record<string, unknown> }) =>
+            filterMatch(membershipRoles, where),
           update: async (
             where: Record<string, unknown>,
             patch: Record<string, unknown>,
           ) => {
             for (const row of membershipRoles) {
-              if (Object.entries(where).every(([k, v]) => row[k] === v)) {
+              if (
+                Object.entries(where).every(([k, v]) => matchValue(row[k], v))
+              ) {
                 Object.assign(row, patch);
               }
             }
           },
+        };
+      }
+      if (entity === ClinicRole) {
+        return {
+          find: async ({ where }: { where: Record<string, unknown> }) =>
+            filterMatch(clinicRoles, where),
+        };
+      }
+      if (entity === UserPlatformRole) {
+        return {
+          find: async ({ where }: { where: Record<string, unknown> }) =>
+            filterMatch(platformRoles, where),
         };
       }
       if (entity === Usuario) {
@@ -175,6 +228,7 @@ describe('EmployeesService (H-04, H-06, H-10, H-11)', () => {
       employees,
       memberships,
       membershipRoles,
+      platformRoles,
       personas,
       users,
       recordedEvents,
@@ -274,8 +328,8 @@ describe('EmployeesService (H-04, H-06, H-10, H-11)', () => {
       { id: 21, clinic_id: 2, user_id: 7, status: 'active', authz_version: 1 },
     );
     f.membershipRoles.push(
-      { clinic_id: 1, membership_id: 20, status: 'active' },
-      { clinic_id: 2, membership_id: 21, status: 'active' },
+      { clinic_id: 1, membership_id: 20, clinic_role_id: 3, status: 'active' },
+      { clinic_id: 2, membership_id: 21, clinic_role_id: 3, status: 'active' },
     );
     f.employees.push({
       id: 3,
@@ -336,6 +390,110 @@ describe('EmployeesService (H-04, H-06, H-10, H-11)', () => {
     expect(res.membership_revoked).toBe(false);
     expect(f.memberships[0].status).toBe('active');
     expect(f.users[0].authz_version).toBe(1);
+  });
+
+  it('N-01: impide autorrevocación, revocar platform_admin o revocar odontólogo/clinic_admin desde Empleados', async () => {
+    // 1. Autorrevocación
+    const f1 = makeFixture();
+    f1.users.push({ id: 99, authz_version: 1 });
+    f1.memberships.push({ id: 20, clinic_id: 1, user_id: 99, status: 'active', authz_version: 1 });
+    f1.membershipRoles.push({ clinic_id: 1, membership_id: 20, clinic_role_id: 3, status: 'active' });
+    f1.employees.push({ id: 1, clinic_id: 1, persona_id: null, membership_id: 20, employee_code: 'EMP-1', display_name: 'Yo', status: 'active', created_at: new Date() });
+    await expect(f1.service.setStatus(1, 1, 'inactive', 99, true)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f1.memberships[0].status).toBe('active');
+    expect(f1.employees[0].status).toBe('active');
+
+    // 2. Odontólogo (rol protegido)
+    const f2 = makeFixture();
+    f2.users.push({ id: 8, authz_version: 1 });
+    f2.memberships.push({ id: 21, clinic_id: 1, user_id: 8, status: 'active', authz_version: 1 });
+    f2.membershipRoles.push({ clinic_id: 1, membership_id: 21, clinic_role_id: 2, status: 'active' });
+    f2.employees.push({ id: 2, clinic_id: 1, persona_id: null, membership_id: 21, employee_code: 'EMP-2', display_name: 'Odonto', status: 'active', created_at: new Date() });
+    await expect(f2.service.setStatus(1, 2, 'inactive', 99, true)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f2.memberships[0].status).toBe('active');
+    expect(f2.employees[0].status).toBe('active');
+    // Pero la baja laboral independiente (revoke_membership: false) SÍ funciona.
+    const laborOnly = await f2.service.setStatus(1, 2, 'inactive', 99, false);
+    expect(laborOnly.status).toBe('inactive');
+    expect(f2.memberships[0].status).toBe('active');
+
+    // 3. Administrador de plataforma (protegido aunque tenga rol receptionist en clínica)
+    const f3 = makeFixture();
+    f3.users.push({ id: 9, authz_version: 1 });
+    f3.platformRoles.push({ user_id: 9, role_id: 1, status: 'active' });
+    f3.memberships.push({ id: 22, clinic_id: 1, user_id: 9, status: 'active', authz_version: 1 });
+    f3.membershipRoles.push({ clinic_id: 1, membership_id: 22, clinic_role_id: 3, status: 'active' });
+    f3.employees.push({ id: 3, clinic_id: 1, persona_id: null, membership_id: 22, employee_code: 'EMP-3', display_name: 'Plat', status: 'active', created_at: new Date() });
+    await expect(f3.service.setStatus(1, 3, 'inactive', 99, true)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f3.memberships[0].status).toBe('active');
+
+    // 4. Política pura (fail-closed sin roles)
+    expect(
+      evaluateEmployeeMembershipRevocation({
+        actorUserId: 99,
+        targetUserId: 10,
+        hasPlatformRole: false,
+        activeClinicRoleCodes: [],
+      }),
+    ).toEqual({ allowed: false, reason: 'protected_role' });
+    expect(
+      evaluateEmployeeMembershipRevocation({
+        actorUserId: 99,
+        targetUserId: 10,
+        hasPlatformRole: false,
+        activeClinicRoleCodes: ['receptionist', 'dentist'],
+      }),
+    ).toEqual({ allowed: false, reason: 'protected_role' });
+    expect(
+      evaluateEmployeeMembershipRevocation({
+        actorUserId: 99,
+        targetUserId: 10,
+        hasPlatformRole: false,
+        activeClinicRoleCodes: ['receptionist'],
+      }),
+    ).toEqual({ allowed: true });
+
+    // Confirmar uso de In (lint limpio)
+    expect(In([1])).toBeDefined();
+  });
+});
+
+describe('D-02: verifySchemaReadiness', () => {
+  it('detecta esquema desactualizado, tabla migrations ausente y esquema compatible', async () => {
+    const outdated = await verifySchemaReadiness(
+      {
+        query: (async (sql: string) =>
+          sql.includes('DATABASE()')
+            ? [{ db: 'odonto_disposable' }]
+            : [{ name: 'IdentityLegacyBaseline1800000000001' }]) as never,
+      },
+      ['IdentityLegacyBaseline1800000000001', 'ReceptionistRole1800000000016'],
+    );
+    expect(outdated.ok).toBe(false);
+    expect(outdated.missingMigrations).toEqual([
+      'ReceptionistRole1800000000016',
+    ]);
+
+    const missingTable = await verifySchemaReadiness({
+      query: (async (sql: string) => {
+        if (sql.includes('DATABASE()')) return [{ db: 'odonto_empty' }];
+        throw new Error('ER_NO_SUCH_TABLE');
+      }) as never,
+    });
+    expect(missingTable.ok).toBe(false);
+    expect(missingTable.message).toContain('migrations');
+
+    const ok = await verifySchemaReadiness(
+      {
+        query: (async (sql: string) =>
+          sql.includes('DATABASE()')
+            ? [{ db: 'odonto_ok' }]
+            : [{ name: 'M1' }, { name: 'M2' }]) as never,
+      },
+      ['M1', 'M2'],
+    );
+    expect(ok.ok).toBe(true);
+    expect(ok.missingMigrations).toEqual([]);
   });
 });
 

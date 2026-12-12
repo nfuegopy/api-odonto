@@ -1,11 +1,34 @@
 /* eslint-disable prettier/prettier */
 
 import { NestFactory } from '@nestjs/core';
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { DataSource } from 'typeorm';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import {
+  resolveSchemaCheckMode,
+  verifySchemaReadiness,
+} from './database/schema-readiness';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const logger = new Logger('Bootstrap');
+
+  // D-02: verificación explícita del esquema antes de aceptar tráfico.
+  const schemaMode = resolveSchemaCheckMode();
+  if (schemaMode !== 'skip') {
+    const ds = app.get(DataSource);
+    const readiness = await verifySchemaReadiness(ds);
+    if (!readiness.ok) {
+      if (schemaMode === 'strict') {
+        logger.error(readiness.message);
+        await app.close();
+        process.exit(1);
+      }
+      logger.warn(readiness.message);
+    } else {
+      logger.log(readiness.message);
+    }
+  }
 
   // CORS: orígenes permitidos desde variable de entorno.
   // En producción: CORS_ORIGIN=https://mifrontend.com

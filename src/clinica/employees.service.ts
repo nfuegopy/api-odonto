@@ -1,15 +1,19 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, In } from 'typeorm';
 import { ClinicEmployee } from '../organizacion/entities/clinic-employee.entity';
 import { ClinicMembership } from '../organizacion/entities/clinic-membership.entity';
 import { ClinicMembershipRole } from '../organizacion/entities/clinic-membership-role.entity';
+import { ClinicRole } from '../organizacion/entities/clinic-role.entity';
+import { UserPlatformRole } from '../identidad/entities/user-platform-role.entity';
+import { evaluateEmployeeMembershipRevocation } from '../organizacion/membership-revocation-policy';
 import { Usuario } from '../gestion/usuarios/entities/usuario.entity';
 import { SecurityEventsService } from '../identidad/security-events.service';
 import { ClinicPersona } from './entities/clinic-persona.entity';
@@ -62,6 +66,16 @@ export const EMPLOYEE_ERRORS = {
     code: 'EMPLOYEE_REVOKE_DECISION_REQUIRED',
     message:
       'Este empleado tiene acceso activo en esta clínica. Indicá explícitamente si querés revocar también su acceso (revoke_membership).',
+  },
+  revokeSelfForbidden: {
+    code: 'EMPLOYEE_REVOKE_SELF_FORBIDDEN',
+    message:
+      'No podés revocar tu propia membresía desde Empleados. Podés desactivar solo la ficha laboral o gestionarlo desde Plataforma.',
+  },
+  revokeProtectedRole: {
+    code: 'EMPLOYEE_REVOKE_PROTECTED_ROLE',
+    message:
+      'Desde Empleados solo se puede revocar acceso de personal administrativo (Recepción). Odontólogos, administradores de clínica y cuentas de plataforma deben gestionarse desde Plataforma.',
   },
 } as const;
 
@@ -315,6 +329,43 @@ export class EmployeesService {
             );
           }
           if (revokeMembership) {
+            // N-01: política centralizada — nunca autorrevocación, nunca roles de
+            // plataforma, y solo membresías cuyos roles activos sean administrativos.
+            const platformRoles = await m
+              .getRepository(UserPlatformRole)
+              .find({
+                where: { user_id: membership.user_id, status: 'active' },
+                take: 1,
+              });
+            const activeRoleRows = await m
+              .getRepository(ClinicMembershipRole)
+              .find({
+                where: {
+                  clinic_id: clinicId,
+                  membership_id: membership.id,
+                  status: 'active',
+                },
+              });
+            const activeRoleIds = activeRoleRows.map((r) => r.clinic_role_id);
+            const activeRoles = activeRoleIds.length
+              ? await m.getRepository(ClinicRole).find({
+                  where: { id: In(activeRoleIds) },
+                })
+              : [];
+            const decision = evaluateEmployeeMembershipRevocation({
+              actorUserId,
+              targetUserId: membership.user_id,
+              hasPlatformRole: platformRoles.length > 0,
+              activeClinicRoleCodes: activeRoles.map((r) => r.code),
+            });
+            if (!decision.allowed) {
+              throw new ForbiddenException(
+                decision.reason === 'self'
+                  ? EMPLOYEE_ERRORS.revokeSelfForbidden
+                  : EMPLOYEE_ERRORS.revokeProtectedRole,
+              );
+            }
+
             const at = new Date();
             await memRepo.update(
               { id: membership.id, clinic_id: clinicId },
