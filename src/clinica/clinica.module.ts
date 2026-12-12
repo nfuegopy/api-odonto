@@ -4,6 +4,7 @@ import { OrganizacionModule } from '../organizacion/organizacion.module';
 import { ClinicPersona } from './entities/clinic-persona.entity';
 import { Paciente } from './entities/paciente.entity';
 import { Profesional } from './entities/profesional.entity';
+import { ClinicEmployee } from '../organizacion/entities/clinic-employee.entity';
 import { Turno } from './entities/turno.entity';
 import { ClinicAgendaSettings } from './entities/clinic-agenda-settings.entity';
 import { ProfesionalHorario } from './entities/profesional-horario.entity';
@@ -27,11 +28,13 @@ import { ClinicTreatmentsController } from './treatments.controller';
 import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
+import { EmployeesService } from './employees.service';
 import { AppointmentsService } from './appointments.service';
 import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
 import {
   ClinicAgendaSettingsController,
   ClinicAppointmentsController,
+  ClinicEmployeesController,
   ClinicPatientsController,
   ClinicPersonasController,
   ClinicProfessionalsController,
@@ -51,6 +54,7 @@ import {
       ClinicPersona,
       Paciente,
       Profesional,
+      ClinicEmployee,
       Turno,
       ClinicAgendaSettings,
       ProfesionalHorario,
@@ -70,6 +74,7 @@ import {
     ClinicPersonasController,
     ClinicPatientsController,
     ClinicProfessionalsController,
+    ClinicEmployeesController,
     ClinicAppointmentsController,
     ClinicSchedulesController,
     ClinicAgendaSettingsController,
@@ -81,6 +86,7 @@ import {
     PersonasService,
     PatientsService,
     ProfessionalsService,
+    EmployeesService,
     AppointmentsService,
     ScheduleService,
     ClinicalRecordsService,

@@ -25,6 +25,7 @@ import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
 import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
+import { EmployeesService } from './employees.service';
 import {
   AppointmentsService,
   type AppointmentScope,
@@ -48,12 +49,14 @@ import {
   CancelAppointmentDto,
   CandidatesQueryDto,
   CreateAppointmentDto,
+  CreateEmployeeDto,
   CreatePatientDto,
   CreateProfessionalDto,
   ListQueryDto,
   RescheduleAppointmentDto,
   ScheduleDto,
   StatusDto,
+  UpdateEmployeeDto,
   UpdatePatientDto,
   UpdateProfessionalDto,
 } from './dto/clinica.dto';
@@ -543,5 +546,62 @@ export class ClinicRecordsController {
       dto.motivo,
       this.actor(ctx, u),
     );
+  }
+}
+
+/**
+ * Empleados de la clínica del contexto (recepción, asistentes, personal).
+ * Reutiliza permisos administrativos existentes (no toca permisos clínicos):
+ * - lectura: `clinic.members.read`
+ * - escritura: `clinic.professionals.write` (solo `clinic_admin`)
+ */
+@Controller('clinic/employees')
+@UseGuards(JwtAuthGuard, ClinicContextGuard)
+@UseInterceptors(ClinicSchemaMissingInterceptor)
+export class ClinicEmployeesController {
+  constructor(private readonly employees: EmployeesService) {}
+
+  @Get()
+  @RequireClinicPermission('clinic.members.read')
+  list(@CurrentClinic() ctx: ClinicContext, @Query() q: ListQueryDto) {
+    return this.employees.list(ctx.clinic_id, q);
+  }
+
+  @Get(':id')
+  @RequireClinicPermission('clinic.members.read')
+  get(@CurrentClinic() ctx: ClinicContext, @id('id') employeeId: number) {
+    return this.employees.get(ctx.clinic_id, employeeId);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @RequireClinicPermission(P.professionalsWrite)
+  create(
+    @CurrentClinic() ctx: ClinicContext,
+    @Body() dto: CreateEmployeeDto,
+    @CurrentUser() u: User,
+  ) {
+    return this.employees.create(ctx.clinic_id, dto, u.id);
+  }
+
+  @Patch(':id')
+  @RequireClinicPermission(P.professionalsWrite)
+  update(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') employeeId: number,
+    @Body() dto: UpdateEmployeeDto,
+  ) {
+    return this.employees.update(ctx.clinic_id, employeeId, dto);
+  }
+
+  @Post(':id/status')
+  @HttpCode(HttpStatus.OK)
+  @RequireClinicPermission(P.professionalsWrite)
+  setStatus(
+    @CurrentClinic() ctx: ClinicContext,
+    @id('id') employeeId: number,
+    @Body() dto: StatusDto,
+  ) {
+    return this.employees.setStatus(ctx.clinic_id, employeeId, dto.status);
   }
 }

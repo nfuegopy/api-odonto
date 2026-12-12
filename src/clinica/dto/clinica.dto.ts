@@ -419,3 +419,73 @@ export class AvailabilityQueryDto {
   @Max(480)
   duracion_min?: number;
 }
+
+/**
+ * Empleados de clínica (recepción, asistentes, personal).
+ * `persona_id` reutiliza una persona existente de la MISMA clínica; si no se indica,
+ * se debe enviar `persona` para crearla en `clinic_personas`.
+ * `membership_id` es opcional y no concede roles ni acceso automáticamente.
+ */
+export class CreateEmployeeDto {
+  @ValidateIf((o: CreateEmployeeDto) => !o.persona_id)
+  @ValidateNested()
+  @Type(() => PersonaDataDto)
+  persona?: PersonaDataDto;
+
+  @ValidateIf((o: CreateEmployeeDto) => !o.persona)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  persona_id?: number;
+
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  @Matches(/^[A-Za-z0-9._-]+$/, {
+    message: 'employee_code: solo letras, números, guion, punto o guion bajo.',
+  })
+  employee_code: string;
+
+  @Transform(trimOrNull)
+  @ValidateIf(optional)
+  @IsString()
+  @MaxLength(150)
+  display_name?: string | null;
+
+  @ValidateIf(optional)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  membership_id?: number | null;
+}
+
+export class UpdateEmployeeDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PersonaDataDto)
+  persona?: PersonaDataDto;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  @Matches(/^[A-Za-z0-9._-]+$/, {
+    message: 'employee_code: solo letras, números, guion, punto o guion bajo.',
+  })
+  employee_code?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  display_name?: string;
+
+  @ValidateIf((_, v) => v !== undefined && v !== null)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  membership_id?: number | null;
+}

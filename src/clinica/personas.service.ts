@@ -8,6 +8,7 @@ import { Brackets, DataSource, EntityManager } from 'typeorm';
 import { ClinicPersona } from './entities/clinic-persona.entity';
 import { Paciente } from './entities/paciente.entity';
 import { Profesional } from './entities/profesional.entity';
+import { ClinicEmployee } from '../organizacion/entities/clinic-employee.entity';
 import type { CandidatesQueryDto, PersonaDataDto } from './dto/clinica.dto';
 
 export interface PublicPersona {
@@ -226,11 +227,14 @@ export class PersonasService {
   async withRoles(clinicId: number, personas: ClinicPersona[]) {
     if (!personas.length) return [];
     const ids = personas.map((p) => p.id);
-    const [pacientes, profesionales] = await Promise.all([
+    const [pacientes, profesionales, empleados] = await Promise.all([
       this.ds.getRepository(Paciente).find({
         where: ids.map((id) => ({ clinic_id: clinicId, persona_id: id })),
       }),
       this.ds.getRepository(Profesional).find({
+        where: ids.map((id) => ({ clinic_id: clinicId, persona_id: id })),
+      }),
+      this.ds.getRepository(ClinicEmployee).find({
         where: ids.map((id) => ({ clinic_id: clinicId, persona_id: id })),
       }),
     ]);
@@ -239,6 +243,7 @@ export class PersonasService {
       paciente_id: pacientes.find((x) => x.persona_id === p.id)?.id ?? null,
       profesional_id:
         profesionales.find((x) => x.persona_id === p.id)?.id ?? null,
+      empleado_id: empleados.find((x) => x.persona_id === p.id)?.id ?? null,
     }));
   }
 }
