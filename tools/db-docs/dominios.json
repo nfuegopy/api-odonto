@@ -1,0 +1,298 @@
+{
+  "_nota": "Único insumo MANUAL del explorador: dominio funcional, función y clasificación de cada tabla. Todo lo estructural (columnas, claves, índices, relaciones, aislamiento por clinic_id) se calcula desde MySQL y el código. Si aparece una tabla nueva sin entrada aquí, el generador la marca como 'sin clasificar'.",
+  "dominios": [
+    {
+      "id": "identidad",
+      "nombre": "Identidad y autenticación",
+      "color": "#4f6bed",
+      "modulos": [
+        "src/auth",
+        "src/identidad",
+        "src/gestion"
+      ],
+      "descripcion": "Cuentas de usuario globales, persona heredada de la cuenta, tokens de sesión, recuperación y verificación de correo, roles de plataforma y auditoría de seguridad."
+    },
+    {
+      "id": "referenciales",
+      "nombre": "Referenciales",
+      "color": "#7a7f8a",
+      "modulos": [
+        "src/referenciales"
+      ],
+      "descripcion": "Catálogos heredados globales: geografía (países, departamentos, ciudades) y tipos de documento."
+    },
+    {
+      "id": "organizacion",
+      "nombre": "Organización y multitenancy",
+      "color": "#0e8a7e",
+      "modulos": [
+        "src/organizacion"
+      ],
+      "descripcion": "Clínicas (raíz del tenant), membresías multirrol, catálogo global de roles y permisos clínicos, empleados e invitaciones."
+    },
+    {
+      "id": "personas",
+      "nombre": "Pacientes y profesionales",
+      "color": "#c2410c",
+      "modulos": [
+        "src/clinica"
+      ],
+      "descripcion": "Persona por clínica (clinic_personas) y sus roles: paciente y profesional. La tabla global personas no se usa para esto."
+    },
+    {
+      "id": "agenda",
+      "nombre": "Agenda",
+      "color": "#b45309",
+      "modulos": [
+        "src/clinica"
+      ],
+      "descripcion": "Turnos, horarios semanales por profesional y configuración de agenda por clínica."
+    },
+    {
+      "id": "ficha",
+      "nombre": "Ficha clínica",
+      "color": "#be123c",
+      "modulos": [
+        "src/clinica"
+      ],
+      "descripcion": "Antecedentes médicos del paciente y consultas odontológicas (datos clínicos N5)."
+    },
+    {
+      "id": "odontograma",
+      "nombre": "Odontograma",
+      "color": "#7c3aed",
+      "modulos": [
+        "src/clinica"
+      ],
+      "descripcion": "Odontograma FDI por paciente con historial append-only y catálogo global de hallazgos."
+    },
+    {
+      "id": "tratamientos",
+      "nombre": "Diagnósticos, planes y presupuestos",
+      "color": "#15803d",
+      "modulos": [
+        "src/clinica"
+      ],
+      "descripcion": "Diagnósticos, planes de tratamiento con presupuesto en PYG, ítems de procedimiento, versiones inmutables y catálogo global de procedimientos. No es facturación."
+    },
+    {
+      "id": "infraestructura",
+      "nombre": "Infraestructura",
+      "color": "#525252",
+      "modulos": [
+        "src/database"
+      ],
+      "descripcion": "Tablas técnicas de TypeORM."
+    }
+  ],
+  "tablas": {
+    "usuarios": {
+      "dominio": "identidad",
+      "clase": "identidad global",
+      "funcion": "Cuenta de acceso global (correo normalizado, hash de contraseña, estado de cuenta y versiones email/authz). Una cuenta puede pertenecer a varias clínicas mediante membresías."
+    },
+    "personas": {
+      "dominio": "identidad",
+      "clase": "identidad global",
+      "funcion": "Persona heredada asociada a la cuenta de usuario (nombre, apellido, ciudad). Global y fuera del modelo clínico: los pacientes y profesionales usan clinic_personas."
+    },
+    "persona_documentos": {
+      "dominio": "identidad",
+      "clase": "identidad global",
+      "funcion": "Documentos de identidad de la persona heredada (número y tipo)."
+    },
+    "roles": {
+      "dominio": "identidad",
+      "clase": "catálogo global",
+      "funcion": "Roles heredados de la cuenta (usuarios.rol_id, hoy opcional). No intervienen en la autorización clínica."
+    },
+    "refresh_tokens": {
+      "dominio": "identidad",
+      "clase": "identidad global",
+      "funcion": "Tokens de renovación de sesión; se guarda solo el hash SHA-256 (migración 08)."
+    },
+    "password_reset_tokens": {
+      "dominio": "identidad",
+      "clase": "identidad global",
+      "funcion": "Tokens de recuperación de contraseña; solo hash, con vencimiento y uso único."
+    },
+    "email_verification_tokens": {
+      "dominio": "identidad",
+      "clase": "identidad global",
+      "funcion": "Tokens de verificación de correo para cuentas pendientes; solo hash."
+    },
+    "platform_roles": {
+      "dominio": "identidad",
+      "clase": "catálogo global",
+      "funcion": "Catálogo de roles de plataforma (p. ej. platform_admin). Separado de los roles clínicos."
+    },
+    "user_platform_roles": {
+      "dominio": "identidad",
+      "clase": "identidad global",
+      "funcion": "Asignación de roles de plataforma a cuentas, con estado y revocación."
+    },
+    "security_events": {
+      "dominio": "identidad",
+      "clase": "auditoría",
+      "funcion": "Auditoría append-only de eventos de seguridad (invitaciones, roles, membresías, vistas del odontograma). Clínica opcional; solo ids, nunca texto clínico ni secretos."
+    },
+    "paises": {
+      "dominio": "referenciales",
+      "clase": "catálogo global",
+      "funcion": "Países con código de aplicación y código oficial."
+    },
+    "departamentos": {
+      "dominio": "referenciales",
+      "clase": "catálogo global",
+      "funcion": "Departamentos (o capital) de un país."
+    },
+    "ciudades": {
+      "dominio": "referenciales",
+      "clase": "catálogo global",
+      "funcion": "Ciudades de un departamento. Vacía en test: la ciudad del paciente es texto libre."
+    },
+    "tipos_documento": {
+      "dominio": "referenciales",
+      "clase": "catálogo global",
+      "funcion": "Tipos de documento heredados. Vacía en test: clinic_personas usa códigos fijos (ci, pasaporte, extranjero, otro)."
+    },
+    "clinics": {
+      "dominio": "organizacion",
+      "clase": "raíz del tenant",
+      "funcion": "Clínica: raíz del aislamiento multitenancy. Toda tabla por clínica referencia clinics.id mediante clinic_id."
+    },
+    "clinic_roles": {
+      "dominio": "organizacion",
+      "clase": "catálogo global",
+      "funcion": "Catálogo global de roles de clínica (clinic_admin, dentist, staff_future)."
+    },
+    "clinic_permissions": {
+      "dominio": "organizacion",
+      "clase": "catálogo global",
+      "funcion": "Catálogo global de permisos clínicos (p. ej. clinic.patients.read, clinic.records.write)."
+    },
+    "clinic_role_permissions": {
+      "dominio": "organizacion",
+      "clase": "catálogo global",
+      "funcion": "Matriz global rol → permiso, igual para todas las clínicas."
+    },
+    "clinic_memberships": {
+      "dominio": "organizacion",
+      "clase": "por clínica",
+      "funcion": "Pertenencia de una cuenta a una clínica, con estado (active, suspended, revoked) y authz_version para invalidar sesiones."
+    },
+    "clinic_membership_roles": {
+      "dominio": "organizacion",
+      "clase": "por clínica",
+      "funcion": "Roles asignados a una membresía (multirrol). Los permisos efectivos son la unión."
+    },
+    "clinic_employees": {
+      "dominio": "organizacion",
+      "clase": "por clínica",
+      "funcion": "Empleado de la clínica con código propio y membresía opcional (un empleado puede no tener acceso)."
+    },
+    "clinic_invitations": {
+      "dominio": "organizacion",
+      "clase": "por clínica",
+      "funcion": "Invitación por correo a una clínica (único alta de cuentas). Solo hash del token; una pendiente por clínica y correo."
+    },
+    "clinic_invitation_roles": {
+      "dominio": "organizacion",
+      "clase": "por clínica",
+      "funcion": "Roles que otorgará la invitación al aceptarse."
+    },
+    "clinic_personas": {
+      "dominio": "personas",
+      "clase": "por clínica",
+      "funcion": "Identidad civil dentro de una clínica (nombre, documento, contacto). Sin datos clínicos. El mismo documento puede repetirse entre clínicas, no dentro de una."
+    },
+    "pacientes": {
+      "dominio": "personas",
+      "clase": "por clínica",
+      "funcion": "Rol paciente de una persona de la clínica (1:0..1): número de ficha y responsable legal opcional de la misma clínica."
+    },
+    "profesionales": {
+      "dominio": "personas",
+      "clase": "por clínica",
+      "funcion": "Rol profesional de una persona de la clínica (1:0..1): matrícula, especialidad y membresía opcional para acceder."
+    },
+    "turnos": {
+      "dominio": "agenda",
+      "clase": "por clínica",
+      "funcion": "Turno de un paciente con un profesional de la misma clínica, en UTC. La no superposición la garantiza el servicio con bloqueos."
+    },
+    "profesional_horarios": {
+      "dominio": "agenda",
+      "clase": "por clínica",
+      "funcion": "Bloques semanales de atención por profesional (día ISO y hora local de la clínica)."
+    },
+    "clinic_agenda_settings": {
+      "dominio": "agenda",
+      "clase": "por clínica",
+      "funcion": "Configuración de agenda de la clínica (una fila por clínica): duración por defecto, paso de grilla y desplazamiento UTC fijo."
+    },
+    "paciente_antecedentes": {
+      "dominio": "ficha",
+      "clase": "por clínica",
+      "funcion": "Antecedentes médicos relevantes del paciente (uno por paciente): condiciones de catálogo en JSON, alergias, medicación."
+    },
+    "consultas": {
+      "dominio": "ficha",
+      "clase": "por clínica",
+      "funcion": "Consulta odontológica: paciente, profesional y turno opcional de la misma clínica. Sin borrado físico (anulación con motivo)."
+    },
+    "dental_finding_types": {
+      "dominio": "odontograma",
+      "clase": "catálogo global",
+      "funcion": "Catálogo global de hallazgos del odontograma (alcance pieza/superficie, categoría, color, ausencia)."
+    },
+    "odontogramas": {
+      "dominio": "odontograma",
+      "clase": "por clínica",
+      "funcion": "Odontograma del paciente (uno por paciente) con tipo de dentición. Ancla de bloqueo de cada transacción."
+    },
+    "odontograma_registros": {
+      "dominio": "odontograma",
+      "clase": "por clínica",
+      "funcion": "Historial append-only por pieza FDI y superficie. Un hallazgo deja de estar vigente como superseded o corrected."
+    },
+    "procedure_catalog": {
+      "dominio": "tratamientos",
+      "clase": "catálogo global",
+      "funcion": "Catálogo global de procedimientos: precio sugerido en PYG, requisitos de pieza/superficie y hallazgo resultante."
+    },
+    "diagnosticos": {
+      "dominio": "tratamientos",
+      "clase": "por clínica",
+      "funcion": "Diagnóstico del paciente, con pieza/superficie y hallazgo del odontograma opcionales."
+    },
+    "planes_tratamiento": {
+      "dominio": "tratamientos",
+      "clase": "por clínica",
+      "funcion": "Plan de tratamiento y presupuesto en PYG (descuento con motivo, total) con estado y versión vigente."
+    },
+    "plan_items": {
+      "dominio": "tratamientos",
+      "clase": "por clínica",
+      "funcion": "Procedimiento del plan: etapa, orden, pieza/superficie, precio, estado, turno/consulta y registro de odontograma resultante."
+    },
+    "plan_versiones": {
+      "dominio": "tratamientos",
+      "clase": "por clínica",
+      "funcion": "Instantánea inmutable (JSON) del plan y su presupuesto en cada cambio importante."
+    },
+    "migrations": {
+      "dominio": "infraestructura",
+      "clase": "infraestructura",
+      "funcion": "Registro de migraciones aplicadas que mantiene TypeORM. No tiene entidad."
+    }
+  },
+  "observacionesManuales": [
+    {
+      "tabla": "menu_rol",
+      "severidad": "alta",
+      "fecha": "2026-12-12",
+      "detalle": "Revisado a mano: MenuRolGuard (src/common/guards/menu-rol.guard.ts) consulta menu_rol mediante DataSource y protege los controladores heredados personas, persona-documentos y usuarios (Admin). Si el usuario no tiene rol heredado (usuarios.rol_id NULL, permitido desde la migración 02) responde 403 antes de consultar; si tiene rol_id, la consulta a una tabla inexistente produce un error 500 (ER_NO_SUCH_TABLE). No afecta a los módulos clínicos ni de organización, que usan permisos por clínica. No se corrigió: requiere decisión del propietario (crear las tablas heredadas o retirar esos módulos/guard)."
+    }
+  ]
+}

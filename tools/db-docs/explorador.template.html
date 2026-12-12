@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:;">
+<meta name="robots" content="noindex, nofollow">
+<title>Modelo de datos · Sistema Odontológico</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2330; --muted: #5d6677; --line: #dfe3ea; --soft: #eef1f5;
+  --accent: #2456d6; --accent-soft: #e6edfc; --ok: #13795b; --warn: #a45a00; --bad: #b42318; --info: #5d6677;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+  --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171d; --panel: #1b1f27; --ink: #e5e8ee; --muted: #9aa3b2; --line: #2d333f; --soft: #232833;
+    --accent: #7aa2ff; --accent-soft: #1f2a44; --ok: #4cc79a; --warn: #f0a94b; --bad: #ff7b72; --info: #9aa3b2; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); }
+a { color: var(--accent); text-decoration: none; cursor: pointer; }
+a:hover { text-decoration: underline; }
+code, pre, .mono { font-family: var(--mono); font-size: 12.5px; }
+header.top { display: flex; align-items: center; gap: 18px; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header.top h1 { font-size: 16px; margin: 0; font-weight: 650; white-space: nowrap; }
+header.top .origen { color: var(--muted); font-size: 12px; }
+header.top .stats { margin-left: auto; display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; justify-content: flex-end; }
+header.top .stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+#app { display: grid; grid-template-columns: 300px 1fr; height: calc(100% - 53px); }
+aside { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+aside .busqueda { padding: 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+input[type=search], select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
+input[type=search]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+aside .lista { overflow: auto; padding: 6px 0 20px; }
+aside .grupo { padding: 10px 14px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+aside .item { display: flex; align-items: baseline; gap: 8px; padding: 4px 14px 4px 20px; cursor: pointer; }
+aside .item:hover { background: var(--soft); }
+aside .item.activo { background: var(--accent-soft); }
+aside .item .n { font-family: var(--mono); font-size: 12.5px; }
+aside .item .c { margin-left: auto; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+aside .item .hit { display: block; color: var(--muted); font-size: 11px; font-family: var(--mono); }
+.punto { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+nav.tabs { display: flex; gap: 2px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+nav.tabs a { padding: 10px 14px; color: var(--muted); border-bottom: 2px solid transparent; }
+nav.tabs a.activo { color: var(--ink); border-bottom-color: var(--accent); text-decoration: none; }
+.vista { flex: 1; min-height: 0; overflow: auto; }
+.vista.der { overflow: hidden; display: flex; flex-direction: column; }
+.contenido { padding: 20px 26px 60px; max-width: 1200px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.toolbar select { width: auto; }
+.toolbar label { display: inline-flex; gap: 5px; align-items: center; font-size: 12.5px; color: var(--muted); }
+button { font: inherit; padding: 6px 11px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; cursor: pointer; }
+button:hover { background: var(--soft); }
+.sep { width: 1px; height: 22px; background: var(--line); }
+#lienzo { flex: 1; position: relative; min-height: 0; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; }
+#lienzo svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+#lienzo svg.arrastrando { cursor: grabbing; }
+.leyenda { position: absolute; right: 12px; bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 11.5px; color: var(--muted); display: grid; gap: 3px; }
+.leyenda summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+.leyenda i { display: inline-block; width: 22px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.info-sel { position: absolute; right: 12px; top: 12px; width: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.info-sel h3 { margin: 0 0 4px; font: 600 14px var(--mono); }
+.info-sel p { margin: 4px 0; color: var(--muted); }
+g.tabla rect.cuerpo { fill: var(--panel); stroke: var(--line); }
+g.tabla rect.cab { stroke: none; }
+g.tabla text { font: 12px var(--mono); fill: var(--ink); }
+g.tabla text.titulo { font-weight: 650; fill: #fff; }
+g.tabla text.tipo { fill: var(--muted); font-size: 11px; }
+g.tabla text.k { font-size: 10px; font-weight: 700; }
+g.tabla.externa rect.cuerpo { stroke-dasharray: 4 3; }
+g.tabla { cursor: pointer; }
+g.tabla.atenuada, path.rel.atenuada, text.card.atenuada { opacity: .15; }
+g.tabla.sel rect.cuerpo { stroke: var(--accent); stroke-width: 2.5; }
+g.tabla.coincide rect.cuerpo { stroke: var(--warn); stroke-width: 3; }
+path.rel { fill: none; stroke-width: 1.4; }
+path.rel.misma-clinica { stroke: #0e8a7e; }
+path.rel.tenant { stroke: #8a93a3; stroke-dasharray: 2 3; }
+path.rel.a-compartida, path.rel.global, path.rel.compartida-a-clinica { stroke: #6b7fb3; }
+path.rel.alerta { stroke: var(--bad); stroke-width: 2; }
+path.rel.opcional { stroke-dasharray: 6 4; }
+path.rel.resaltada { stroke-width: 2.6; }
+text.card { font: 600 10.5px var(--mono); fill: var(--muted); }
+rect.cluster { fill: var(--soft); stroke: var(--line); }
+text.cluster { font: 600 13px var(--sans); fill: var(--muted); }
+h2 { font-size: 20px; margin: 0 0 4px; }
+h2 .mono { font-size: 20px; }
+h3 { font-size: 15px; margin: 26px 0 8px; }
+.sub { color: var(--muted); margin: 0 0 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; background: var(--soft); border: 1px solid var(--line); }
+.meta { display: grid; grid-template-columns: 170px 1fr; gap: 4px 14px; font-size: 13px; margin: 10px 0; }
+.meta dt { color: var(--muted); }
+.meta dd { margin: 0; }
+table.grid { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.grid th, table.grid td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.grid th { font-weight: 600; color: var(--muted); font-size: 12px; background: var(--panel); position: sticky; top: 0; }
+table.grid tr:hover td { background: var(--soft); }
+.k { display: inline-block; padding: 0 5px; border-radius: 4px; font: 700 10.5px var(--mono); margin-right: 3px; }
+.k.PK { background: #fdf0c4; color: #7a5b00; } .k.FK { background: #dceefe; color: #0b4f8a; } .k.UK { background: #e3f5e9; color: #146c3a; }
+@media (prefers-color-scheme: dark) { .k.PK { background: #4a3b00; color: #ffd866; } .k.FK { background: #0d3557; color: #8cc8ff; } .k.UK { background: #12432a; color: #7fe0a6; } }
+pre.ddl { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow: auto; white-space: pre; line-height: 1.5; }
+.sev { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
+.sev.alta { background: #fde4e1; color: var(--bad); } .sev.media { background: #fdf0dc; color: var(--warn); }
+.sev.baja { background: var(--accent-soft); color: var(--accent); } .sev.informativa { background: var(--soft); color: var(--info); }
+@media (prefers-color-scheme: dark) { .sev.alta { background: #4a1d1a; } .sev.media { background: #4a3313; } }
+.aviso { border-left: 3px solid var(--warn); background: var(--panel); padding: 8px 12px; margin: 10px 0; border-radius: 0 6px 6px 0; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 12px 0 20px; }
+.tarjeta { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.tarjeta b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.tarjeta span { color: var(--muted); font-size: 12px; }
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.filtros select, .filtros input { width: auto; min-width: 180px; }
+.vacio { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Modelo de datos · Sistema Odontológico</h1>
+  <span class="origen" id="origen"></span>
+  <div class="stats" id="stats"></div>
+</header>
+<div id="app">
+  <aside>
+    <div class="busqueda">
+      <input type="search" id="buscar" placeholder="Buscar tabla, columna o función  ( / )" autocomplete="off">
+      <select id="filtroDominio"></select>
+    </div>
+    <div class="lista" id="lista"></div>
+  </aside>
+  <main>
+    <nav class="tabs" id="tabs">
+      <a data-v="der">DER</a><a data-v="tabla">Tabla</a><a data-v="multitenancy">Multitenancy</a><a data-v="consistencia">Consistencia</a><a data-v="migraciones">Migraciones</a><a data-v="ayuda">Ayuda</a>
+    </nav>
+    <section class="vista der" id="v-der">
+      <div class="toolbar">
+        <select id="derDominio" title="Vista del DER"></select>
+        <select id="derModo" title="Columnas visibles">
+          <option value="claves">Columnas clave (PK, FK, UK)</option>
+          <option value="todas">Todas las columnas</option>
+          <option value="nombres">Solo nombres</option>
+        </select>
+        <span class="sep"></span>
+        <label><input type="checkbox" id="verTenant"> FK a clinics</label>
+        <label><input type="checkbox" id="verAuditoria"> FK de auditoría a usuarios (*_by)</label>
+        <span class="sep"></span>
+        <button id="zMas" title="Acercar">+</button><button id="zMenos" title="Alejar">−</button><button id="zAjustar">Ajustar</button>
+        <button id="reDiseno" title="Descarta las posiciones movidas a mano en esta vista">Restablecer diseño</button>
+        <button id="descargarSvg">Descargar SVG</button>
+      </div>
+      <div id="lienzo">
+        <svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="viewport"></g></svg>
+        <details class="leyenda" open><summary>Leyenda</summary>
+          <div><i style="border-color:#0e8a7e"></i>FK compuesta con clinic_id (misma clínica)</div>
+          <div><i style="border-color:#6b7fb3"></i>FK a tabla compartida</div>
+          <div><i style="border-color:#8a93a3;border-top-style:dotted"></i>FK al tenant (clinics)</div>
+          <div><i style="border-color:#888;border-top-style:dashed"></i>FK opcional (nullable)</div>
+          <div><i style="border-color:#b42318"></i>FK simple entre tablas por clínica</div>
+          <div>Cardinalidad junto a cada extremo: 1 · 0..1 · N</div>
+        </details>
+        <div class="info-sel" id="infoSel" hidden></div>
+      </div>
+    </section>
+    <section class="vista" id="v-tabla"><div class="contenido" id="detalle"></div></section>
+    <section class="vista" id="v-multitenancy"><div class="contenido" id="multitenancy"></div></section>
+    <section class="vista" id="v-consistencia"><div class="contenido" id="consistencia"></div></section>
+    <section class="vista" id="v-migraciones"><div class="contenido" id="migraciones"></div></section>
+    <section class="vista" id="v-ayuda"><div class="contenido" id="ayuda"></div></section>
+  </main>
+</div>
+<script>
+'use strict';
+const M = /*__MODELO__*/null;
+const $ = (s, r = document) => r.querySelector(s);
+const h = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const T = Object.fromEntries(M.tablas.map((t) => [t.nombre, t]));
+const D = Object.fromEntries(M.dominios.map((d) => [d.id, d]));
+const SVGNS = 'http://www.w3.org/2000/svg';
+const estado = { vista: 'der', tabla: null, derDominio: 'todos', seleccion: null };
+const colorTenancy = { raiz: '#7c3aed', clinica: '#0e8a7e', 'clinica-opcional': '#5fb3a9', 'clinica-sin-fk': '#b42318', compartida: '#8a93a3' };
+const esAuditoria = (r) => r.padre === 'usuarios' && r.columnas.every((c) => /_by$/.test(c));
+const claves = (c) => [c.pk && 'PK', c.fk.length && 'FK', c.unico && 'UK'].filter(Boolean);
+const enlaceTabla = (n) => `<a data-tabla="${h(n)}" class="mono">${h(n)}</a>`;
+
+// ------------------------------------------------------------ encabezado y filtros
+$('#origen').textContent = `${M.origen.base} · ${M.origen.servidor} · extraído ${M.origen.extraidoEn.replace('T', ' ').slice(0, 16)} UTC`;
+const R = M.resumen;
+$('#stats').innerHTML = [['tablas', R.tablas], ['columnas', R.columnas], ['relaciones', R.relaciones], ['índices', R.indices], ['CHECK', R.checks], ['entidades', R.entidades], ['migraciones', R.migraciones]]
+  .map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join('');
+$('#filtroDominio').innerHTML = `<option value="">Todos los dominios</option>` + M.dominios.filter((d) => d.tablas.length).map((d) => `<option value="${d.id}">${h(d.nombre)} (${d.tablas.length})</option>`).join('');
+$('#derDominio').innerHTML = `<option value="todos">DER completo (${M.tablas.length} tablas)</option>` + M.dominios.filter((d) => d.tablas.length).map((d) => `<option value="${d.id}">${h(d.nombre)}</option>`).join('');
+
+// ------------------------------------------------------------ lista lateral
+function renderLista() {
+  const q = $('#buscar').value.trim().toLowerCase();
+  const dom = $('#filtroDominio').value;
+  let html = '';
+  for (const d of M.dominios) {
+    if (dom && d.id !== dom) continue;
+    const items = d.tablas.map((n) => T[n]).map((t) => {
+      if (!q) return { t };
+      const cols = t.columnas.filter((c) => c.nombre.toLowerCase().includes(q)).map((c) => c.nombre);
+      const enNombre = t.nombre.toLowerCase().includes(q), enFuncion = t.funcion.toLowerCase().includes(q);
+      return enNombre || enFuncion || cols.length ? { t, cols: enNombre ? [] : cols, enFuncion: !enNombre && !cols.length && enFuncion } : null;
+    }).filter(Boolean);
+    if (!items.length) continue;
+    html += `<div class="grupo"><span class="punto" style="background:${d.color}"></span>${h(d.nombre)}</div>`;
+    for (const { t, cols, enFuncion } of items) {
+      html += `<div class="item${estado.tabla === t.nombre ? ' activo' : ''}" data-tabla="${h(t.nombre)}" title="${h(t.tenancy.etiqueta)}">
+        <span class="punto" style="background:${colorTenancy[t.tenancy.tipo]}"></span>
+        <span><span class="n">${h(t.nombre)}</span>${cols && cols.length ? `<span class="hit">columna: ${h(cols.slice(0, 3).join(', '))}${cols.length > 3 ? '…' : ''}</span>` : ''}${enFuncion ? '<span class="hit">coincide en la función</span>' : ''}</span>
+        <span class="c">${t.columnas.length}</span></div>`;
+    }
+  }
+  $('#lista').innerHTML = html || '<p class="vacio" style="padding:14px">Sin resultados.</p>';
+  if (estado.vista === 'der') resaltarBusqueda(q);
+}
+$('#buscar').addEventListener('input', renderLista);
+$('#filtroDominio').addEventListener('change', renderLista);
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#buscar').focus(); }
+  if (e.key === 'Escape') { estado.seleccion = null; aplicarSeleccion(); }
+});
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-tabla]');
+  if (a && !e.target.closest('svg')) { e.preventDefault(); location.hash = `#tabla/${a.dataset.tabla}`; }
+});
+
+// ------------------------------------------------------------ navegación por hash
+function irA() {
+  const [v, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
+  estado.vista = ['der', 'tabla', 'multitenancy', 'consistencia', 'migraciones', 'ayuda'].includes(v) ? v : 'der';
+  if (estado.vista === 'tabla') { if (arg && T[arg]) estado.tabla = arg; if (!estado.tabla) estado.tabla = M.tablas[0].nombre; }
+  if (estado.vista === 'der' && arg) {
+    const [dom, sel] = arg.split(':');
+    if (dom === 'todos' || D[dom]) estado.derDominio = dom;
+    estado.seleccion = sel && T[sel] ? sel : null;
+  }
+  for (const a of document.querySelectorAll('#tabs a')) {
+    a.classList.toggle('activo', a.dataset.v === estado.vista);
+    a.href = a.dataset.v === 'tabla' ? `#tabla/${estado.tabla || M.tablas[0].nombre}` : a.dataset.v === 'der' ? `#der/${estado.derDominio}` : `#${a.dataset.v}`;
+  }
+  for (const s of document.querySelectorAll('.vista')) s.hidden = s.id !== `v-${estado.vista}`;
+  if (estado.vista === 'der') { $('#derDominio').value = estado.derDominio; dibujarDer(); if (estado.seleccion) centrarEn(estado.seleccion); }
+  if (estado.vista === 'tabla') renderTabla(estado.tabla);
+  renderLista();
+}
+window.addEventListener('hashchange', irA);
+
+// ------------------------------------------------------------ DER: diseño
+const FILA = 18, CAB = 26, PAD = 8;
+function filasVisibles(t, modo, externa) {
+  if (modo === 'nombres') return [];
+  if (externa) return t.columnas.filter((c) => c.pk);
+  if (modo === 'todas') return t.columnas;
+  const f = t.columnas.filter((c) => claves(c).length);
+  return f.length < t.columnas.length ? [...f, { resto: t.columnas.length - f.length }] : f;
+}
+function medir(t, modo, externa) {
+  const filas = filasVisibles(t, modo, externa);
+  const ancho = Math.max(t.nombre.length * 8 + 30, ...filas.map((c) => (c.resto ? 120 : (c.nombre.length + c.tipo.length) * 7.3 + 78)), 170);
+  return { filas, w: Math.min(ancho, 360), h: CAB + filas.length * FILA + (filas.length ? PAD : 0) };
+}
+function rangos(nombres, rels) {
+  const set = new Set(nombres), padres = {};
+  for (const n of nombres) padres[n] = [];
+  for (const r of rels) if (set.has(r.hija) && set.has(r.padre) && r.hija !== r.padre) padres[r.hija].push(r.padre);
+  const memo = {};
+  const rango = (n, pila = new Set()) => {
+    if (memo[n] !== undefined) return memo[n];
+    if (pila.has(n)) return 0;
+    pila.add(n);
+    const v = padres[n].length ? 1 + Math.max(...padres[n].map((p) => rango(p, pila))) : 0;
+    pila.delete(n);
+    return (memo[n] = v);
+  };
+  nombres.forEach((n) => rango(n));
+  return { memo, padres };
+}
+function disenarBloque(nombres, rels, modo, externas, x0, y0) {
+  const { memo, padres } = rangos(nombres, rels);
+  const cols = [];
+  for (const n of nombres) (cols[memo[n]] = cols[memo[n]] || []).push(n);
+  const nodos = {};
+  let x = x0;
+  cols.forEach((col, i) => {
+    if (!col) return;
+    if (i > 0) col.sort((a, b) => prom(a) - prom(b));
+    let y = y0;
+    const anchos = [];
+    for (const n of col) {
+      const m = medir(T[n], modo, externas.has(n));
+      nodos[n] = { n, x, y, ...m, externa: externas.has(n) };
+      y += m.h + 26;
+      anchos.push(m.w);
+    }
+    x += Math.max(...anchos) + 110;
+  });
+  function prom(n) { const ys = padres[n].filter((p) => nodos[p]).map((p) => nodos[p].y); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 1e9; }
+  const xs = Object.values(nodos);
+  return { nodos, w: Math.max(...xs.map((v) => v.x + v.w)) - x0, h: Math.max(...xs.map((v) => v.y + v.h)) - y0 };
+}
+function disenar(vista, modo) {
+  if (vista !== 'todos') {
+    const propias = D[vista].tablas;
+    const set = new Set(propias);
+    // Entrantes desde otros dominios: se omiten las FK al tenant y las de auditoría (casi todas las tablas las tienen; ver pestaña Multitenancy).
+    const rels = M.relaciones.filter((r) => set.has(r.hija) || (set.has(r.padre) && r.aislamiento.tipo !== 'tenant' && !esAuditoria(r)));
+    const externas = new Set(rels.flatMap((r) => [r.hija, r.padre]).filter((n) => !set.has(n)));
+    return { nodos: disenarBloque([...propias, ...externas], rels, modo, externas, 0, 0).nodos, clusters: [], rels };
+  }
+  const nodos = {}, clusters = [];
+  let x = 0, y = 0, altoFila = 0;
+  const maxAncho = 3400;
+  for (const d of M.dominios.filter((d) => d.tablas.length)) {
+    const set = new Set(d.tablas);
+    const b = disenarBloque(d.tablas, M.relaciones.filter((r) => set.has(r.hija) && set.has(r.padre)), modo, new Set(), 0, 0);
+    if (x > 0 && x + b.w > maxAncho) { x = 0; y += altoFila + 90; altoFila = 0; }
+    for (const v of Object.values(b.nodos)) nodos[v.n] = { ...v, x: v.x + x + 24, y: v.y + y + 44 };
+    clusters.push({ d, x, y, w: b.w + 48, h: b.h + 68 });
+    x += b.w + 48 + 70;
+    altoFila = Math.max(altoFila, b.h + 68);
+  }
+  return { nodos, clusters, rels: M.relaciones };
+}
+
+// ------------------------------------------------------------ DER: dibujo
+let vp = { x: 20, y: 20, k: 1 }, actual = null;
+const claveDiseno = () => `der-pos:${estado.derDominio}:${$('#derModo').value}`;
+function el(tag, attrs, padre) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (padre) padre.appendChild(e); return e; }
+function dibujarDer(mantenerVista) {
+  const modo = $('#derModo').value;
+  const vista = estado.derDominio;
+  const completo = vista === 'todos';
+  if ($('#verTenant').dataset.vista !== vista) { $('#verTenant').checked = !completo; $('#verAuditoria').checked = !completo; $('#verTenant').dataset.vista = vista; }
+  actual = disenar(vista, modo);
+  try { const g = JSON.parse(localStorage.getItem(claveDiseno()) || '{}'); for (const n in g) if (actual.nodos[n]) Object.assign(actual.nodos[n], g[n]); } catch { /* sin almacenamiento local */ }
+  const verTenant = $('#verTenant').checked, verAud = $('#verAuditoria').checked;
+  actual.relsVisibles = actual.rels.filter((r) => actual.nodos[r.hija] && actual.nodos[r.padre] && (verTenant || r.aislamiento.tipo !== 'tenant') && (verAud || !esAuditoria(r)));
+  const g = $('#viewport');
+  g.innerHTML = '';
+  const capaC = el('g', {}, g), capaR = el('g', {}, g), capaT = el('g', {}, g);
+  for (const c of actual.clusters) {
+    el('rect', { class: 'cluster', x: c.x, y: c.y, width: c.w, height: c.h, rx: 12 }, capaC);
+    const t = el('text', { class: 'cluster', x: c.x + 16, y: c.y + 24 }, capaC); t.textContent = c.d.nombre;
+    el('rect', { x: c.x + 1, y: c.y + 1, width: 5, height: c.h - 2, rx: 2, fill: c.d.color }, capaC);
+  }
+  for (const n in actual.nodos) dibujarTabla(capaT, actual.nodos[n]);
+  actual.capaR = capaR;
+  dibujarRelaciones();
+  if (!mantenerVista) ajustar();
+  aplicarSeleccion();
+  resaltarBusqueda($('#buscar').value.trim().toLowerCase());
+}
+function dibujarTabla(capa, v) {
+  const t = T[v.n], d = D[t.dominio];
+  const g = el('g', { class: `tabla${v.externa ? ' externa' : ''}`, 'data-n': v.n, transform: `translate(${v.x},${v.y})` }, capa);
+  el('rect', { class: 'cuerpo', width: v.w, height: v.h, rx: 6 }, g);
+  el('rect', { class: 'cab', width: v.w, height: CAB, rx: 6, fill: v.externa ? '#8a93a3' : d.color }, g);
+  if (v.filas.length) el('rect', { class: 'cab', y: CAB - 6, width: v.w, height: 6, fill: v.externa ? '#8a93a3' : d.color }, g);
+  const ti = el('text', { class: 'titulo', x: 10, y: 17 }, g); ti.textContent = v.n;
+  el('circle', { cx: v.w - 12, cy: 13, r: 4.5, fill: colorTenancy[t.tenancy.tipo], stroke: '#fff', 'stroke-width': 1.2 }, g).appendChild(Object.assign(document.createElementNS(SVGNS, 'title'), { textContent: t.tenancy.etiqueta }));
+  v.filas.forEach((c, i) => {
+    const y = CAB + 4 + i * FILA + 13;
+    if (c.resto) { const r = el('text', { class: 'tipo', x: 10, y }, g); r.textContent = `… ${c.resto} columna(s) más`; return; }
+    const ks = claves(c);
+    let x = 8;
+    for (const k of ks) { const kt = el('text', { class: 'k', x, y, fill: k === 'PK' ? '#b07d00' : k === 'FK' ? '#2a76c6' : '#2a8a52' }, g); kt.textContent = k; x += 20; }
+    const nt = el('text', { x: Math.max(x, 8) + (ks.length ? 2 : 0), y }, g); nt.textContent = c.nombre + (c.nullable ? '?' : '');
+    const tt = el('text', { class: 'tipo', x: v.w - 8, y, 'text-anchor': 'end' }, g); tt.textContent = c.tipo.length > 22 ? c.tipo.slice(0, 21) + '…' : c.tipo;
+  });
+  v.g = g;
+}
+function ancla(v, columna) {
+  const i = v.filas.findIndex((c) => c.nombre === columna);
+  return i >= 0 ? v.y + CAB + 4 + i * FILA + 9 : v.y + CAB / 2;
+}
+function dibujarRelaciones() {
+  const capa = actual.capaR;
+  capa.innerHTML = '';
+  for (const r of actual.relsVisibles) {
+    const a = actual.nodos[r.hija], b = actual.nodos[r.padre];
+    const ya = ancla(a, r.columnas.find((c) => c !== 'clinic_id') || r.columnas[0]);
+    const yb = ancla(b, r.columnasRef.find((c) => c !== 'clinic_id') || r.columnasRef[0]);
+    let d, xa, xb, sa, sb;
+    if (r.autoreferencia) {
+      xa = a.x + a.w; const y2 = a.y + CAB / 2;
+      d = `M${xa},${ya} C${xa + 60},${ya} ${xa + 60},${y2} ${xa},${y2}`; xb = xa; sa = 1; sb = 1;
+    } else {
+      if (a.x > b.x + b.w) { xa = a.x; xb = b.x + b.w; sa = -1; sb = 1; }
+      else if (a.x + a.w < b.x) { xa = a.x + a.w; xb = b.x; sa = 1; sb = -1; }
+      else { xa = a.x + a.w; xb = b.x + b.w; sa = 1; sb = 1; }
+      const dx = Math.max(40, Math.abs(xb - xa) / 2);
+      d = `M${xa},${ya} C${xa + sa * dx},${ya} ${xb + sb * dx},${yb} ${xb},${yb}`;
+    }
+    const p = el('path', { d, class: `rel ${r.aislamiento.tipo}${r.opcional ? ' opcional' : ''}`, 'data-h': r.hija, 'data-p': r.padre }, capa);
+    p.appendChild(Object.assign(document.createElementNS(SVGNS, 'title'), { textContent: `${r.nombre}\n${r.hija}(${r.columnas.join(', ')}) → ${r.padre}(${r.columnasRef.join(', ')})\n${r.tipo} · ${r.opcional ? 'opcional' : 'obligatoria'} · ON DELETE ${r.onDelete}\n${r.aislamiento.texto}` }));
+    const ch = el('text', { class: 'card', x: xa + sa * 6, y: ya - 4, 'text-anchor': sa > 0 ? 'start' : 'end', 'data-h': r.hija, 'data-p': r.padre }, capa);
+    ch.textContent = r.cardinalidadHija === '0..1' ? '0..1' : 'N';
+    const cp = el('text', { class: 'card', x: xb + sb * 6, y: (r.autoreferencia ? a.y + CAB / 2 : yb) - 4, 'text-anchor': sb > 0 ? 'start' : 'end', 'data-h': r.hija, 'data-p': r.padre }, capa);
+    cp.textContent = r.cardinalidadPadre;
+  }
+}
+function aplicarVp() { $('#viewport').setAttribute('transform', `translate(${vp.x},${vp.y}) scale(${vp.k})`); }
+function ajustar() {
+  const vs = Object.values(actual.nodos);
+  if (!vs.length) return;
+  const x1 = Math.min(...vs.map((v) => v.x), ...actual.clusters.map((c) => c.x)), y1 = Math.min(...vs.map((v) => v.y), ...actual.clusters.map((c) => c.y));
+  const x2 = Math.max(...vs.map((v) => v.x + v.w), ...actual.clusters.map((c) => c.x + c.w)) + 80, y2 = Math.max(...vs.map((v) => v.y + v.h), ...actual.clusters.map((c) => c.y + c.h));
+  const box = $('#svg').getBoundingClientRect();
+  vp.k = Math.min(1.2, Math.max(0.12, Math.min((box.width - 40) / (x2 - x1), (box.height - 40) / (y2 - y1))));
+  vp.x = 20 - x1 * vp.k + Math.max(0, (box.width - 40 - (x2 - x1) * vp.k) / 2); vp.y = 20 - y1 * vp.k;
+  aplicarVp();
+}
+function centrarEn(n) {
+  const v = actual && actual.nodos[n];
+  if (!v) return;
+  const box = $('#svg').getBoundingClientRect();
+  vp.k = Math.max(vp.k, 0.8);
+  vp.x = box.width / 2 - (v.x + v.w / 2) * vp.k; vp.y = box.height / 2 - (v.y + v.h / 2) * vp.k;
+  aplicarVp();
+}
+function aplicarSeleccion() {
+  if (!actual) return;
+  const s = estado.seleccion && actual.nodos[estado.seleccion] ? estado.seleccion : null;
+  const vecinos = new Set(s ? [s, ...actual.relsVisibles.filter((r) => r.hija === s || r.padre === s).flatMap((r) => [r.hija, r.padre])] : []);
+  for (const g of document.querySelectorAll('g.tabla')) { g.classList.toggle('atenuada', !!s && !vecinos.has(g.dataset.n)); g.classList.toggle('sel', g.dataset.n === s); }
+  for (const p of document.querySelectorAll('path.rel, text.card')) {
+    const toca = s && (p.dataset.h === s || p.dataset.p === s);
+    p.classList.toggle('atenuada', !!s && !toca); if (p.tagName === 'path') p.classList.toggle('resaltada', !!toca);
+  }
+  const info = $('#infoSel');
+  if (!s) { info.hidden = true; return; }
+  const t = T[s];
+  const sal = M.relaciones.filter((r) => r.hija === s).length, ent = M.relaciones.filter((r) => r.padre === s && r.hija !== s).length;
+  info.hidden = false;
+  info.innerHTML = `<h3>${h(s)}</h3><p>${h(t.funcion)}</p><p><span class="punto" style="background:${colorTenancy[t.tenancy.tipo]}"></span> ${h(t.tenancy.etiqueta)} · ${t.columnas.length} columnas · referencia a ${sal} · referenciada por ${ent}</p>
+    <p><a data-tabla="${h(s)}">Abrir ficha de la tabla →</a></p>`;
+}
+function resaltarBusqueda(q) {
+  for (const g of document.querySelectorAll('g.tabla')) {
+    const t = T[g.dataset.n];
+    g.classList.toggle('coincide', !!q && (t.nombre.toLowerCase().includes(q) || t.columnas.some((c) => c.nombre.toLowerCase().includes(q))));
+  }
+}
+// Interacción: arrastrar fondo = mover; arrastrar tabla = reubicarla; rueda = zoom; clic = seleccionar; doble clic = abrir ficha.
+(function interaccion() {
+  const svg = $('#svg');
+  let arr = null;
+  const punto = (e) => ({ x: (e.offsetX - vp.x) / vp.k, y: (e.offsetY - vp.y) / vp.k });
+  svg.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('g.tabla');
+    svg.setPointerCapture(e.pointerId);
+    if (g) { const v = actual.nodos[g.dataset.n]; const p = punto(e); arr = { tipo: 'tabla', v, dx: p.x - v.x, dy: p.y - v.y, movio: false }; }
+    else arr = { tipo: 'fondo', x: e.clientX - vp.x, y: e.clientY - vp.y, movio: false };
+    svg.classList.add('arrastrando');
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!arr) return;
+    arr.movio = true;
+    if (arr.tipo === 'fondo') { vp.x = e.clientX - arr.x; vp.y = e.clientY - arr.y; aplicarVp(); return; }
+    const p = punto(e);
+    arr.v.x = Math.round(p.x - arr.dx); arr.v.y = Math.round(p.y - arr.dy);
+    arr.v.g.setAttribute('transform', `translate(${arr.v.x},${arr.v.y})`);
+    dibujarRelaciones(); aplicarSeleccion();
+  });
+  svg.addEventListener('pointerup', (e) => {
+    svg.classList.remove('arrastrando');
+    if (!arr) return;
+    if (arr.tipo === 'tabla' && arr.movio) {
+      try { const k = claveDiseno(); const g = JSON.parse(localStorage.getItem(k) || '{}'); g[arr.v.n] = { x: arr.v.x, y: arr.v.y }; localStorage.setItem(k, JSON.stringify(g)); } catch { /* sin almacenamiento */ }
+    } else if (!arr.movio) {
+      estado.seleccion = arr.tipo === 'tabla' ? arr.v.n : null;
+      history.replaceState(null, '', `#der/${estado.derDominio}${estado.seleccion ? ':' + estado.seleccion : ''}`);
+      aplicarSeleccion();
+    }
+    arr = null;
+  });
+  svg.addEventListener('dblclick', (e) => { const g = e.target.closest('g.tabla'); if (g) location.hash = `#tabla/${g.dataset.n}`; });
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const f = Math.exp(-e.deltaY * 0.0015), k = Math.min(3, Math.max(0.08, vp.k * f));
+    vp.x = e.offsetX - (e.offsetX - vp.x) * (k / vp.k); vp.y = e.offsetY - (e.offsetY - vp.y) * (k / vp.k); vp.k = k;
+    aplicarVp();
+  }, { passive: false });
+  const zoom = (f) => { const b = svg.getBoundingClientRect(), cx = b.width / 2, cy = b.height / 2, k = Math.min(3, Math.max(0.08, vp.k * f)); vp.x = cx - (cx - vp.x) * (k / vp.k); vp.y = cy - (cy - vp.y) * (k / vp.k); vp.k = k; aplicarVp(); };
+  $('#zMas').onclick = () => zoom(1.25); $('#zMenos').onclick = () => zoom(0.8); $('#zAjustar').onclick = ajustar;
+  $('#reDiseno').onclick = () => { try { localStorage.removeItem(claveDiseno()); } catch { /* */ } dibujarDer(); };
+  $('#derDominio').onchange = () => { location.hash = `#der/${$('#derDominio').value}`; };
+  $('#derModo').onchange = () => { dibujarDer(); };
+  $('#verTenant').onchange = $('#verAuditoria').onchange = () => dibujarDer(true);
+  $('#descargarSvg').onclick = () => {
+    const clon = svg.cloneNode(true);
+    clon.setAttribute('width', svg.clientWidth); clon.setAttribute('height', svg.clientHeight);
+    const estilo = document.createElementNS(SVGNS, 'style'); estilo.textContent = [...document.styleSheets[0].cssRules].map((r) => r.cssText).filter((c) => /^(g\.tabla|path\.rel|text\.card|rect\.cluster|text\.cluster|:root)/.test(c)).join('\n');
+    clon.insertBefore(estilo, clon.firstChild);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clon)], { type: 'image/svg+xml' }));
+    Object.assign(document.createElement('a'), { href: url, download: `der-${estado.derDominio}.svg` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+})();
+window.addEventListener('resize', () => { if (estado.vista === 'der' && actual) aplicarVp(); });
+
+// ------------------------------------------------------------ ficha de tabla
+function listaArchivos(xs) { return xs && xs.length ? xs.map((x) => `<code>${h(x)}</code>`).join('<br>') : '<span class="vacio">—</span>'; }
+function renderTabla(n) {
+  const t = T[n], d = D[t.dominio];
+  const sal = M.relaciones.filter((r) => r.hija === n), ent = M.relaciones.filter((r) => r.padre === n && r.hija !== n);
+  const c = t.codigo;
+  $('#detalle').innerHTML = `
+    <h2><span class="mono">${h(n)}</span></h2>
+    <div class="chips">
+      <span class="chip"><span class="punto" style="background:${d.color}"></span>${h(d.nombre)}</span>
+      <span class="chip"><span class="punto" style="background:${colorTenancy[t.tenancy.tipo]}"></span>${h(t.tenancy.etiqueta)}</span>
+      <span class="chip">${h(t.clase)}</span>
+      <span class="chip">${t.columnas.length} columnas</span>
+      <span class="chip">${h(t.engine)} · ${h(t.collation)}</span>
+      <a class="chip" href="#der/${t.dominio}:${h(n)}">Ver en el DER →</a>
+    </div>
+    <p>${h(t.funcion)}</p>
+    ${t.tenancy.via ? `<p class="sub">Multitenancy: ${h(t.tenancy.via)}.</p>` : ''}
+    <dl class="meta">
+      <dt>Clave primaria</dt><dd><code>(${h(t.pk.join(', '))})</code></dd>
+      <dt>Entidad TypeORM</dt><dd>${c.entidad ? `<code>${h(c.entidad.clase)}</code> · <code>${h(c.entidad.archivo)}</code>` : '<span class="vacio">sin entidad</span>'}</dd>
+      <dt>Migración</dt><dd>${c.migracion ? `<code>${h(c.migracion)}</code> · <code>${h(c.migracionArchivo)}</code>` : '<span class="vacio">creada por TypeORM</span>'}${c.modificadaPor.length ? `<br>Modificada por: ${c.modificadaPor.map((x) => `<code>${h(x)}</code>`).join(', ')}` : ''}</dd>
+      <dt>Módulo Nest</dt><dd>${listaArchivos(c.modulos)}</dd>
+      <dt>Servicios</dt><dd>${listaArchivos(c.servicios)}</dd>
+      <dt>Controladores</dt><dd>${listaArchivos(c.controladores)}</dd>
+      <dt>Otros usos</dt><dd>${listaArchivos(c.otros)}</dd>
+    </dl>
+    <h3>Columnas</h3>
+    <table class="grid"><thead><tr><th>#</th><th>Columna</th><th>Tipo</th><th>Nulo</th><th>Default</th><th>Extra</th><th>Claves</th><th>Referencia</th></tr></thead><tbody>
+    ${t.columnas.map((col, i) => `<tr><td class="mono">${i + 1}</td><td class="mono">${h(col.nombre)}</td><td class="mono">${h(col.tipo)}</td><td>${col.nullable ? 'sí' : 'no'}</td><td class="mono">${h(col.defecto)}</td><td class="mono">${h(col.extra)}</td>
+      <td>${claves(col).map((k) => `<span class="k ${k}">${k}</span>`).join('')}</td><td>${col.fk.map((f) => { const [tt, cc] = f.split('.'); return `${enlaceTabla(tt)}<span class="mono">.${h(cc)}</span>`; }).join('<br>')}</td></tr>`).join('')}
+    </tbody></table>
+    <h3>Referencia a (${sal.length})</h3>
+    ${sal.length ? tablaRel(sal, 'padre') : '<p class="vacio">No referencia a otras tablas.</p>'}
+    <h3>Referenciada por (${ent.length})</h3>
+    ${ent.length ? tablaRel(ent, 'hija') : '<p class="vacio">Ninguna tabla la referencia.</p>'}
+    <h3>Índices (${t.indices.length + 1})</h3>
+    <table class="grid"><thead><tr><th>Nombre</th><th>Tipo</th><th>Columnas</th></tr></thead><tbody>
+      <tr><td class="mono">PRIMARY</td><td>PRIMARY KEY</td><td class="mono">${h(t.pk.join(', '))}</td></tr>
+      ${t.indices.map((i) => `<tr><td class="mono">${h(i.nombre)}</td><td>${i.unico ? 'UNIQUE' : 'INDEX'}</td><td class="mono">${h(i.columnas.join(', '))}</td></tr>`).join('')}
+    </tbody></table>
+    <h3>Restricciones CHECK (${t.checks.length})</h3>
+    ${t.checks.length ? `<table class="grid"><thead><tr><th>Nombre</th><th>Expresión (tal como la guarda MySQL)</th></tr></thead><tbody>${t.checks.map((k) => `<tr><td class="mono">${h(k.nombre)}</td><td class="mono">${h(k.expresion)}</td></tr>`).join('')}</tbody></table>` : '<p class="vacio">Sin restricciones CHECK.</p>'}
+    <h3>DDL <button id="copiarDdl" style="margin-left:8px;font-size:12px;padding:2px 9px">Copiar</button></h3>
+    <p class="sub">Captura de solo lectura de <code>SHOW CREATE TABLE</code> (sin <code>AUTO_INCREMENT=n</code>). Documentación, no script: la fuente es la migración.</p>
+    <pre class="ddl" id="ddl">${h(t.ddl)};</pre>
+    <h3>Observaciones de consistencia (${t.discrepancias.length})</h3>
+    ${t.discrepancias.length ? tablaDisc(t.discrepancias, false) : '<p class="vacio">Sin observaciones.</p>'}`;
+  $('#copiarDdl').onclick = async () => {
+    const txt = $('#ddl').textContent;
+    try { await navigator.clipboard.writeText(txt); } catch { const r = document.createRange(); r.selectNodeContents($('#ddl')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); }
+    $('#copiarDdl').textContent = 'Copiado';
+    setTimeout(() => { const b = $('#copiarDdl'); if (b) b.textContent = 'Copiar'; }, 1500);
+  };
+  $('#v-tabla').scrollTop = 0;
+}
+function tablaRel(rels, lado) {
+  return `<table class="grid"><thead><tr><th>FK</th><th>${lado === 'padre' ? 'Columnas → tabla(columnas)' : 'Tabla(columnas)'}</th><th>Tipo</th><th>Obligatoria</th><th>ON DELETE / UPDATE</th><th>Aislamiento</th></tr></thead><tbody>
+    ${rels.map((r) => `<tr><td class="mono">${h(r.nombre)}</td><td>${lado === 'padre'
+      ? `<span class="mono">(${h(r.columnas.join(', '))})</span> → ${enlaceTabla(r.padre)}<span class="mono">(${h(r.columnasRef.join(', '))})</span>`
+      : `${enlaceTabla(r.hija)}<span class="mono">(${h(r.columnas.join(', '))})</span>`}</td>
+      <td>${r.tipo} <span class="sub">(${r.cardinalidadPadre} : ${r.cardinalidadHija === '0..*' ? 'N' : r.cardinalidadHija})</span></td><td>${r.opcional ? 'no' : 'sí'}</td><td class="mono">${h(r.onDelete)} / ${h(r.onUpdate)}</td><td>${h(r.aislamiento.texto)}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+const nombreComp = { 'mysql-migraciones': 'MySQL ↔ migraciones', 'mysql-entidades': 'MySQL ↔ entidades', 'registro-migraciones': 'Registro de migraciones', multitenancy: 'Multitenancy', 'revision-manual': 'Revisión manual' };
+function tablaDisc(lista, conTabla) {
+  return `<table class="grid"><thead><tr><th>Severidad</th><th>Comparación</th>${conTabla ? '<th>Tabla</th>' : ''}<th>Elemento</th><th>Detalle</th></tr></thead><tbody>
+    ${lista.map((x) => `<tr><td><span class="sev ${x.severidad}">${x.severidad}</span></td><td>${h(nombreComp[x.comparacion])}</td>${conTabla ? `<td>${T[x.tabla] ? enlaceTabla(x.tabla) : `<span class="mono">${h(x.tabla)}</span>`}</td>` : ''}<td class="mono">${h(x.elemento)}</td><td>${h(x.detalle)}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+// ------------------------------------------------------------ multitenancy
+(function renderMultitenancy() {
+  const grupos = [['raiz', 'Raíz del tenant'], ['clinica', 'Por clínica'], ['clinica-opcional', 'Clínica opcional'], ['clinica-sin-fk', 'clinic_id sin FK'], ['compartida', 'Compartidas']];
+  const porTipo = (tipo) => M.tablas.filter((t) => t.tenancy.tipo === tipo);
+  const tiposAisl = [['misma-clinica', 'FK compuesta con clinic_id (la base garantiza la misma clínica)'], ['tenant', 'Ancla al tenant (clinics)'], ['a-compartida', 'De tabla por clínica a tabla compartida'], ['alerta', 'FK simple entre tablas por clínica (sin garantía en la base)'], ['compartida-a-clinica', 'De tabla compartida a tabla por clínica'], ['global', 'Entre tablas compartidas']];
+  $('#multitenancy').innerHTML = `
+    <h2>Multitenancy</h2>
+    <p class="sub">Cada clínica es un tenant. Las tablas por clínica llevan <code>clinic_id</code> con FK a <code>clinics</code>; las relaciones entre ellas son FK compuestas <code>(clinic_id, x) → (clinic_id, id)</code>, de modo que MySQL rechaza una fila que apunte a otra clínica. Las tablas compartidas sirven a todas las clínicas (identidad global, catálogos).</p>
+    <div class="tarjetas">${grupos.map(([k, n]) => `<div class="tarjeta"><b>${porTipo(k).length}</b><span><span class="punto" style="background:${colorTenancy[k]}"></span> ${n}</span></div>`).join('')}</div>
+    ${grupos.filter(([k]) => porTipo(k).length).map(([k, n]) => `<h3>${n}</h3><table class="grid"><thead><tr><th>Tabla</th><th>Dominio</th><th>Clasificación</th><th>Detalle</th></tr></thead><tbody>
+      ${porTipo(k).map((t) => `<tr><td>${enlaceTabla(t.nombre)}</td><td>${h(D[t.dominio].nombre)}</td><td>${h(t.clase)}</td><td>${h(t.tenancy.via || '')}</td></tr>`).join('')}</tbody></table>`).join('')}
+    <h3>Relaciones según aislamiento</h3>
+    <table class="grid"><thead><tr><th>Tipo</th><th>Cantidad</th></tr></thead><tbody>
+      ${tiposAisl.map(([k, n]) => `<tr><td>${h(n)}</td><td class="mono">${M.relaciones.filter((r) => r.aislamiento.tipo === k).length}</td></tr>`).join('')}
+    </tbody></table>
+    ${M.relaciones.some((r) => r.aislamiento.tipo === 'alerta') ? `<h3>FK simples entre tablas por clínica</h3>${tablaRel(M.relaciones.filter((r) => r.aislamiento.tipo === 'alerta'), 'padre').replace('<th>FK</th>', '<th>FK</th>')}<p class="sub">Tabla hija: ${M.relaciones.filter((r) => r.aislamiento.tipo === 'alerta').map((r) => enlaceTabla(r.hija)).join(', ')}. La coherencia de clínica la debe garantizar el servicio.</p>` : ''}`;
+})();
+
+// ------------------------------------------------------------ consistencia
+(function renderConsistencia() {
+  const comps = Object.keys(M.resumen.discrepancias);
+  const sevs = ['alta', 'media', 'baja', 'informativa'];
+  $('#consistencia').innerHTML = `
+    <h2>Consistencia: MySQL, migraciones y entidades</h2>
+    <p class="sub">Solo documenta: no se corrigió nada. El esquema de las migraciones se reprodujo capturando el SQL de cada <code>up()</code> sin base de datos; las entidades se leyeron con los metadatos de TypeORM sin conexión.</p>
+    <table class="grid" style="max-width:720px"><thead><tr><th>Comparación</th>${sevs.map((s) => `<th><span class="sev ${s}">${s}</span></th>`).join('')}</tr></thead><tbody>
+      ${comps.map((c) => `<tr><td>${h(nombreComp[c])}</td>${sevs.map((s) => `<td class="mono">${M.resumen.discrepancias[c][s]}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>
+    ${M.entidadesSinTabla.length ? `<div class="aviso"><b>Entidades sin tabla:</b> ${M.entidadesSinTabla.map((e) => `<code>${h(e.clase)}</code> → <code>${h(e.tabla)}</code>${e.cargadaEnRuntime ? ' (su módulo se carga en runtime)' : ''}`).join(' · ')}</div>` : ''}
+    <div class="filtros">
+      <select id="fComp"><option value="">Todas las comparaciones</option>${comps.map((c) => `<option value="${c}">${h(nombreComp[c])}</option>`).join('')}</select>
+      <select id="fSev"><option value="">Todas las severidades</option>${sevs.map((s) => `<option>${s}</option>`).join('')}</select>
+      <input type="search" id="fTxt" placeholder="Filtrar por texto">
+    </div>
+    <div id="listaDisc"></div>`;
+  const filtrar = () => {
+    const c = $('#fComp').value, s = $('#fSev').value, q = $('#fTxt').value.toLowerCase();
+    const l = M.discrepancias.filter((x) => (!c || x.comparacion === c) && (!s || x.severidad === s) && (!q || JSON.stringify(x).toLowerCase().includes(q)));
+    $('#listaDisc').innerHTML = `<p class="sub">${l.length} observaciones</p>` + (l.length ? tablaDisc(l, true) : '');
+  };
+  ['#fComp', '#fSev', '#fTxt'].forEach((s) => $(s).addEventListener('input', filtrar));
+  filtrar();
+})();
+
+// ------------------------------------------------------------ migraciones
+$('#migraciones').innerHTML = `
+  <h2>Migraciones</h2>
+  <p class="sub">${M.migraciones.length} archivos en <code>src/database/migrations</code>; ${M.resumen.migracionesAplicadas} registradas como aplicadas en <code>${h(M.origen.base)}</code>.</p>
+  <table class="grid"><thead><tr><th>Clase</th><th>Archivo</th><th>Aplicada</th><th>Tablas que crea</th></tr></thead><tbody>
+  ${M.migraciones.map((m) => `<tr><td class="mono">${h(m.clase)}</td><td class="mono">${h(m.archivo)}</td><td>${m.aplicada ? 'sí' : '<b style="color:var(--bad)">no</b>'}</td><td>${m.tablas.map(enlaceTabla).join(', ') || `<span class="sub">modifica: ${M.tablas.filter((t) => t.codigo.modificadaPor.includes(m.clase)).map((t) => enlaceTabla(t.nombre)).join(', ')}</span>`}</td></tr>`).join('')}
+  </tbody></table>`;
+
+// ------------------------------------------------------------ ayuda
+$('#ayuda').innerHTML = `
+  <h2>Ayuda</h2>
+  <h3>Uso</h3>
+  <ul>
+    <li><b>Buscar:</b> tecla <kbd>/</kbd>; busca en nombres de tabla, columnas y función. En el DER, las tablas que coinciden se marcan con borde naranja.</li>
+    <li><b>DER:</b> rueda = zoom, arrastrar el fondo = mover, arrastrar una tabla = reubicarla (se recuerda en este navegador; "Restablecer diseño" la descarta). Clic = resaltar sus relaciones; doble clic = abrir su ficha. <kbd>Esc</kbd> quita la selección.</li>
+    <li>En el DER completo se ocultan por defecto las FK a <code>clinics</code> y las de auditoría (<code>created_by</code>, <code>updated_by</code>…) a <code>usuarios</code>, porque casi todas las tablas las tienen. Los dominios las muestran.</li>
+    <li>En cada dominio, las tablas de otros dominios aparecen en gris con borde punteado y solo su clave primaria.</li>
+    <li>Un <code>?</code> después del nombre de columna indica que admite NULL.</li>
+    <li>Las URL con <code>#tabla/&lt;nombre&gt;</code> o <code>#der/&lt;dominio&gt;:&lt;tabla&gt;</code> sirven como enlaces directos.</li>
+  </ul>
+  <h3>Cardinalidad</h3>
+  <p>Se deduce de las restricciones reales: el extremo padre es <b>1</b> si las columnas de la FK son NOT NULL y <b>0..1</b> si alguna es nullable; el extremo hijo es <b>0..1</b> (relación 1:1) si las columnas de la FK cubren un índice único o la PK, y <b>N</b> en otro caso.</p>
+  <h3>Actualizar</h3>
+  <p>Desde <code>sistema-odontologico/api</code> (detalle en <code>docs/database/modelo/README.md</code>):</p>
+  <pre class="ddl">node tools/db-docs/extraer-mysql.cjs --env-file ../../.ai-local/secrets/test-migrator.env
+node tools/db-docs/analizar-codigo.cjs
+node tools/db-docs/generar.cjs</pre>
+  <p class="sub">Generado ${h(M.generadoEn.replace('T', ' ').slice(0, 16))} UTC. Este archivo no hace solicitudes de red (CSP <code>default-src 'none'</code>) y no contiene datos de registros: solo estructura.</p>`;
+
+irA();
+</script>
+</body>
+</html>
