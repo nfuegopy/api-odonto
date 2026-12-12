@@ -339,7 +339,7 @@ Asignación de roles de plataforma a cuentas, con estado y revocación.
 - **Multitenancy:** Compartida · **Clasificación:** identidad global · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (id)
 - **Entidad:** `UserPlatformRole` (src/identidad/entities/user-platform-role.entity.ts) · **Migración:** `PlatformRoles1800000000004`
-- **Módulo Nest:** `src/auth/auth.module.ts`, `src/organizacion/organizacion.module.ts` · **Servicios:** `src/identidad/platform-roles.service.ts`
+- **Módulo Nest:** `src/auth/auth.module.ts`, `src/organizacion/organizacion.module.ts` · **Servicios:** `src/clinica/employees.service.ts`, `src/identidad/platform-roles.service.ts`
 - **DDL:** [ddl/user_platform_roles.ddl](ddl/user_platform_roles.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |
@@ -844,7 +844,7 @@ Catálogo global de roles de clínica (clinic_admin, dentist, staff_future).
 - **Multitenancy:** Compartida · **Clasificación:** catálogo global · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (id)
 - **Entidad:** `ClinicRole` (src/organizacion/entities/clinic-role.entity.ts) · **Migración:** `ClinicsAndRoles1800000000005`
-- **Módulo Nest:** `src/organizacion/organizacion.module.ts` · **Servicios:** `src/organizacion/clinic-invitations.service.ts`, `src/organizacion/clinic-members.service.ts`
+- **Módulo Nest:** `src/organizacion/organizacion.module.ts` · **Servicios:** `src/clinica/employees.service.ts`, `src/organizacion/clinic-invitations.service.ts`, `src/organizacion/clinic-members.service.ts`
 - **DDL:** [ddl/clinic_roles.ddl](ddl/clinic_roles.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |

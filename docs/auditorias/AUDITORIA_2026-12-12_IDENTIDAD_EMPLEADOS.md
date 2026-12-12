@@ -464,3 +464,124 @@ La migración 06 documentaba la decisión D-P5: el empleado sin `persona_id`, qu
 3. **D-03:** versionar la orquestación (sin secretos).
 
 El resto (H-01..H-06, H-08..H-12) está cerrado y verificado. El manual 2.1 documenta el comportamiento real, incluidos los avisos de N-01 y N-02.
+
+---
+
+# Revisión de N-01, N-02 y D-01..D-03 (12/12/2026, noche)
+
+| | |
+|---|---|
+| Commits revisados | API `7cfdafa`, Frontend `3803b3d`. Locales, sin push. Los anteriores se conservan intactos. |
+| Método | Revisión de código; suites completas; migraciones sobre MySQL **efímero** (bases nueva, con la 16 vieja, personalizada e incompleta); imagen real de la API en modo producción; laboratorio reconstruido **desde el compose versionado**; escenarios por API e interfaz con datos sintéticos. |
+| Bases protegidas | `odontologia_api_dev`, `odontologia_api_test` y `odontologia_restore_verif`: sin cambios. Sin VPS ni Hostinger. |
+| Correcciones | Ninguna de código funcional. |
+
+## S.1 Estado de los hallazgos
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| N-01 | **Cerrado** | Política centralizada `membership-revocation-policy.ts`, que falla en forma cerrada. Ver S.3. |
+| N-02 | **Cerrado** | `INVITABLE_ROLES` y `ASSIGNABLE` incluyen `receptionist`; `max` ya no está fijo en el código. Comprobado por interfaz y por la API de punta a punta. Ver S.3. |
+| D-01 | **Cerrado** | La 16 crea el catálogo completo (14 permisos, 26 asignaciones). Una base nueva llega a 16/16 sin scripts ocultos. Ver S.2. |
+| D-02 | **Cerrado** | `db:check` y `db:migrate` están versionados. En producción, la API **no arranca** con un esquema incompleto. Ver S.2. |
+| D-03 | **Cerrado** | `api/deploy/odonto-lab/` (compose, `.env.example` sin secretos y README). El laboratorio se reconstruyó desde ahí con los secretos externos y los datos persistieron. |
+
+## S.2 Migraciones
+
+**Bases MySQL 8.0.40 efímeras** (contenedor desechable, eliminado al terminar): **15/16 verificaciones OK**. La única diferencia es R-02.
+
+| Escenario | Resultado |
+|---|---|
+| **Base totalmente nueva**, CLI oficial | Dry-run lista 16 pendientes sin aplicar. `--apply` → 16/16. 14 permisos; matriz 12/7/7/0; `platform_admin` creado; `receptionist` sin permisos clínicos ni administrativos. Repetir `--apply` aplica 0. `--check` devuelve código 0. Si `--database` ≠ `--confirm`, aborta. |
+| **Base que ejecutó la versión ANTERIOR de la 16** (código de `5e024e2`) | El CLI nuevo aplica **0** migraciones (16/16 por nombre). El catálogo resultante es **idéntico** al de una base nueva (14 permisos, 26 asignaciones). **No hace falta una migración de reconciliación.** |
+| **`odontologia_lab` real** (ejecutó la 16 vieja) | `db:check`: 16/16, 14 permisos, 12/7/7/0. Las 26 asignaciones son **exactamente** las de una base nueva. |
+| **Base con catálogo personalizado** antes de la 16 nueva | Conserva el nombre de rol personalizado y un permiso propio con su asignación. **Vuelve a agregar** una asignación estándar que se había quitado a propósito (R-02). |
+| **Base incompleta (15/16)** | `--check` devuelve código 1 y nombra la migración faltante. |
+| **Imagen real de la API**, `NODE_ENV=production` | Contra 15/16: **sale con código 1** («Esquema desactualizado… Faltan migraciones: ReceptionistRole1800000000016»). Contra 16/16: arranca. La contraseña nunca aparece en el log. |
+| **CLI compilado dentro de la imagen** (como indica el README) | Dry-run, `--apply`, `--check` y la protección `--confirm` funcionan sobre una base nueva. |
+
+**Integridad de roles existentes:** el catálogo usa `INSERT … WHERE NOT EXISTS`. Nunca renombra, borra ni modifica roles o permisos existentes, y `staff_future` queda con 0 permisos.
+
+## S.3 Seguridad (laboratorio, cuentas descartables)
+
+**N-01: 29/29.** El informe automático marcaba 8 como «FALLA» por un error de comparación de mi script; los valores obtenidos coinciden con lo esperado.
+
+| Caso de revocación desde Empleados | Resultado |
+|---|---|
+| Propia cuenta | **403** `EMPLOYEE_REVOKE_SELF_FORBIDDEN` |
+| Odontólogo | **403** `EMPLOYEE_REVOKE_PROTECTED_ROLE` |
+| Otro administrador de clínica | **403** |
+| Recepción + odontólogo | **403** (falla cerrada ante cualquier rol no administrativo) |
+| Cuenta con rol de plataforma (+ Recepción) | **403** |
+| Solo Recepción · solo Personal administrativo | **200**, membresía revocada |
+
+- En cada 403, la membresía sigue activa y la ficha laboral **no cambia** (rollback de la transacción).
+- **Baja laboral independiente:** desactivar a un odontólogo con «mantener acceso» → 200, y sigue entrando al odontograma.
+- **Multiclínica:** revocar a una recepcionista en Centro corta su token en Centro (401), pero conserva su acceso y sus pacientes en Sur.
+- **La plataforma** sigue pudiendo revocar a un odontólogo.
+- **Otros actores:** un administrador de otra clínica recibe 404 o 403; Recepción recibe 403 al intentar desactivar empleados.
+
+**N-02:**
+
+- **Por API, 14/14:**
+  1. Invitación solo con `receptionist`.
+  2. Correo en Mailpit; el token viaja en el **fragmento** `#token=` (no llega a los registros del servidor).
+  3. Aceptación y alta de la cuenta.
+  4. Ingreso con exactamente 7 permisos.
+  5. 403 en ficha, odontograma, tratamientos, diagnósticos, empleados, miembros y otorgamiento de roles.
+- **Por interfaz Laravel:**
+  - invitación con solo «Recepción» → «Invitación enviada…» y roles `receptionist` en la base;
+  - «+ Recepción» sobre un miembro existente → «Rol agregado…» y rol activo.
+
+**Regresión y aislamiento: 12/12.** El odontólogo ve ficha, odontograma, tratamientos y catálogo, y crea un diagnóstico. Recepción recibe 403 en lo clínico. Entre clínicas: 404/403, y la búsqueda de personas no cruza clínicas.
+
+## S.4 Pruebas
+
+| Suite | Resultado |
+|---|---|
+| NestJS Jest (completa) | **59 suites OK, 1 omitida; 801 OK, 16 omitidas, 0 fallidas** |
+| TypeScript `tsc --noEmit` | OK |
+| Laravel `php artisan test` | **236 OK** (2070 aserciones) |
+| JavaScript `npm run test:js` | **21/21** |
+| Vite `npm run build` | OK |
+
+## S.5 Despliegue
+
+| Verificación | Resultado |
+|---|---|
+| 15 y 16 registradas y ejecutables en orden | Sí, en base nueva y en base existente (S.2) |
+| Bloqueo de arranque con esquema incompleto | Sí, en producción (`strict` por defecto). En desarrollo, `warn`. |
+| Secretos fuera de Git | Sí. `.env.example` sin valores; las imágenes no contienen `.env`. |
+| Persistencia Docker | Sí. Reconstrucción con el compose versionado: conteos idénticos (usuarios, clínicas, personas, pacientes, empleados, turnos, eventos, asignaciones). |
+| Dependencias de `odontologia_api_test` | Ninguna en el código de ejecución |
+| Sistema tradicional | Disponible (8100, 9132, 8025 y 3306 responden) |
+| NFS, Minecraft, Hostinger | Sin cambios |
+
+## S.6 Riesgos pendientes (no bloquean el push)
+
+| ID | Sev. | Riesgo | Sugerencia |
+|---|---|---|---|
+| R-01 | Media | La 16 importa `buildSeedPlan()` del seed **vivo**. Si mañana cambia `roles.seed.ts`, una instalación nueva ejecutaría una 16 distinta de la que ejecutaron las existentes, sin que la tabla `migrations` lo refleje. **Hoy no hay divergencia** (26/26 idénticas). | Congelar en la 16 una copia de su catálogo. Hacer cada cambio futuro del catálogo en una migración nueva. |
+| R-02 | Baja | En una base que llegue a la 16 con asignaciones estándar **quitadas a propósito**, la 16 las vuelve a agregar. No se conoce ninguna instalación así: `test` tiene la matriz estándar. | Documentarlo o verificar antes de migrar bases antiguas |
+| R-03 | Baja | Al intentar revocar una cuenta protegida, la interfaz muestra «Tu rol en esta clínica no permite esta acción.» en lugar del motivo de la API: `TraduceErroresApi.php:17` `MOTIVOS_403` no incluye `EMPLOYEE_REVOKE_*`. La seguridad es correcta; el manual lo explica. | Agregar los dos códigos a `MOTIVOS_403` |
+| R-04 | Baja | El formulario de invitación trae «Administrador de clínica» **marcado por defecto** (`Show.vue:47`). Al invitar a recepción hay riesgo de dar permisos de más por olvido. El manual lo advierte. | Sin rol preseleccionado |
+| R-05 | Baja | `db:check` **informa** la matriz, pero no la compara contra la esperada. El README pide comprobarla a ojo. | Comparar contra `SEED_CATALOG` y fallar si difiere |
+| R-06 | Baja | Los nombres de rol difieren entre instalaciones: una base nueva dice «Odontólogo» y «Personal (reservado)»; el laboratorio, «Odontólogo/a» y «Personal administrativo (futuro)». Plataforma muestra el nombre de la base (`Show.vue:231`). | Unificar en el seed o mostrar etiquetas por código |
+| R-07 | Info | `SCHEMA_CHECK_MODE=skip` anula el bloqueo. Fuera de producción el modo es `warn`: el entorno tradicional sobre `odontologia_api_test` (14 migraciones) arrancaría con advertencia y 503 en las rutas nuevas si se reconstruye. | No definir `skip` en producción. Migrar `test` solo con autorización. |
+| R-08 | Info | `deploy/odonto-lab/README.md` describe el laboratorio local. Falta la guía específica del VPS (TLS, SMTP real, respaldos cifrados, límites de recursos). | Redactarla antes de desplegar |
+
+Siguen abiertos de revisiones anteriores:
+- Menu/MenuRol/GrupoMenu sin tabla;
+- `security_events.invitation_id` como FK simple;
+- la API local escucha en `0.0.0.0:9132`;
+- la × de `staff_future`;
+- textos menores de la interfaz.
+
+## S.7 Recomendación
+
+**APROBADO PARA PUSH.** Los cinco hallazgos están cerrados y verificados con evidencia independiente, y las suites están en verde.
+
+**Antes del despliegue privado** en `https://odonto.acbdeveloper.com`:
+
+1. **Recomendado:** R-01 (congelar el catálogo de la 16) y R-04 (sin rol preseleccionado).
+2. **Necesario:** la guía del VPS (R-08) y un respaldo verificable previo a `db:migrate`.

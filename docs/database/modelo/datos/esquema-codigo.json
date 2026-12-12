@@ -1,5 +1,5 @@
 {
-  "generadoEn": "2026-12-12T18:32:12.434Z",
+  "generadoEn": "2026-12-12T19:47:40.880Z",
   "entidades": [
     {
       "clase": "Pais",
@@ -7911,10 +7911,12 @@
         ],
         "cargadaEnRuntime": true,
         "servicios": [
+          "src/clinica/employees.service.ts",
           "src/identidad/platform-roles.service.ts"
         ],
         "controladores": [
-          "src/auth/auth.controller.ts"
+          "src/auth/auth.controller.ts",
+          "src/clinica/clinica.controller.ts"
         ],
         "otros": [
           "src/database/baseline.registry.ts",
@@ -7964,10 +7966,12 @@
         ],
         "cargadaEnRuntime": true,
         "servicios": [
+          "src/clinica/employees.service.ts",
           "src/organizacion/clinic-invitations.service.ts",
           "src/organizacion/clinic-members.service.ts"
         ],
         "controladores": [
+          "src/clinica/clinica.controller.ts",
           "src/organizacion/clinic-context.controller.ts",
           "src/organizacion/clinic-invitations.controller.ts"
         ],
@@ -8261,14 +8265,51 @@
       "clase": "ReceptionistRole1800000000016",
       "timestamp": "1800000000016",
       "sentencias": [
-        "INSERT INTO `clinic_roles` (`code`, `name`, `description`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `description` = VALUES(`description`)",
-        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
-        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
-        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
-        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
-        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
-        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)",
-        "INSERT IGNORE INTO `clinic_role_permissions` (`role_id`, `permission_id`) VALUES (?, ?)"
+        "INSERT INTO `platform_roles` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `platform_roles` WHERE `code` = ?)",
+        "INSERT INTO `clinic_roles` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_roles` WHERE `code` = ?)",
+        "INSERT INTO `clinic_roles` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_roles` WHERE `code` = ?)",
+        "INSERT INTO `clinic_roles` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_roles` WHERE `code` = ?)",
+        "INSERT INTO `clinic_roles` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_roles` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)"
       ]
     }
   ],
@@ -15943,7 +15984,7 @@
       }
     },
     "noInterpretadas": [],
-    "dml": 8
+    "dml": 45
   },
   "registroBaseline": [
     "src/database/migrations/1800000000001-IdentityLegacyBaseline.ts",

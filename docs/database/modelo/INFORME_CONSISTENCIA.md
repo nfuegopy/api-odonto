@@ -5,7 +5,7 @@
 ## Método
 
 1. **Esquema real:** `INFORMATION_SCHEMA` y `SHOW CREATE TABLE`, sin leer filas de datos.
-2. **Migraciones:** se ejecutó el `up()` de las 16 migraciones contra un QueryRunner simulado que solo guarda el SQL (ninguna sentencia llegó a MySQL). El esquema resultante se reprodujo sentencia por sentencia (60 sentencias DDL, 8 DML, 0 sin interpretar) y se comparó con el `SHOW CREATE TABLE` real, ambos con el mismo parser.
+2. **Migraciones:** se ejecutó el `up()` de las 16 migraciones contra un QueryRunner simulado que solo guarda el SQL (ninguna sentencia llegó a MySQL). El esquema resultante se reprodujo sentencia por sentencia (97 sentencias DDL, 45 DML, 0 sin interpretar) y se comparó con el `SHOW CREATE TABLE` real, ambos con el mismo parser.
 3. **Entidades:** se construyeron los metadatos de las 42 entidades con TypeORM (`buildMetadatas`, sin conexión) y se derivó el tipo SQL con el mismo algoritmo que usa `synchronize`.
 4. **Registro:** tabla `migrations` ↔ archivos ↔ `baseline.registry.ts` (manifiesto B5).
 
