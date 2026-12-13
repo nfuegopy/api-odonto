@@ -1335,7 +1335,7 @@ Catálogo global de hallazgos del odontograma (alcance pieza/superficie, categor
 - **Multitenancy:** Compartida · **Clasificación:** catálogo global · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (id)
 - **Entidad:** `DentalFindingType` (src/clinica/entities/dental-finding-type.entity.ts) · **Migración:** `Odontogram1800000000013`
-- **Módulo Nest:** `src/clinica/clinica.module.ts` · **Servicios:** `src/clinica/odontogram.service.ts`, `src/clinica/treatments.service.ts`
+- **Módulo Nest:** `src/clinica/clinica.module.ts` · **Servicios:** `src/clinica/odontogram.service.ts`, `src/clinica/platform-clinical-catalogs.service.ts`, `src/clinica/treatments.service.ts`
 - **DDL:** [ddl/dental_finding_types.ddl](ddl/dental_finding_types.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |
@@ -1712,7 +1712,7 @@ Catálogo global de procedimientos: precio sugerido en PYG, requisitos de pieza/
 - **Multitenancy:** Compartida · **Clasificación:** catálogo global · **Engine/collation:** InnoDB / utf8mb4_unicode_ci
 - **Clave primaria:** (id)
 - **Entidad:** `ProcedureCatalog` (src/clinica/entities/procedure-catalog.entity.ts) · **Migración:** `Treatments1800000000014`
-- **Módulo Nest:** `src/clinica/clinica.module.ts` · **Servicios:** `src/clinica/treatments.service.ts`
+- **Módulo Nest:** `src/clinica/clinica.module.ts` · **Servicios:** `src/clinica/platform-clinical-catalogs.service.ts`, `src/clinica/treatments.service.ts`
 - **DDL:** [ddl/procedure_catalog.ddl](ddl/procedure_catalog.ddl)
 
 | Columna | Tipo | Nulo | Default | Extra | Claves | Referencia |

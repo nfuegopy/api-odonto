@@ -1,6 +1,6 @@
 # Informe de consistencia: MySQL, migraciones y entidades
 
-> Generado por `tools/db-docs/generar.cjs` el 2026-12-12. Esquema real: `odontologia_api_test` (MySQL 8.0.40, extraído 2026-12-12T11:29:05.010Z) en una transacción READ ONLY. **Solo documenta: no se corrigió nada.**
+> Generado por `tools/db-docs/generar.cjs` el 2026-12-13. Esquema real: `odontologia_api_test` (MySQL 8.0.40, extraído 2026-12-12T11:29:05.010Z) en una transacción READ ONLY. **Solo documenta: no se corrigió nada.**
 
 ## Método
 

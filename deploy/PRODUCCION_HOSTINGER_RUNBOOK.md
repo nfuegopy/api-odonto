@@ -1,10 +1,10 @@
-# Guía operativa de despliegue manual — OdontoMy en VPS Hostinger (`https://odonto.acbdeveloper.com`)
+# Guía operativa de despliegue manual — OdontoMy en VPS Hostinger (`https://odonto.acbldeveloper.com`)
 
 > **Estado:** Guía preparada para ejecución **manual y controlada**. No modificar
 > DNS, Hostinger, NFS, Minecraft ni otros servicios activos sin completar cada
 > verificación previa.
 >
-> **Nombre visible:** **OdontoMy** (`https://odonto.acbdeveloper.com`).
+> **Nombre visible:** **OdontoMy** (`https://odonto.acbldeveloper.com`).
 
 ---
 
@@ -103,7 +103,7 @@ Clonar ambos repositorios en el VPS (por ejemplo `/srv/odonto/api` y `/srv/odont
 
 ## 7. Configuración HTTPS y proxy inverso
 
-Apuntar el DNS de `odonto.acbdeveloper.com` al VPS (solo cuando el proxy esté listo).
+Apuntar el DNS de `odonto.acbldeveloper.com` al VPS (solo cuando el proxy esté listo).
 En el proxy inverso del host (Nginx o Caddy):
 - Certificado TLS automático (Let's Encrypt / Certbot) con renovación programada.
 - Redirección `http://` → `https://`.
@@ -116,7 +116,7 @@ En el proxy inverso del host (Nginx o Caddy):
 **No desplegar ni usar Mailpit en producción.** Configurar SMTP real (p. ej. Hostinger Mail / proveedor transaccional):
 - `MAIL_HOST`, `MAIL_PORT` (`465` con `MAIL_SECURE=true` o `587` con STARTTLS), `MAIL_IGNORE_TLS=false`.
 - `MAIL_USER`, `MAIL_PASS` (en `/etc/odonto-prod/prod.env`).
-- `MAIL_FROM` con dominio verificado (`SPF`, `DKIM` y `DMARC` en `acbdeveloper.com`).
+- `MAIL_FROM` con dominio verificado (`SPF`, `DKIM` y `DMARC` en `acbldeveloper.com`).
 
 ## 9. Orden de migraciones y creación segura del administrador inicial
 
@@ -162,7 +162,7 @@ Antes de abrir el piloto privado (y luego mensualmente):
 
 ## 13. Verificación funcional post-despliegue (datos sintéticos)
 
-1. Login/logout y renovación de sesión sobre `https://odonto.acbdeveloper.com`.
+1. Login/logout y renovación de sesión sobre `https://odonto.acbldeveloper.com`.
 2. Crear clínica ficticia de verificación.
 3. Emitir invitación **de Recepción** (sin preselección automática, R-04) y verificar recepción del correo SMTP real.
 4. Aceptar invitación y confirmar que Recepción ve pacientes/agenda pero recibe **403** en ficha, odontograma, tratamientos y empleados.
