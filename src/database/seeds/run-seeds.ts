@@ -23,6 +23,13 @@ import {
   type SeedCatalog,
   type SeedStatement,
 } from './roles.seed';
+import {
+  resolveMysqlPoolExtraOptions,
+  resolveMysqlSslOption,
+  type MysqlPoolExtraOptions,
+  type VerifiedTlsOptions,
+} from '../mysql-connection.options';
+import { createUtcMysqlDriver } from '../utc-mysql-driver';
 
 export interface SeedExecutor {
   query(sql: string, params?: readonly unknown[]): Promise<unknown>;
@@ -36,6 +43,8 @@ export interface SeedConnectionConfig {
   username: string;
   password: string;
   database: string;
+  ssl?: VerifiedTlsOptions;
+  extra?: MysqlPoolExtraOptions;
 }
 export type SeedConnector = (
   config: SeedConnectionConfig,
@@ -90,7 +99,7 @@ export function parseSeedArgs(argv: readonly string[]): SeedRunOptions {
   return { mode: 'apply', database };
 }
 
-function connectionConfigFromEnv(
+export function connectionConfigFromEnv(
   env: NodeJS.ProcessEnv,
   database: string,
 ): SeedConnectionConfig {
@@ -102,12 +111,27 @@ function connectionConfigFromEnv(
   const port = Number(env.SEED_DB_PORT ?? 3306);
   if (!Number.isInteger(port) || port <= 0)
     throw new Error('SEED_DB_PORT inválido.');
+  const host = (env.SEED_DB_HOST ?? '127.0.0.1').trim() || '127.0.0.1';
+  const ssl = resolveMysqlSslOption({
+    DB_HOST: host,
+    DB_SSL: env.SEED_DB_SSL ?? env.DB_SSL,
+    DB_SSL_CA_FILE: env.SEED_DB_SSL_CA_FILE ?? env.DB_SSL_CA_FILE,
+  });
+  const extra = resolveMysqlPoolExtraOptions(
+    {
+      DB_POOL_IDLE_TIMEOUT_MS: env.DB_POOL_IDLE_TIMEOUT_MS,
+      DB_CONNECT_TIMEOUT_MS: env.DB_CONNECT_TIMEOUT_MS,
+    },
+    1,
+  );
   return {
-    host: env.SEED_DB_HOST ?? '127.0.0.1',
+    host,
     port,
     username: user,
     password,
     database,
+    ...(ssl ? { ssl } : {}),
+    extra,
   };
 }
 
@@ -252,12 +276,21 @@ export const typeormConnector: SeedConnector = async (config) => {
   const { DataSource } = await import('typeorm');
   const ds = new DataSource({
     type: 'mysql',
-    ...config,
+    connectorPackage: 'mysql2',
+    driver: createUtcMysqlDriver(),
+    host: config.host,
+    port: config.port,
+    username: config.username,
+    password: config.password,
+    database: config.database,
+    charset: 'utf8mb4',
+    timezone: 'Z',
+    ...(config.ssl ? { ssl: config.ssl } : {}),
+    ...(config.extra ? { extra: config.extra } : {}),
     entities: [],
     migrations: [],
     synchronize: false,
     migrationsRun: false,
-    timezone: 'Z',
   });
   await ds.initialize();
   const qr = ds.createQueryRunner();

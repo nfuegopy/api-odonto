@@ -1,0 +1,14 @@
+{
+  "metadata": {
+    "fuente": "Convención oficial OdontoMy / Paraguay",
+    "version": "1.0",
+    "nota": "Alineado con los códigos fijos de `clinic_personas.documento_tipo` (ci, pasaporte, extranjero, otro) y la columna `tipos_documento.codigo` (varchar(10), UNIQUE). No se modifica la estructura de la tabla."
+  },
+  "tipos_documento": [
+    { "codigo": "CI", "nombre": "Cédula de Identidad Civil" },
+    { "codigo": "RUC", "nombre": "Registro Único de Contribuyente" },
+    { "codigo": "PAS", "nombre": "Pasaporte" },
+    { "codigo": "EXT", "nombre": "Documento de Identidad Extranjero" },
+    { "codigo": "OTRO", "nombre": "Otro documento" }
+  ]
+}

@@ -504,7 +504,12 @@ describe('OD-006-G07 — migración 06 MembershipsAndEmployees (offline, QueryRu
     const seedsDir = resolve(API_ROOT, 'src/database/seeds');
     if (existsSync(seedsDir)) {
       expect(readdirSync(seedsDir).sort()).toEqual([
+        'data',
         'roles.seed.ts',
+        'run-clinical-seeds.spec.ts',
+        'run-clinical-seeds.ts',
+        'run-geo-seeds.spec.ts',
+        'run-geo-seeds.ts',
         'run-seeds.ts',
       ]);
     }

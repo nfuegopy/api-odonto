@@ -230,7 +230,12 @@ describe('OD-006-G06 — migración 05 ClinicsAndRoles (offline, QueryRunner sim
     const seedsDir = resolve(API_ROOT, 'src/database/seeds');
     if (existsSync(seedsDir)) {
       expect(readdirSync(seedsDir).sort()).toEqual([
+        'data',
         'roles.seed.ts',
+        'run-clinical-seeds.spec.ts',
+        'run-clinical-seeds.ts',
+        'run-geo-seeds.spec.ts',
+        'run-geo-seeds.ts',
         'run-seeds.ts',
       ]);
     }

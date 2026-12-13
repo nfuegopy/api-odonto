@@ -1,0 +1,1735 @@
+{
+  "metadata": {
+    "fuente": "Instituto Nacional de Estadística (INE) — Paraguay, Capa Distritos CNPV 2022 (GeoNode)",
+    "resource_id": "fa775300-fe68-472d-9d75-e87594c2b093",
+    "layer_name": "geonode:Distritos_Paraguay_INE_2022",
+    "url_metadatos": "https://geonode.ine.gov.py/catalogue/csw_to_extra_format/fa775300-fe68-472d-9d75-e87594c2b093/distritos.html",
+    "url_wfs": "https://geonode.ine.gov.py/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typename=geonode:Distritos_Paraguay_INE_2022&outputFormat=application/json&propertyName=DPTO,DPTO_DESC,DISTRITO,DIST_DESC_,CLAVE",
+    "fecha_publicacion": "2024-07-05",
+    "version": "CNPV-2022",
+    "licencia": "Public Domain",
+    "descargado_en": "2026-12-13",
+    "nota_modelo": "La tabla ciudades representa los 263 distritos/municipios oficiales del CNPV 2022 (262 en los 17 departamentos + Asunción distrito capital). No mezclar barrios, compañías ni localidades rurales.",
+    "nota_asuncion": "Asunción se modela como entrada propia en departamentos con codigo_oficial=00 y tipo=capital (CHECK chk_departamentos_tipo), nunca asignada a Central (11).",
+    "homonimos_conocidos": [
+      "BELLA VISTA (0702 Itapúa / 1302 Amambay)"
+    ],
+    "estado_distritos": "COMPLETO — 263/263 distritos oficiales verificados contra GeoServer WFS del INE Paraguay.",
+    "total_distritos": 263
+  },
+  "paises": [
+    {
+      "nombre": "Paraguay",
+      "codigo_aplicacion": "py",
+      "codigo_oficial": "PRY"
+    }
+  ],
+  "departamentos": [
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "00",
+      "codigo_aplicacion": "py-asuncion",
+      "nombre": "Asunción",
+      "tipo": "capital"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "01",
+      "codigo_aplicacion": "py-concepcion",
+      "nombre": "Concepción",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "02",
+      "codigo_aplicacion": "py-san-pedro",
+      "nombre": "San Pedro",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "03",
+      "codigo_aplicacion": "py-cordillera",
+      "nombre": "Cordillera",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "04",
+      "codigo_aplicacion": "py-guaira",
+      "nombre": "Guairá",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "05",
+      "codigo_aplicacion": "py-caaguazu",
+      "nombre": "Caaguazú",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "06",
+      "codigo_aplicacion": "py-caazapa",
+      "nombre": "Caazapá",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "07",
+      "codigo_aplicacion": "py-itapua",
+      "nombre": "Itapúa",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "08",
+      "codigo_aplicacion": "py-misiones",
+      "nombre": "Misiones",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "09",
+      "codigo_aplicacion": "py-paraguari",
+      "nombre": "Paraguarí",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "10",
+      "codigo_aplicacion": "py-alto-parana",
+      "nombre": "Alto Paraná",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "11",
+      "codigo_aplicacion": "py-central",
+      "nombre": "Central",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "12",
+      "codigo_aplicacion": "py-neembucu",
+      "nombre": "Ñeembucú",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "13",
+      "codigo_aplicacion": "py-amambay",
+      "nombre": "Amambay",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "14",
+      "codigo_aplicacion": "py-canindeyu",
+      "nombre": "Canindeyú",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "15",
+      "codigo_aplicacion": "py-presidente-hayes",
+      "nombre": "Presidente Hayes",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "16",
+      "codigo_aplicacion": "py-boqueron",
+      "nombre": "Boquerón",
+      "tipo": "department"
+    },
+    {
+      "pais_codigo_aplicacion": "py",
+      "codigo_oficial": "17",
+      "codigo_aplicacion": "py-alto-paraguay",
+      "nombre": "Alto Paraguay",
+      "tipo": "department"
+    }
+  ],
+  "ciudades": [
+    {
+      "departamento_codigo_oficial": "00",
+      "codigo_aplicacion": "py-00-asuncion",
+      "codigo_oficial": "0000",
+      "nombre": "ASUNCIÓN"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-concepcion",
+      "codigo_oficial": "0101",
+      "nombre": "CONCEPCIÓN"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-belen",
+      "codigo_oficial": "0102",
+      "nombre": "BELÉN"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-horqueta",
+      "codigo_oficial": "0103",
+      "nombre": "HORQUETA"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-loreto",
+      "codigo_oficial": "0104",
+      "nombre": "LORETO"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-san-carlos-del-apa",
+      "codigo_oficial": "0105",
+      "nombre": "SAN CARLOS DEL APA"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-san-lazaro",
+      "codigo_oficial": "0106",
+      "nombre": "SAN LÁZARO"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-yby-yau",
+      "codigo_oficial": "0107",
+      "nombre": "YBY YAÚ"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-azote-y",
+      "codigo_oficial": "0108",
+      "nombre": "AZOTE'Y"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-sargento-jose-felix-lopez",
+      "codigo_oficial": "0109",
+      "nombre": "SARGENTO JOSÉ FÉLIX LÓPEZ"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-san-alfredo",
+      "codigo_oficial": "0110",
+      "nombre": "SAN ALFREDO"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-paso-barreto",
+      "codigo_oficial": "0111",
+      "nombre": "PASO BARRETO"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-arroyito",
+      "codigo_oficial": "0112",
+      "nombre": "ARROYITO"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-paso-horqueta",
+      "codigo_oficial": "0113",
+      "nombre": "PASO HORQUETA"
+    },
+    {
+      "departamento_codigo_oficial": "01",
+      "codigo_aplicacion": "py-01-itacua",
+      "codigo_oficial": "0114",
+      "nombre": "ITACUÁ"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-san-pedro-del-ycuamandyyu",
+      "codigo_oficial": "0201",
+      "nombre": "SAN PEDRO DEL YCUAMANDYYÚ"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-antequera",
+      "codigo_oficial": "0202",
+      "nombre": "ANTEQUERA"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-chore",
+      "codigo_oficial": "0203",
+      "nombre": "CHORÉ"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-general-elizardo-aquino",
+      "codigo_oficial": "0204",
+      "nombre": "GENERAL ELIZARDO AQUINO"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-itacurubi-del-rosario",
+      "codigo_oficial": "0205",
+      "nombre": "ITACURUBÍ DEL ROSARIO"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-lima",
+      "codigo_oficial": "0206",
+      "nombre": "LIMA"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-nueva-germania",
+      "codigo_oficial": "0207",
+      "nombre": "NUEVA GERMANIA"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-san-estanislao",
+      "codigo_oficial": "0208",
+      "nombre": "SAN ESTANISLAO"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-san-pablo",
+      "codigo_oficial": "0209",
+      "nombre": "SAN PABLO"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-tacuati",
+      "codigo_oficial": "0210",
+      "nombre": "TACUATÍ"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-union",
+      "codigo_oficial": "0211",
+      "nombre": "UNIÓN"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-25-de-diciembre",
+      "codigo_oficial": "0212",
+      "nombre": "25 DE DICIEMBRE"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-villa-del-rosario",
+      "codigo_oficial": "0213",
+      "nombre": "VILLA DEL ROSARIO"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-general-francisco-isidoro-resquin",
+      "codigo_oficial": "0214",
+      "nombre": "GENERAL FRANCISCO ISIDORO RESQUÍN"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-yataity-del-norte",
+      "codigo_oficial": "0215",
+      "nombre": "YATAITY DEL NORTE"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-guajayvi",
+      "codigo_oficial": "0216",
+      "nombre": "GUAJAYVI"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-capiibary",
+      "codigo_oficial": "0217",
+      "nombre": "CAPIIBARY"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-santa-rosa-del-aguaray",
+      "codigo_oficial": "0218",
+      "nombre": "SANTA ROSA DEL AGUARAY"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-yrybucua",
+      "codigo_oficial": "0219",
+      "nombre": "YRYBUCUA"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-liberacion",
+      "codigo_oficial": "0220",
+      "nombre": "LIBERACIÓN"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-san-vicente-pancholo",
+      "codigo_oficial": "0221",
+      "nombre": "SAN VICENTE PANCHOLO"
+    },
+    {
+      "departamento_codigo_oficial": "02",
+      "codigo_aplicacion": "py-02-san-jose-del-rosario",
+      "codigo_oficial": "0222",
+      "nombre": "SAN JOSÉ DEL ROSARIO"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-caacupe",
+      "codigo_oficial": "0301",
+      "nombre": "CAACUPÉ"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-altos",
+      "codigo_oficial": "0302",
+      "nombre": "ALTOS"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-arroyos-y-esteros",
+      "codigo_oficial": "0303",
+      "nombre": "ARROYOS Y ESTEROS"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-atyra",
+      "codigo_oficial": "0304",
+      "nombre": "ATYRÁ"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-caraguatay",
+      "codigo_oficial": "0305",
+      "nombre": "CARAGUATAY"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-emboscada",
+      "codigo_oficial": "0306",
+      "nombre": "EMBOSCADA"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-eusebio-ayala",
+      "codigo_oficial": "0307",
+      "nombre": "EUSEBIO AYALA"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-isla-pucu",
+      "codigo_oficial": "0308",
+      "nombre": "ISLA PUCÚ"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-itacurubi-de-la-cordillera",
+      "codigo_oficial": "0309",
+      "nombre": "ITACURUBÍ DE LA CORDILLERA"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-juan-de-mena",
+      "codigo_oficial": "0310",
+      "nombre": "JUAN DE MENA"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-loma-grande",
+      "codigo_oficial": "0311",
+      "nombre": "LOMA GRANDE"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-mbocayaty-del-yhaguy",
+      "codigo_oficial": "0312",
+      "nombre": "MBOCAYATY DEL YHAGUY"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-nueva-colombia",
+      "codigo_oficial": "0313",
+      "nombre": "NUEVA COLOMBIA"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-piribebuy",
+      "codigo_oficial": "0314",
+      "nombre": "PIRIBEBUY"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-primero-de-marzo",
+      "codigo_oficial": "0315",
+      "nombre": "PRIMERO DE MARZO"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-san-bernardino",
+      "codigo_oficial": "0316",
+      "nombre": "SAN BERNARDINO"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-santa-elena",
+      "codigo_oficial": "0317",
+      "nombre": "SANTA ELENA"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-tobati",
+      "codigo_oficial": "0318",
+      "nombre": "TOBATÍ"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-valenzuela",
+      "codigo_oficial": "0319",
+      "nombre": "VALENZUELA"
+    },
+    {
+      "departamento_codigo_oficial": "03",
+      "codigo_aplicacion": "py-03-san-jose-obrero",
+      "codigo_oficial": "0320",
+      "nombre": "SAN JOSÉ OBRERO"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-villarrica",
+      "codigo_oficial": "0401",
+      "nombre": "VILLARRICA"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-borja",
+      "codigo_oficial": "0402",
+      "nombre": "BORJA"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-capitan-mauricio-jose-troche",
+      "codigo_oficial": "0403",
+      "nombre": "CAPITÁN MAURICIO JOSÉ TROCHE"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-coronel-martinez",
+      "codigo_oficial": "0404",
+      "nombre": "CORONEL MARTÍNEZ"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-felix-perez-cardozo",
+      "codigo_oficial": "0405",
+      "nombre": "FÉLIX PÉREZ CARDOZO"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-gral-eugenio-a-garay",
+      "codigo_oficial": "0406",
+      "nombre": "GRAL. EUGENIO A. GARAY"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-independencia",
+      "codigo_oficial": "0407",
+      "nombre": "INDEPENDENCIA"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-itape",
+      "codigo_oficial": "0408",
+      "nombre": "ITAPÉ"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-iturbe",
+      "codigo_oficial": "0409",
+      "nombre": "ITURBE"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-jose-fassardi",
+      "codigo_oficial": "0410",
+      "nombre": "JOSÉ FASSARDI"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-mbocayaty",
+      "codigo_oficial": "0411",
+      "nombre": "MBOCAYATY"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-natalicio-talavera",
+      "codigo_oficial": "0412",
+      "nombre": "NATALICIO TALAVERA"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-numi",
+      "codigo_oficial": "0413",
+      "nombre": "ÑUMÍ"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-san-salvador",
+      "codigo_oficial": "0414",
+      "nombre": "SAN SALVADOR"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-yataity",
+      "codigo_oficial": "0415",
+      "nombre": "YATAITY"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-doctor-bottrell",
+      "codigo_oficial": "0416",
+      "nombre": "DOCTOR BOTTRELL"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-paso-yobai",
+      "codigo_oficial": "0417",
+      "nombre": "PASO YOBAI"
+    },
+    {
+      "departamento_codigo_oficial": "04",
+      "codigo_aplicacion": "py-04-tebicuary",
+      "codigo_oficial": "0418",
+      "nombre": "TEBICUARY"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-coronel-oviedo",
+      "codigo_oficial": "0501",
+      "nombre": "CORONEL OVIEDO"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-caaguazu",
+      "codigo_oficial": "0502",
+      "nombre": "CAAGUAZÚ"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-carayao",
+      "codigo_oficial": "0503",
+      "nombre": "CARAYAÓ"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-dr-cecilio-baez",
+      "codigo_oficial": "0504",
+      "nombre": "DR. CECILIO BÁEZ"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-santa-rosa-del-mbutuy",
+      "codigo_oficial": "0505",
+      "nombre": "SANTA ROSA DEL MBUTUY"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-dr-juan-manuel-frutos",
+      "codigo_oficial": "0506",
+      "nombre": "DR. JUAN MANUEL FRUTOS"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-repatriacion",
+      "codigo_oficial": "0507",
+      "nombre": "REPATRIACIÓN"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-nueva-londres",
+      "codigo_oficial": "0508",
+      "nombre": "NUEVA LONDRES"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-san-joaquin",
+      "codigo_oficial": "0509",
+      "nombre": "SAN JOAQUÍN"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-san-jose-de-los-arroyos",
+      "codigo_oficial": "0510",
+      "nombre": "SAN JOSÉ DE LOS ARROYOS"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-yhu",
+      "codigo_oficial": "0511",
+      "nombre": "YHÚ"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-dr-j-eulogio-estigarribia",
+      "codigo_oficial": "0512",
+      "nombre": "DR. J. EULOGIO ESTIGARRIBIA"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-r-i-3-corrales",
+      "codigo_oficial": "0513",
+      "nombre": "R.I. 3 CORRALES"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-raul-arsenio-oviedo",
+      "codigo_oficial": "0514",
+      "nombre": "RAÚL ARSENIO OVIEDO"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-jose-domingo-ocampos",
+      "codigo_oficial": "0515",
+      "nombre": "JOSÉ DOMINGO OCAMPOS"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-mariscal-francisco-solano-lopez",
+      "codigo_oficial": "0516",
+      "nombre": "MARISCAL FRANCISCO SOLANO LÓPEZ"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-la-pastora",
+      "codigo_oficial": "0517",
+      "nombre": "LA PASTORA"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-3-de-febrero",
+      "codigo_oficial": "0518",
+      "nombre": "3 DE FEBRERO"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-simon-bolivar",
+      "codigo_oficial": "0519",
+      "nombre": "SIMÓN BOLIVAR"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-vaqueria",
+      "codigo_oficial": "0520",
+      "nombre": "VAQUERÍA"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-tembiapora",
+      "codigo_oficial": "0521",
+      "nombre": "TEMBIAPORÁ"
+    },
+    {
+      "departamento_codigo_oficial": "05",
+      "codigo_aplicacion": "py-05-nueva-toledo",
+      "codigo_oficial": "0522",
+      "nombre": "NUEVA TOLEDO"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-caazapa",
+      "codigo_oficial": "0601",
+      "nombre": "CAAZAPÁ"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-abai",
+      "codigo_oficial": "0602",
+      "nombre": "ABAÍ"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-buena-vista",
+      "codigo_oficial": "0603",
+      "nombre": "BUENA VISTA"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-dr-moises-s-bertoni",
+      "codigo_oficial": "0604",
+      "nombre": "DR. MOISÉS S. BERTONI"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-gral-higinio-morinigo",
+      "codigo_oficial": "0605",
+      "nombre": "GRAL. HIGINIO MORINIGO"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-maciel",
+      "codigo_oficial": "0606",
+      "nombre": "MACIEL"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-san-juan-nepomuceno",
+      "codigo_oficial": "0607",
+      "nombre": "SAN JUAN NEPOMUCENO"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-tavai",
+      "codigo_oficial": "0608",
+      "nombre": "TAVAÍ"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-yegros",
+      "codigo_oficial": "0609",
+      "nombre": "YEGROS"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-yuty",
+      "codigo_oficial": "0610",
+      "nombre": "YUTY"
+    },
+    {
+      "departamento_codigo_oficial": "06",
+      "codigo_aplicacion": "py-06-3-de-mayo",
+      "codigo_oficial": "0611",
+      "nombre": "3 DE MAYO"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-encarnacion",
+      "codigo_oficial": "0701",
+      "nombre": "ENCARNACIÓN"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-bella-vista",
+      "codigo_oficial": "0702",
+      "nombre": "BELLA VISTA"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-cambyreta",
+      "codigo_oficial": "0703",
+      "nombre": "CAMBYRETÁ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-capitan-meza",
+      "codigo_oficial": "0704",
+      "nombre": "CAPITÁN MEZA"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-capitan-miranda",
+      "codigo_oficial": "0705",
+      "nombre": "CAPITÁN MIRANDA"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-nueva-alborada",
+      "codigo_oficial": "0706",
+      "nombre": "NUEVA ALBORADA"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-carmen-del-parana",
+      "codigo_oficial": "0707",
+      "nombre": "CARMEN DEL PARANÁ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-coronel-bogado",
+      "codigo_oficial": "0708",
+      "nombre": "CORONEL BOGADO"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-carlos-antonio-lopez",
+      "codigo_oficial": "0709",
+      "nombre": "CARLOS ANTONIO LÓPEZ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-natalio",
+      "codigo_oficial": "0710",
+      "nombre": "NATALIO"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-fram",
+      "codigo_oficial": "0711",
+      "nombre": "FRAM"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-general-artigas",
+      "codigo_oficial": "0712",
+      "nombre": "GENERAL ARTIGAS"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-general-delgado",
+      "codigo_oficial": "0713",
+      "nombre": "GENERAL DELGADO"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-hohenau",
+      "codigo_oficial": "0714",
+      "nombre": "HOHENAU"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-jesus",
+      "codigo_oficial": "0715",
+      "nombre": "JESÚS"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-jose-leandro-oviedo",
+      "codigo_oficial": "0716",
+      "nombre": "JOSÉ LEANDRO OVIEDO"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-obligado",
+      "codigo_oficial": "0717",
+      "nombre": "OBLIGADO"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-mayor-julio-dionisio-otano",
+      "codigo_oficial": "0718",
+      "nombre": "MAYOR JULIO DIONISIO OTAÑO"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-san-cosme-y-damian",
+      "codigo_oficial": "0719",
+      "nombre": "SAN COSME Y DAMIÁN"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-san-pedro-del-parana",
+      "codigo_oficial": "0720",
+      "nombre": "SAN PEDRO DEL PARANÁ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-san-rafael-del-parana",
+      "codigo_oficial": "0721",
+      "nombre": "SAN RAFAEL DEL PARANÁ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-trinidad",
+      "codigo_oficial": "0722",
+      "nombre": "TRINIDAD"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-edelira",
+      "codigo_oficial": "0723",
+      "nombre": "EDELIRA"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-tomas-romero-pereira",
+      "codigo_oficial": "0724",
+      "nombre": "TOMÁS ROMERO PEREIRA"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-alto-vera",
+      "codigo_oficial": "0725",
+      "nombre": "ALTO VERÁ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-la-paz",
+      "codigo_oficial": "0726",
+      "nombre": "LA PAZ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-yatytay",
+      "codigo_oficial": "0727",
+      "nombre": "YATYTAY"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-san-juan-del-parana",
+      "codigo_oficial": "0728",
+      "nombre": "SAN JUAN DEL PARANÁ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-pirapo",
+      "codigo_oficial": "0729",
+      "nombre": "PIRAPÓ"
+    },
+    {
+      "departamento_codigo_oficial": "07",
+      "codigo_aplicacion": "py-07-itapua-poty",
+      "codigo_oficial": "0730",
+      "nombre": "ITAPÚA POTY"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-san-juan-bautista-de-las-misiones",
+      "codigo_oficial": "0801",
+      "nombre": "SAN JUAN BAUTISTA DE LAS MISIONES"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-ayolas",
+      "codigo_oficial": "0802",
+      "nombre": "AYOLAS"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-san-ignacio",
+      "codigo_oficial": "0803",
+      "nombre": "SAN IGNACIO"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-san-miguel",
+      "codigo_oficial": "0804",
+      "nombre": "SAN MIGUEL"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-san-patricio",
+      "codigo_oficial": "0805",
+      "nombre": "SAN PATRICIO"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-santa-maria",
+      "codigo_oficial": "0806",
+      "nombre": "SANTA MARÍA"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-santa-rosa",
+      "codigo_oficial": "0807",
+      "nombre": "SANTA ROSA"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-santiago",
+      "codigo_oficial": "0808",
+      "nombre": "SANTIAGO"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-villa-florida",
+      "codigo_oficial": "0809",
+      "nombre": "VILLA FLORIDA"
+    },
+    {
+      "departamento_codigo_oficial": "08",
+      "codigo_aplicacion": "py-08-yabebyry",
+      "codigo_oficial": "0810",
+      "nombre": "YABEBYRY"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-paraguari",
+      "codigo_oficial": "0901",
+      "nombre": "PARAGUARÍ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-acahay",
+      "codigo_oficial": "0902",
+      "nombre": "ACAHAY"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-caapucu",
+      "codigo_oficial": "0903",
+      "nombre": "CAAPUCÚ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-caballero",
+      "codigo_oficial": "0904",
+      "nombre": "CABALLERO"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-carapegua",
+      "codigo_oficial": "0905",
+      "nombre": "CARAPEGUÁ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-escobar",
+      "codigo_oficial": "0906",
+      "nombre": "ESCOBAR"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-la-colmena",
+      "codigo_oficial": "0907",
+      "nombre": "LA COLMENA"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-mbuyapey",
+      "codigo_oficial": "0908",
+      "nombre": "MBUYAPEY"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-pirayu",
+      "codigo_oficial": "0909",
+      "nombre": "PIRAYÚ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-quiindy",
+      "codigo_oficial": "0910",
+      "nombre": "QUIINDY"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-quyquyho",
+      "codigo_oficial": "0911",
+      "nombre": "QUYQUYHÓ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-roque-gonzalez-de-santa-cruz",
+      "codigo_oficial": "0912",
+      "nombre": "ROQUE GONZALEZ DE SANTA CRUZ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-sapucai",
+      "codigo_oficial": "0913",
+      "nombre": "SAPUCÁI"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-tebicuary-mi",
+      "codigo_oficial": "0914",
+      "nombre": "TEBICUARY-MÍ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-yaguaron",
+      "codigo_oficial": "0915",
+      "nombre": "YAGUARÓN"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-ybycui",
+      "codigo_oficial": "0916",
+      "nombre": "YBYCUÍ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-ybytymi",
+      "codigo_oficial": "0917",
+      "nombre": "YBYTYMÍ"
+    },
+    {
+      "departamento_codigo_oficial": "09",
+      "codigo_aplicacion": "py-09-maria-antonia",
+      "codigo_oficial": "0918",
+      "nombre": "MARÍA ANTONIA"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-ciudad-del-este",
+      "codigo_oficial": "1001",
+      "nombre": "CIUDAD DEL ESTE"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-presidente-franco",
+      "codigo_oficial": "1002",
+      "nombre": "PRESIDENTE FRANCO"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-domingo-martinez-de-irala",
+      "codigo_oficial": "1003",
+      "nombre": "DOMINGO MARTÍNEZ DE IRALA"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-dr-juan-leon-mallorquin",
+      "codigo_oficial": "1004",
+      "nombre": "DR. JUAN LEÓN MALLORQUÍN"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-hernandarias",
+      "codigo_oficial": "1005",
+      "nombre": "HERNANDARIAS"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-itakyry",
+      "codigo_oficial": "1006",
+      "nombre": "ITAKYRY"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-juan-e-o-leary",
+      "codigo_oficial": "1007",
+      "nombre": "JUAN E. O'LEARY"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-nacunday",
+      "codigo_oficial": "1008",
+      "nombre": "ÑACUNDAY"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-yguazu",
+      "codigo_oficial": "1009",
+      "nombre": "YGUAZÚ"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-los-cedrales",
+      "codigo_oficial": "1010",
+      "nombre": "LOS CEDRALES"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-minga-guazu",
+      "codigo_oficial": "1011",
+      "nombre": "MINGA GUAZÚ"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-san-cristobal",
+      "codigo_oficial": "1012",
+      "nombre": "SAN CRISTÓBAL"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-santa-rita",
+      "codigo_oficial": "1013",
+      "nombre": "SANTA RITA"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-naranjal",
+      "codigo_oficial": "1014",
+      "nombre": "NARANJAL"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-santa-rosa-del-monday",
+      "codigo_oficial": "1015",
+      "nombre": "SANTA ROSA DEL MONDAY"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-minga-pora",
+      "codigo_oficial": "1016",
+      "nombre": "MINGA PORÁ"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-mbaracayu",
+      "codigo_oficial": "1017",
+      "nombre": "MBARACAYÚ"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-san-alberto",
+      "codigo_oficial": "1018",
+      "nombre": "SAN ALBERTO"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-iruna",
+      "codigo_oficial": "1019",
+      "nombre": "IRUÑA"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-santa-fe-del-parana",
+      "codigo_oficial": "1020",
+      "nombre": "SANTA FE DEL PARANÁ"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-tavapy",
+      "codigo_oficial": "1021",
+      "nombre": "TAVAPY"
+    },
+    {
+      "departamento_codigo_oficial": "10",
+      "codigo_aplicacion": "py-10-dr-raul-pena",
+      "codigo_oficial": "1022",
+      "nombre": "DR. RAÚL PEÑA"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-aregua",
+      "codigo_oficial": "1101",
+      "nombre": "AREGUÁ"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-capiata",
+      "codigo_oficial": "1102",
+      "nombre": "CAPIATÁ"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-fernando-de-la-mora",
+      "codigo_oficial": "1103",
+      "nombre": "FERNANDO DE LA MORA"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-guarambare",
+      "codigo_oficial": "1104",
+      "nombre": "GUARAMBARÉ"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-ita",
+      "codigo_oficial": "1105",
+      "nombre": "ITÁ"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-itaugua",
+      "codigo_oficial": "1106",
+      "nombre": "ITAUGUÁ"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-lambare",
+      "codigo_oficial": "1107",
+      "nombre": "LAMBARÉ"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-limpio",
+      "codigo_oficial": "1108",
+      "nombre": "LIMPIO"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-luque",
+      "codigo_oficial": "1109",
+      "nombre": "LUQUE"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-mariano-roque-alonso",
+      "codigo_oficial": "1110",
+      "nombre": "MARIANO ROQUE ALONSO"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-nueva-italia",
+      "codigo_oficial": "1111",
+      "nombre": "NUEVA ITALIA"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-nemby",
+      "codigo_oficial": "1112",
+      "nombre": "ÑEMBY"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-san-antonio",
+      "codigo_oficial": "1113",
+      "nombre": "SAN ANTONIO"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-san-lorenzo",
+      "codigo_oficial": "1114",
+      "nombre": "SAN LORENZO"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-villa-elisa",
+      "codigo_oficial": "1115",
+      "nombre": "VILLA ELISA"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-villeta",
+      "codigo_oficial": "1116",
+      "nombre": "VILLETA"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-ypacarai",
+      "codigo_oficial": "1117",
+      "nombre": "YPACARAÍ"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-ypane",
+      "codigo_oficial": "1118",
+      "nombre": "YPANÉ"
+    },
+    {
+      "departamento_codigo_oficial": "11",
+      "codigo_aplicacion": "py-11-j-augusto-saldivar",
+      "codigo_oficial": "1119",
+      "nombre": "J. AUGUSTO SALDÍVAR"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-pilar",
+      "codigo_oficial": "1201",
+      "nombre": "PILAR"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-alberdi",
+      "codigo_oficial": "1202",
+      "nombre": "ALBERDI"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-cerrito",
+      "codigo_oficial": "1203",
+      "nombre": "CERRITO"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-desmochados",
+      "codigo_oficial": "1204",
+      "nombre": "DESMOCHADOS"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-gral-jose-eduvigis-diaz",
+      "codigo_oficial": "1205",
+      "nombre": "GRAL. JOSÉ EDUVIGIS DÍAZ"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-guazu-cua",
+      "codigo_oficial": "1206",
+      "nombre": "GUAZÚ-CUÁ"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-humaita",
+      "codigo_oficial": "1207",
+      "nombre": "HUMAITÁ"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-isla-umbu",
+      "codigo_oficial": "1208",
+      "nombre": "ISLA UMBÚ"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-laureles",
+      "codigo_oficial": "1209",
+      "nombre": "LAURELES"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-mayor-jose-dejesus-martinez",
+      "codigo_oficial": "1210",
+      "nombre": "MAYOR JOSÉ DEJESÚS MARTÍNEZ"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-paso-de-patria",
+      "codigo_oficial": "1211",
+      "nombre": "PASO DE PATRIA"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-san-juan-bautista-de-neembucu",
+      "codigo_oficial": "1212",
+      "nombre": "SAN JUAN BAUTISTA DE ÑEEMBUCÚ"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-tacuaras",
+      "codigo_oficial": "1213",
+      "nombre": "TACUARAS"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-villa-franca",
+      "codigo_oficial": "1214",
+      "nombre": "VILLA FRANCA"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-villa-oliva",
+      "codigo_oficial": "1215",
+      "nombre": "VILLA OLIVA"
+    },
+    {
+      "departamento_codigo_oficial": "12",
+      "codigo_aplicacion": "py-12-villalbin",
+      "codigo_oficial": "1216",
+      "nombre": "VILLALBÍN"
+    },
+    {
+      "departamento_codigo_oficial": "13",
+      "codigo_aplicacion": "py-13-pedro-juan-caballero",
+      "codigo_oficial": "1301",
+      "nombre": "PEDRO JUAN CABALLERO"
+    },
+    {
+      "departamento_codigo_oficial": "13",
+      "codigo_aplicacion": "py-13-bella-vista",
+      "codigo_oficial": "1302",
+      "nombre": "BELLA VISTA"
+    },
+    {
+      "departamento_codigo_oficial": "13",
+      "codigo_aplicacion": "py-13-capitan-bado",
+      "codigo_oficial": "1303",
+      "nombre": "CAPITÁN BADO"
+    },
+    {
+      "departamento_codigo_oficial": "13",
+      "codigo_aplicacion": "py-13-zanja-pyta",
+      "codigo_oficial": "1304",
+      "nombre": "ZANJA PYTA"
+    },
+    {
+      "departamento_codigo_oficial": "13",
+      "codigo_aplicacion": "py-13-karapai",
+      "codigo_oficial": "1305",
+      "nombre": "KARAPAÍ"
+    },
+    {
+      "departamento_codigo_oficial": "13",
+      "codigo_aplicacion": "py-13-cerro-cora",
+      "codigo_oficial": "1306",
+      "nombre": "CERRO CORÁ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-salto-del-guaira",
+      "codigo_oficial": "1401",
+      "nombre": "SALTO DEL GUAIRÁ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-corpus-christi",
+      "codigo_oficial": "1402",
+      "nombre": "CORPUS CHRISTI"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-villa-curuguaty",
+      "codigo_oficial": "1403",
+      "nombre": "VILLA CURUGUATY"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-villa-ygatimi",
+      "codigo_oficial": "1404",
+      "nombre": "VILLA YGATIMÍ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-itanara",
+      "codigo_oficial": "1405",
+      "nombre": "ITANARÁ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-ypejhu",
+      "codigo_oficial": "1406",
+      "nombre": "YPEJHÚ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-francisco-caballero-alvarez",
+      "codigo_oficial": "1407",
+      "nombre": "FRANCISCO CABALLERO ALVAREZ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-katuete",
+      "codigo_oficial": "1408",
+      "nombre": "KATUETÉ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-la-paloma-del-espiritu-santo",
+      "codigo_oficial": "1409",
+      "nombre": "LA PALOMA DEL ESPÍRITU SANTO"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-nueva-esperanza",
+      "codigo_oficial": "1410",
+      "nombre": "NUEVA ESPERANZA"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-yasy-cany",
+      "codigo_oficial": "1411",
+      "nombre": "YASY CAÑY"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-ybyrarobana",
+      "codigo_oficial": "1412",
+      "nombre": "YBYRAROBANÁ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-yby-pyta",
+      "codigo_oficial": "1413",
+      "nombre": "YBY PYTA"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-maracana",
+      "codigo_oficial": "1414",
+      "nombre": "MARACANÁ"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-puerto-adela",
+      "codigo_oficial": "1415",
+      "nombre": "PUERTO ADELA"
+    },
+    {
+      "departamento_codigo_oficial": "14",
+      "codigo_aplicacion": "py-14-laurel",
+      "codigo_oficial": "1416",
+      "nombre": "LAUREL"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-benjamin-aceval",
+      "codigo_oficial": "1502",
+      "nombre": "BENJAMÍN ACEVAL"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-puerto-pinasco",
+      "codigo_oficial": "1503",
+      "nombre": "PUERTO PINASCO"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-villa-hayes",
+      "codigo_oficial": "1504",
+      "nombre": "VILLA HAYES"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-nanawa",
+      "codigo_oficial": "1505",
+      "nombre": "NANAWA"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-jose-falcon",
+      "codigo_oficial": "1506",
+      "nombre": "JOSÉ FALCÓN"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-tte-1-manuel-irala-fernandez",
+      "codigo_oficial": "1507",
+      "nombre": "TTE. 1° MANUEL IRALA FERNÁNDEZ"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-teniente-esteban-martinez",
+      "codigo_oficial": "1508",
+      "nombre": "TENIENTE ESTEBAN MARTÍNEZ"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-general-jose-maria-bruguez",
+      "codigo_oficial": "1509",
+      "nombre": "GENERAL JOSÉ MARÍA BRUGUEZ"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-campo-aceval",
+      "codigo_oficial": "1510",
+      "nombre": "CAMPO ACEVAL"
+    },
+    {
+      "departamento_codigo_oficial": "15",
+      "codigo_aplicacion": "py-15-nueva-asuncion",
+      "codigo_oficial": "1511",
+      "nombre": "NUEVA ASUNCIÓN"
+    },
+    {
+      "departamento_codigo_oficial": "16",
+      "codigo_aplicacion": "py-16-mariscal-jose-felix-estigarribia",
+      "codigo_oficial": "1602",
+      "nombre": "MARISCAL JOSÉ FÉLIX ESTIGARRIBIA"
+    },
+    {
+      "departamento_codigo_oficial": "16",
+      "codigo_aplicacion": "py-16-filadelfia",
+      "codigo_oficial": "1604",
+      "nombre": "FILADELFIA"
+    },
+    {
+      "departamento_codigo_oficial": "16",
+      "codigo_aplicacion": "py-16-loma-plata",
+      "codigo_oficial": "1605",
+      "nombre": "LOMA PLATA"
+    },
+    {
+      "departamento_codigo_oficial": "16",
+      "codigo_aplicacion": "py-16-boqueron",
+      "codigo_oficial": "1606",
+      "nombre": "BOQUERÓN"
+    },
+    {
+      "departamento_codigo_oficial": "17",
+      "codigo_aplicacion": "py-17-fuerte-olimpo",
+      "codigo_oficial": "1701",
+      "nombre": "FUERTE OLIMPO"
+    },
+    {
+      "departamento_codigo_oficial": "17",
+      "codigo_aplicacion": "py-17-puerto-casado",
+      "codigo_oficial": "1702",
+      "nombre": "PUERTO CASADO"
+    },
+    {
+      "departamento_codigo_oficial": "17",
+      "codigo_aplicacion": "py-17-bahia-negra",
+      "codigo_oficial": "1704",
+      "nombre": "BAHÍA NEGRA"
+    },
+    {
+      "departamento_codigo_oficial": "17",
+      "codigo_aplicacion": "py-17-carmelo-peralta",
+      "codigo_oficial": "1705",
+      "nombre": "CARMELO PERALTA"
+    }
+  ]
+}
