@@ -39,6 +39,13 @@ export const SECURITY_EVENT_TYPES = [
   'employee.membership_linked',
   'employee.membership_unlinked',
   'employee.status_changed',
+  // Catálogos clínicos globales (solo IDs, códigos y estados).
+  'catalog.finding_created',
+  'catalog.finding_updated',
+  'catalog.finding_status_changed',
+  'catalog.procedure_created',
+  'catalog.procedure_updated',
+  'catalog.procedure_status_changed',
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 

@@ -25,6 +25,8 @@ import { OdontogramService } from './odontogram.service';
 import { TreatmentsService } from './treatments.service';
 import { ClinicOdontogramController } from './odontogram.controller';
 import { ClinicTreatmentsController } from './treatments.controller';
+import { PlatformClinicalCatalogsController } from './platform-clinical-catalogs.controller';
+import { PlatformClinicalCatalogsService } from './platform-clinical-catalogs.service';
 import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
@@ -81,6 +83,7 @@ import {
     ClinicRecordsController,
     ClinicOdontogramController,
     ClinicTreatmentsController,
+    PlatformClinicalCatalogsController,
   ],
   providers: [
     PersonasService,
@@ -92,6 +95,7 @@ import {
     ClinicalRecordsService,
     OdontogramService,
     TreatmentsService,
+    PlatformClinicalCatalogsService,
     SecurityEventsService,
     ClinicSchemaMissingInterceptor,
   ],
