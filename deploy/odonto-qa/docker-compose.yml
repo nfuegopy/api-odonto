@@ -24,8 +24,8 @@ services:
       TZ: UTC
       PORT: "9131"
       SCHEMA_CHECK_MODE: ${QA_SCHEMA_CHECK_MODE:-strict}
-      CORS_ORIGIN: ${QA_CORS_ORIGIN:-https://odonto.acbdeveloper.com}
-      FRONTEND_URL: ${QA_FRONTEND_URL:-https://odonto.acbdeveloper.com}
+      CORS_ORIGIN: ${QA_CORS_ORIGIN:-https://odontoqa.acbldeveloper.com}
+      FRONTEND_URL: ${QA_FRONTEND_URL:-https://odontoqa.acbldeveloper.com}
       DB_HOST: ${QA_DB_HOST:-srv2082.hstgr.io}
       DB_PORT: ${QA_DB_PORT:-3306}
       DB_DATABASE: ${QA_DB_DATABASE:?QA_DB_DATABASE requerido (u548533417_odonto_qa)}

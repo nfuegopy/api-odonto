@@ -1,0 +1,82 @@
+name: odonto-prod
+
+# Despliegue Docker aislado para PRODUCCIÓN de la API NestJS de OdontoMy (VPS KVM 2).
+# - Base exclusiva: u548533417_odonto_prod (MariaDB 12.3.4 Hostinger con TLS verificado y UTC).
+# - Sin compartir red, puerto, volumen, secretos ni variables con odonto-qa.
+# - Construir/etiquetar la imagen FUERA del VPS y promover la misma versión aprobada en QA.
+
+services:
+  api:
+    image: ${PROD_API_IMAGE:?PROD_API_IMAGE requerido (odonto-prod-api:<SHA_APROBADO>)}
+    container_name: odonto-prod-api
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: ${PROD_NODE_OPTIONS:---max-old-space-size=384}
+      TZ: UTC
+      PORT: "9131"
+      SCHEMA_CHECK_MODE: ${PROD_SCHEMA_CHECK_MODE:-strict}
+      CORS_ORIGIN: ${PROD_CORS_ORIGIN:-https://odonto.acbldeveloper.com}
+      FRONTEND_URL: ${PROD_FRONTEND_URL:-https://odonto.acbldeveloper.com}
+      DB_HOST: ${PROD_DB_HOST:-srv2082.hstgr.io}
+      DB_PORT: ${PROD_DB_PORT:-3306}
+      DB_DATABASE: ${PROD_DB_DATABASE:?PROD_DB_DATABASE requerido (u548533417_odonto_prod)}
+      DB_USERNAME: ${PROD_DB_USERNAME:?PROD_DB_USERNAME requerido}
+      DB_PASSWORD: ${PROD_DB_PASSWORD:?PROD_DB_PASSWORD requerido}
+      DB_SSL: "true"
+      DB_POOL_MAX: ${PROD_DB_POOL_MAX:-5}
+      DB_POOL_IDLE_TIMEOUT_MS: ${PROD_DB_POOL_IDLE_TIMEOUT_MS:-10000}
+      DB_CONNECT_TIMEOUT_MS: ${PROD_DB_CONNECT_TIMEOUT_MS:-10000}
+      JWT_SECRET: ${PROD_JWT_SECRET:?PROD_JWT_SECRET requerido}
+      JWT_EXPIRES_IN: ${PROD_JWT_EXPIRES_IN:-15m}
+      API_KEY: ${PROD_API_KEY:?PROD_API_KEY requerido}
+      PUBLIC_REGISTRATION_ENABLED: "false"
+      EMAIL_VERIFICATION_TTL_MINUTES: ${PROD_EMAIL_VERIFICATION_TTL_MINUTES:-30}
+      MAIL_HOST: ${PROD_MAIL_HOST:?PROD_MAIL_HOST requerido}
+      MAIL_PORT: ${PROD_MAIL_PORT:-465}
+      MAIL_SECURE: ${PROD_MAIL_SECURE:-true}
+      MAIL_IGNORE_TLS: "false"
+      MAIL_USER: ${PROD_MAIL_USER:?PROD_MAIL_USER requerido}
+      MAIL_PASS: ${PROD_MAIL_PASS:?PROD_MAIL_PASS requerido}
+      MAIL_FROM: ${PROD_MAIL_FROM:?PROD_MAIL_FROM requerido}
+    ports:
+      # Solo loopback local del VPS; puerto distinto de QA (19132). Nunca exponer a 0.0.0.0.
+      - "127.0.0.1:${PROD_API_PORT:-19133}:9131"
+    networks:
+      - odonto_prod_net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:9131/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 512m
+    cpus: "1.0"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  odonto_prod_net:
+    name: odonto_prod_net
+    driver: bridge
