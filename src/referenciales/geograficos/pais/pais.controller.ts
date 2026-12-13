@@ -15,6 +15,7 @@ import { PaisService } from './pais.service';
 import { CreatePaisDto } from './dto/create-pais.dto';
 import { UpdatePaisDto } from './dto/update-pais.dto';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { PlatformAdminGuard } from 'src/identidad/guards/platform-admin.guard';
 
 @Controller('pais')
 @UseGuards(JwtAuthGuard)
@@ -23,12 +24,14 @@ export class PaisController {
 
   // POST /pais
   @Post()
+  @UseGuards(PlatformAdminGuard)
   create(@Body() createPaisDto: CreatePaisDto) {
     return this.paisService.create(createPaisDto);
   }
 
   // POST /pais/masivo
   @Post('masivo')
+  @UseGuards(PlatformAdminGuard)
   createMasivo(@Body() createPaisDtos: CreatePaisDto[]) {
     return this.paisService.createMasivo(createPaisDtos);
   }
@@ -48,12 +51,14 @@ export class PaisController {
 
   // PATCH /pais/:id
   @Patch(':id')
+  @UseGuards(PlatformAdminGuard)
   update(@Param('id') id: string, @Body() updatePaisDto: UpdatePaisDto) {
     return this.paisService.update(+id, updatePaisDto);
   }
 
   // DELETE /pais/:id
   @Delete(':id')
+  @UseGuards(PlatformAdminGuard)
   remove(@Param('id') id: string) {
     return this.paisService.remove(+id);
   }

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { PlatformAdminGuard } from 'src/identidad/guards/platform-admin.guard';
 import { PaisController } from './pais.controller';
 import { PaisService } from './pais.service';
 
@@ -15,7 +16,10 @@ describe('PaisController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PaisController],
       providers: [{ provide: PaisService, useValue: service }],
-    }).compile();
+    })
+      .overrideGuard(PlatformAdminGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     controller = module.get<PaisController>(PaisController);
   });
 

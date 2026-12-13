@@ -14,19 +14,22 @@ import {
 import { CiudadService } from './ciudad.service';
 import { CreateCiudadDto } from './dto/create-ciudad.dto';
 import { UpdateCiudadDto } from './dto/update-ciudad.dto';
-import { ApiKeyGuard } from 'src/common/guards/api-key.guard';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { PlatformAdminGuard } from 'src/identidad/guards/platform-admin.guard';
 
 @Controller('ciudad')
-@UseGuards(ApiKeyGuard)
+@UseGuards(JwtAuthGuard)
 export class CiudadController {
   constructor(private readonly ciudadService: CiudadService) {}
 
   @Post()
+  @UseGuards(PlatformAdminGuard)
   create(@Body() createCiudadDto: CreateCiudadDto) {
     return this.ciudadService.create(createCiudadDto);
   }
 
   @Post('masivo')
+  @UseGuards(PlatformAdminGuard)
   createMasivo(@Body() createCiudadDtos: CreateCiudadDto[]) {
     return this.ciudadService.createMasivo(createCiudadDtos);
   }
@@ -42,11 +45,13 @@ export class CiudadController {
   }
 
   @Patch(':id')
+  @UseGuards(PlatformAdminGuard)
   update(@Param('id') id: string, @Body() updateCiudadDto: UpdateCiudadDto) {
     return this.ciudadService.update(+id, updateCiudadDto);
   }
 
   @Delete(':id')
+  @UseGuards(PlatformAdminGuard)
   remove(@Param('id') id: string) {
     return this.ciudadService.remove(+id);
   }

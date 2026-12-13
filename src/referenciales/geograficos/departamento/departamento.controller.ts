@@ -14,19 +14,22 @@ import {
 import { DepartamentoService } from './departamento.service';
 import { CreateDepartamentoDto } from './dto/create-departamento.dto';
 import { UpdateDepartamentoDto } from './dto/update-departamento.dto';
-import { ApiKeyGuard } from 'src/common/guards/api-key.guard';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { PlatformAdminGuard } from 'src/identidad/guards/platform-admin.guard';
 
 @Controller('departamento')
-@UseGuards(ApiKeyGuard)
+@UseGuards(JwtAuthGuard)
 export class DepartamentoController {
   constructor(private readonly departamentoService: DepartamentoService) {}
 
   @Post()
+  @UseGuards(PlatformAdminGuard)
   create(@Body() createDepartamentoDto: CreateDepartamentoDto) {
     return this.departamentoService.create(createDepartamentoDto);
   }
 
   @Post('masivo')
+  @UseGuards(PlatformAdminGuard)
   createMasivo(@Body() createDeptoDtos: CreateDepartamentoDto[]) {
     return this.departamentoService.createMasivo(createDeptoDtos);
   }
@@ -42,6 +45,7 @@ export class DepartamentoController {
   }
 
   @Patch(':id')
+  @UseGuards(PlatformAdminGuard)
   update(
     @Param('id') id: string,
     @Body() updateDepartamentoDto: UpdateDepartamentoDto,
@@ -50,6 +54,7 @@ export class DepartamentoController {
   }
 
   @Delete(':id')
+  @UseGuards(PlatformAdminGuard)
   remove(@Param('id') id: string) {
     return this.departamentoService.remove(+id);
   }
