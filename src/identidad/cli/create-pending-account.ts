@@ -36,6 +36,13 @@ export interface LocalMailConfig {
   from: string;
 }
 
+export interface BootstrapMailConfig extends LocalMailConfig {
+  isRemote: boolean;
+  secure: boolean;
+  requireTLS: boolean;
+  auth?: { user: string; pass: string };
+}
+
 export function localMailConfig(env: NodeJS.ProcessEnv): LocalMailConfig {
   const host = (env.BOOTSTRAP_MAIL_HOST ?? '127.0.0.1').trim();
   if (!LOOPBACK_HOSTS.has(host))
@@ -49,6 +56,72 @@ export function localMailConfig(env: NodeJS.ProcessEnv): LocalMailConfig {
     host,
     port,
     from: env.BOOTSTRAP_MAIL_FROM?.trim() || 'no-reply@odontologia.invalid',
+  };
+}
+
+/**
+ * Configuración SMTP para el CLI de cuentas pendientes:
+ * - Si el host es loopback (`127.0.0.1`, `localhost`, `::1`): conserva Mailpit local.
+ * - Si el host es remoto (p. ej. SMTP de Hostinger): exige credenciales, `FROM`
+ *   explícito y TLS verificado (`rejectUnauthorized: true`, min TLS 1.2).
+ */
+export function bootstrapMailConfig(
+  env: NodeJS.ProcessEnv,
+): BootstrapMailConfig {
+  const host = (env.BOOTSTRAP_MAIL_HOST ?? '127.0.0.1').trim();
+  const isLocal = LOOPBACK_HOSTS.has(host);
+
+  if (isLocal) {
+    const local = localMailConfig(env);
+    return {
+      ...local,
+      isRemote: false,
+      secure: false,
+      requireTLS: false,
+    };
+  }
+
+  const rawPort = env.BOOTSTRAP_MAIL_PORT?.trim();
+  const port = rawPort ? Number(rawPort) : 465;
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error('BOOTSTRAP_MAIL_PORT inválido.');
+  }
+
+  const from = env.BOOTSTRAP_MAIL_FROM?.trim() ?? '';
+  if (!from) {
+    throw new Error('BOOTSTRAP_MAIL_FROM es obligatorio para SMTP remoto.');
+  }
+
+  const user = env.BOOTSTRAP_MAIL_USER?.trim() ?? '';
+  const pass = env.BOOTSTRAP_MAIL_PASS ?? '';
+  if (!user || !pass) {
+    throw new Error(
+      'Faltan BOOTSTRAP_MAIL_USER / BOOTSTRAP_MAIL_PASS para SMTP remoto.',
+    );
+  }
+
+  const rawSecure = env.BOOTSTRAP_MAIL_SECURE?.trim().toLowerCase();
+  if (
+    rawSecure !== undefined &&
+    rawSecure !== '' &&
+    rawSecure !== 'true' &&
+    rawSecure !== 'false'
+  ) {
+    throw new Error('BOOTSTRAP_MAIL_SECURE inválido (use "true" o "false").');
+  }
+  const secure =
+    rawSecure === undefined || rawSecure === ''
+      ? port === 465
+      : rawSecure === 'true';
+
+  return {
+    host,
+    port,
+    from,
+    isRemote: true,
+    secure,
+    requireTLS: !secure,
+    auth: { user, pass },
   };
 }
 
@@ -69,13 +142,40 @@ export async function nodemailerLocalMailer(
   };
 }
 
+export async function nodemailerBootstrapMailer(
+  config: BootstrapMailConfig,
+): Promise<ActivationMailer> {
+  if (!config.isRemote) {
+    return nodemailerLocalMailer(config);
+  }
+  const nodemailer = await import('nodemailer');
+  const transport = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    requireTLS: config.requireTLS,
+    ignoreTLS: false,
+    auth: config.auth,
+    tls: {
+      rejectUnauthorized: true,
+      minVersion: 'TLSv1.2',
+      servername: config.host,
+    },
+  });
+  return {
+    send: async (mail) => {
+      await transport.sendMail({ from: config.from, ...mail });
+    },
+  };
+}
+
 export async function main(
   argv: readonly string[],
   env: NodeJS.ProcessEnv,
   connector: BootstrapConnector = typeormBootstrapConnector,
   mailerFactory: (
-    c: LocalMailConfig,
-  ) => Promise<ActivationMailer> = nodemailerLocalMailer,
+    c: BootstrapMailConfig,
+  ) => Promise<ActivationMailer> = nodemailerBootstrapMailer,
   log: (line: string) => void = console.log,
 ): Promise<PendingAccountResult> {
   const options = parsePendingAccountArgs(argv);
@@ -83,11 +183,12 @@ export async function main(
     log(
       'dry-run: sin conexión ni correo. Con --create se crearía la persona y el usuario ' +
         'pending_email (sin contraseña utilizable ni roles), un token de activación y se ' +
-        'enviaría el correo al buzón local.',
+        'enviaría el correo de activación.',
     );
     return { outcome: 'planned' };
   }
-  const mailer = await mailerFactory(localMailConfig(env));
+  const mailConfig = bootstrapMailConfig(env);
+  const mailer = await mailerFactory(mailConfig);
   const conn = await connector(
     bootstrapConnectionConfig(env, options.database!),
   );
@@ -99,9 +200,10 @@ export async function main(
       ttlMinutes: ttl && /^\d+$/.test(ttl) ? Number(ttl) : undefined,
       log,
     });
+    const destino = mailConfig.isRemote ? 'SMTP remoto' : 'buzón local';
     log(
       result.mailed
-        ? `Correo de activación enviado al buzón local (user_id=${result.userId}).`
+        ? `Correo de activación enviado vía ${destino} (user_id=${result.userId}).`
         : `No se pudo enviar el correo: token revocado. Use --resend (user_id=${result.userId}).`,
     );
     return result;

@@ -402,12 +402,13 @@ describe('CLI', () => {
         { BOOTSTRAP_DB_USER: 'u', BOOTSTRAP_DB_PASSWORD: 'p' },
         DB,
       ),
-    ).toEqual({
+    ).toMatchObject({
       host: '127.0.0.1',
       port: 3306,
       username: 'u',
       password: 'p',
       database: DB,
+      extra: { connectionLimit: 1, idleTimeout: 10_000 },
     });
   });
 

@@ -23,6 +23,13 @@ import {
   type BootstrapResult,
 } from '../platform-admin-bootstrap.service';
 import type { BootstrapExecutor } from '../platform-admin-bootstrap.service';
+import {
+  resolveMysqlPoolExtraOptions,
+  resolveMysqlSslOption,
+  type MysqlPoolExtraOptions,
+  type VerifiedTlsOptions,
+} from '../../database/mysql-connection.options';
+import { createUtcMysqlDriver } from '../../database/utc-mysql-driver';
 
 /** Conexión propia (la regla de V1-1 impide importar el runner de seeds). */
 export interface BootstrapConnection extends BootstrapExecutor {
@@ -35,6 +42,8 @@ export interface BootstrapConnectionConfig {
   username: string;
   password: string;
   database: string;
+  ssl?: VerifiedTlsOptions;
+  extra?: MysqlPoolExtraOptions;
 }
 
 export type BootstrapConnector = (
@@ -46,12 +55,21 @@ export const typeormBootstrapConnector: BootstrapConnector = async (config) => {
   const { DataSource } = await import('typeorm');
   const ds = new DataSource({
     type: 'mysql',
-    ...config,
+    connectorPackage: 'mysql2',
+    driver: createUtcMysqlDriver(),
+    host: config.host,
+    port: config.port,
+    username: config.username,
+    password: config.password,
+    database: config.database,
+    charset: 'utf8mb4',
+    timezone: 'Z',
+    ...(config.ssl ? { ssl: config.ssl } : {}),
+    ...(config.extra ? { extra: config.extra } : {}),
     entities: [],
     migrations: [],
     synchronize: false,
     migrationsRun: false,
-    timezone: 'Z',
   });
   await ds.initialize();
   const qr = ds.createQueryRunner();
@@ -79,12 +97,27 @@ export function bootstrapConnectionConfig(
   const port = Number(env.BOOTSTRAP_DB_PORT ?? 3306);
   if (!Number.isInteger(port) || port <= 0)
     throw new Error('BOOTSTRAP_DB_PORT inválido.');
+  const host = (env.BOOTSTRAP_DB_HOST ?? '127.0.0.1').trim() || '127.0.0.1';
+  const ssl = resolveMysqlSslOption({
+    DB_HOST: host,
+    DB_SSL: env.BOOTSTRAP_DB_SSL ?? env.DB_SSL,
+    DB_SSL_CA_FILE: env.BOOTSTRAP_DB_SSL_CA_FILE ?? env.DB_SSL_CA_FILE,
+  });
+  const extra = resolveMysqlPoolExtraOptions(
+    {
+      DB_POOL_IDLE_TIMEOUT_MS: env.DB_POOL_IDLE_TIMEOUT_MS,
+      DB_CONNECT_TIMEOUT_MS: env.DB_CONNECT_TIMEOUT_MS,
+    },
+    1,
+  );
   return {
-    host: env.BOOTSTRAP_DB_HOST ?? '127.0.0.1',
+    host,
     port,
     username: user,
     password,
     database,
+    ...(ssl ? { ssl } : {}),
+    extra,
   };
 }
 
