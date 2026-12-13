@@ -146,9 +146,21 @@ export const SEED_CATALOG: SeedCatalog = Object.freeze({
       name: 'Registrar antecedentes y consultas',
       description: null,
     }),
+    Object.freeze({
+      code: 'clinic.catalog.read',
+      name: 'Consultar catálogo de procedimientos',
+      description:
+        'Ver los procedimientos globales efectivos y los propios de la clínica activa.',
+    }),
+    Object.freeze({
+      code: 'clinic.catalog.write',
+      name: 'Administrar procedimientos de la clínica',
+      description:
+        'Personalizar precios/estado de procedimientos globales y crear/editar procedimientos propios de la clínica activa.',
+    }),
   ]),
   clinicRolePermissions: Object.freeze([
-    // clinic_admin (12 permisos; sin records clínico)
+    // clinic_admin (14 permisos; sin records clínico)
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.members.read' }),
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.patients.read' }),
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.patients.create' }),
@@ -161,7 +173,9 @@ export const SEED_CATALOG: SeedCatalog = Object.freeze({
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.appointments.manage_all' }),
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.appointments.override_schedule' }),
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.settings.write' }),
-    // dentist (7 permisos)
+    Object.freeze({ role: 'clinic_admin', permission: 'clinic.catalog.read' }),
+    Object.freeze({ role: 'clinic_admin', permission: 'clinic.catalog.write' }),
+    // dentist (8 permisos)
     Object.freeze({ role: 'dentist', permission: 'clinic.patients.read' }),
     Object.freeze({ role: 'dentist', permission: 'clinic.patients.update' }),
     Object.freeze({ role: 'dentist', permission: 'clinic.professionals.read' }),
@@ -169,6 +183,7 @@ export const SEED_CATALOG: SeedCatalog = Object.freeze({
     Object.freeze({ role: 'dentist', permission: 'clinic.appointments.write' }),
     Object.freeze({ role: 'dentist', permission: 'clinic.records.read' }),
     Object.freeze({ role: 'dentist', permission: 'clinic.records.write' }),
+    Object.freeze({ role: 'dentist', permission: 'clinic.catalog.read' }),
     // receptionist (7 permisos mínimos; sin records ni administración)
     Object.freeze({ role: 'receptionist', permission: 'clinic.patients.read' }),
     Object.freeze({ role: 'receptionist', permission: 'clinic.patients.create' }),

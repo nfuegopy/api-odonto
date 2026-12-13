@@ -67,7 +67,8 @@ export interface ExpectedMigrationDescriptor {
     | 13
     | 14
     | 15
-    | 16;
+    | 16
+    | 17;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -1897,6 +1898,18 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary:
         'agrega el rol operativo receptionist con permisos mínimos (pacientes, agenda, lectura de profesionales; sin historia clínica ni administración de roles)',
+    },
+    {
+      order: 17,
+      versionTimestamp: '1800000000018',
+      baseName: 'ClinicProcedures',
+      className: 'ClinicProcedures1800000000018',
+      fileName: '1800000000018-ClinicProcedures.ts',
+      modulePath: 'src/database/migrations/1800000000018-ClinicProcedures.ts',
+      dependsOnOrders: [5, 13, 14, 16],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'catálogo de procedimientos y precios propios por clínica (clinic_procedures) con permisos granulares clinic.catalog.read/write; reserva timestamp 1800000000017 para clinic_personas.ciudad_id',
     },
   ]);
 

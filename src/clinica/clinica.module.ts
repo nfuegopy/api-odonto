@@ -17,6 +17,7 @@ import { DentalFindingType } from './entities/dental-finding-type.entity';
 import { Odontograma } from './entities/odontograma.entity';
 import { OdontogramaRegistro } from './entities/odontograma-registro.entity';
 import { ProcedureCatalog } from './entities/procedure-catalog.entity';
+import { ClinicProcedure } from './entities/clinic-procedure.entity';
 import { Diagnostico } from './entities/diagnostico.entity';
 import { PlanTratamiento } from './entities/plan-tratamiento.entity';
 import { PlanItem } from './entities/plan-item.entity';
@@ -27,6 +28,8 @@ import { ClinicOdontogramController } from './odontogram.controller';
 import { ClinicTreatmentsController } from './treatments.controller';
 import { PlatformClinicalCatalogsController } from './platform-clinical-catalogs.controller';
 import { PlatformClinicalCatalogsService } from './platform-clinical-catalogs.service';
+import { ClinicProceduresController } from './clinic-procedures.controller';
+import { ClinicProceduresService } from './clinic-procedures.service';
 import { PersonasService } from './personas.service';
 import { PatientsService } from './patients.service';
 import { ProfessionalsService } from './professionals.service';
@@ -66,6 +69,7 @@ import {
       Odontograma,
       OdontogramaRegistro,
       ProcedureCatalog,
+      ClinicProcedure,
       Diagnostico,
       PlanTratamiento,
       PlanItem,
@@ -84,6 +88,7 @@ import {
     ClinicOdontogramController,
     ClinicTreatmentsController,
     PlatformClinicalCatalogsController,
+    ClinicProceduresController,
   ],
   providers: [
     PersonasService,
@@ -96,6 +101,7 @@ import {
     OdontogramService,
     TreatmentsService,
     PlatformClinicalCatalogsService,
+    ClinicProceduresService,
     SecurityEventsService,
     ClinicSchemaMissingInterceptor,
   ],

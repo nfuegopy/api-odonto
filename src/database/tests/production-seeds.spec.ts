@@ -181,8 +181,8 @@ describe('OD-006-G11 (V1-1) — catálogo mínimo de roles y permisos', () => {
       'receptionist',
       'staff_future',
     ]);
-    expect(SEED_CATALOG.clinicPermissions).toHaveLength(14);
-    expect(SEED_CATALOG.clinicRolePermissions).toHaveLength(26);
+    expect(SEED_CATALOG.clinicPermissions).toHaveLength(16);
+    expect(SEED_CATALOG.clinicRolePermissions).toHaveLength(29);
     for (const e of [
       ...SEED_CATALOG.platformRoles,
       ...SEED_CATALOG.clinicRoles,
@@ -201,10 +201,10 @@ describe('OD-006-G11 (V1-1) — catálogo mínimo de roles y permisos', () => {
     expect(rolesWithPerms).not.toContain('staff_future');
     expect(
       SEED_CATALOG.clinicRolePermissions.filter((a) => a.role === 'clinic_admin'),
-    ).toHaveLength(12);
+    ).toHaveLength(14);
     expect(
       SEED_CATALOG.clinicRolePermissions.filter((a) => a.role === 'dentist'),
-    ).toHaveLength(7);
+    ).toHaveLength(8);
     expect(
       SEED_CATALOG.clinicRolePermissions.filter((a) => a.role === 'receptionist'),
     ).toHaveLength(7);
@@ -284,7 +284,7 @@ describe('OD-006-G11 (V1-1) — plan de sentencias', () => {
     const firstAssign = tables.indexOf('clinic_role_permissions');
     expect(firstAssign).toBeGreaterThan(0);
     expect(tables.slice(0, firstAssign)).not.toContain('clinic_role_permissions');
-    expect(plan).toHaveLength(45);
+    expect(plan).toHaveLength(50);
     expect(plan.slice(0, 5).map((s) => `${s.table}:${s.key}`)).toEqual([
       'platform_roles:platform_admin',
       'clinic_roles:clinic_admin',
@@ -347,7 +347,7 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
     );
     const report = await runSeeds(['--dry-run'], {}, connector, silent);
     expect(connector).not.toHaveBeenCalled();
-    expect(report).toMatchObject({ mode: 'dry-run', planned: 45, inserted: [] });
+    expect(report).toMatchObject({ mode: 'dry-run', planned: 50, inserted: [] });
   });
 
   it('apply sin credenciales de entorno, o con root, aborta antes de conectar', async () => {
@@ -371,9 +371,9 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
   it('apply: inserta el catálogo completo en una transacción y lo verifica', async () => {
     const db = new FakeCatalogDb();
     const report = await runSeeds(APPLY, ENV, connectorFor(db), silent);
-    expect(report.inserted).toHaveLength(45);
+    expect(report.inserted).toHaveLength(50);
     expect(report.existing).toEqual([]);
-    expect(db.counts()).toEqual([1, 4, 14, 26]);
+    expect(db.counts()).toEqual([1, 4, 16, 29]);
     expect(db.log).toContain('START TRANSACTION');
     expect(db.log[db.log.length - 1]).toBe('COMMIT');
     expect(db.log.indexOf('START TRANSACTION')).toBeGreaterThan(
@@ -389,7 +389,7 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
     const ids = JSON.stringify([...db.data.clinic_roles]);
     const second = await runSeeds(APPLY, ENV, connectorFor(db), silent);
     expect(second.inserted).toEqual([]);
-    expect(second.existing).toHaveLength(45);
+    expect(second.existing).toHaveLength(50);
     expect(db.counts()).toEqual(before);
     expect(JSON.stringify([...db.data.clinic_roles])).toBe(ids);
   });

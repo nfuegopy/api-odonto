@@ -83,6 +83,9 @@ export const CLINIC_PERMISSIONS = {
   /** V4: ficha clínica (dato N5). Propuesta: solo dentist. */
   recordsRead: 'clinic.records.read',
   recordsWrite: 'clinic.records.write',
+  /** Catálogo de procedimientos efectivos y propios por clínica. */
+  catalogRead: 'clinic.catalog.read',
+  catalogWrite: 'clinic.catalog.write',
 } as const;
 const P = CLINIC_PERMISSIONS;
 

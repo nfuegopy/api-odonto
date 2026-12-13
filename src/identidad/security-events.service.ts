@@ -46,6 +46,11 @@ export const SECURITY_EVENT_TYPES = [
   'catalog.procedure_created',
   'catalog.procedure_updated',
   'catalog.procedure_status_changed',
+  // Catálogo de procedimientos propios / overrides por clínica (solo IDs, códigos y estados).
+  'clinic_catalog.override_saved',
+  'clinic_catalog.procedure_created',
+  'clinic_catalog.procedure_updated',
+  'clinic_catalog.procedure_status_changed',
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 

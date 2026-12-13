@@ -5,8 +5,8 @@
 ## Método
 
 1. **Esquema real:** `INFORMATION_SCHEMA` y `SHOW CREATE TABLE`, sin leer filas de datos.
-2. **Migraciones:** se ejecutó el `up()` de las 16 migraciones contra un QueryRunner simulado que solo guarda el SQL (ninguna sentencia llegó a MySQL). El esquema resultante se reprodujo sentencia por sentencia (97 sentencias DDL, 45 DML, 0 sin interpretar) y se comparó con el `SHOW CREATE TABLE` real, ambos con el mismo parser.
-3. **Entidades:** se construyeron los metadatos de las 42 entidades con TypeORM (`buildMetadatas`, sin conexión) y se derivó el tipo SQL con el mismo algoritmo que usa `synchronize`.
+2. **Migraciones:** se ejecutó el `up()` de las 17 migraciones contra un QueryRunner simulado que solo guarda el SQL (ninguna sentencia llegó a MySQL). El esquema resultante se reprodujo sentencia por sentencia (103 sentencias DDL, 50 DML, 0 sin interpretar) y se comparó con el `SHOW CREATE TABLE` real, ambos con el mismo parser.
+3. **Entidades:** se construyeron los metadatos de las 43 entidades con TypeORM (`buildMetadatas`, sin conexión) y se derivó el tipo SQL con el mismo algoritmo que usa `synchronize`.
 4. **Registro:** tabla `migrations` ↔ archivos ↔ `baseline.registry.ts` (manifiesto B5).
 
 **Severidad:** *alta* = la estructura difiere o algo puede fallar en ejecución · *media* = riesgo de comportamiento distinto · *baja* = diferencia de declaración sin efecto práctico · *informativa* = esperado o de diseño.
@@ -15,14 +15,15 @@
 
 | Comparación | Alta | Media | Baja | Informativa |
 |---|---|---|---|---|
-| MySQL ↔ migraciones | 3 | 0 | 0 | 38 |
-| MySQL ↔ entidades TypeORM | 4 | 0 | 1 | 23 |
-| Registro de migraciones | 2 | 0 | 0 | 0 |
+| MySQL ↔ migraciones | 4 | 0 | 0 | 38 |
+| MySQL ↔ entidades TypeORM | 5 | 0 | 1 | 23 |
+| Registro de migraciones | 3 | 1 | 0 | 0 |
 | Multitenancy | 0 | 1 | 0 | 0 |
 | Revisión manual del código | 1 | 0 | 0 | 0 |
 
 ## Entidades sin tabla
 
+- `ClinicProcedure` → tabla `clinic_procedures` (src/clinica/entities/clinic-procedure.entity.ts). Módulos: src/clinica/clinica.module.ts; cargada en runtime: **sí**; servicios: src/clinica/clinic-procedures.service.ts; controladores: src/clinica/clinic-procedures.controller.ts.
 - `GrupoMenu` → tabla `grupo_menu` (src/referenciales/parametros/grupo-menu/entities/grupo-menu.entity.ts). Módulos: src/referenciales/parametros/grupo-menu/grupo-menu.module.ts, src/referenciales/parametros/menu/menu.module.ts; cargada en runtime: **sí**; servicios: src/referenciales/parametros/grupo-menu/grupo-menu.service.ts, src/referenciales/parametros/menu/menu.service.ts; controladores: src/referenciales/parametros/grupo-menu/grupo-menu.controller.ts, src/referenciales/parametros/menu/menu.controller.ts.
 - `Menu` → tabla `menu` (src/referenciales/parametros/menu/entities/menu.entity.ts). Módulos: src/referenciales/parametros/menu/menu.module.ts, src/referenciales/parametros/menu-rol/menu-rol.module.ts; cargada en runtime: **sí**; servicios: src/referenciales/parametros/menu/menu.service.ts, src/referenciales/parametros/menu-rol/menu-rol.service.ts; controladores: src/referenciales/parametros/menu/menu.controller.ts, src/referenciales/parametros/menu-rol/menu-rol.controller.ts.
 - `MenuRol` → tabla `menu_rol` (src/referenciales/parametros/menu-rol/entities/menu-rol.entity.ts). Módulos: src/referenciales/parametros/menu-rol/menu-rol.module.ts, src/referenciales/parametros/roles/roles.module.ts; cargada en runtime: **sí**; servicios: src/referenciales/parametros/menu-rol/menu-rol.service.ts, src/referenciales/parametros/roles/roles.service.ts; controladores: src/referenciales/parametros/menu-rol/menu-rol.controller.ts, src/referenciales/parametros/roles/roles.controller.ts.
@@ -34,6 +35,7 @@
 | alta | clinic_employees | columna persona_id | La migración ClinicEmployeesPersona1800000000015 la define pero no existe en MySQL. |
 | alta | clinic_employees | índice uq_clinic_employees_clinic_persona | La migración ClinicEmployeesPersona1800000000015 lo define pero no existe en MySQL. |
 | alta | clinic_employees | FK fk_clinic_employees_persona | La migración ClinicEmployeesPersona1800000000015 la define pero no existe en MySQL. |
+| alta | clinic_procedures | tabla | La migración ClinicProcedures1800000000018 la crea pero no existe en MySQL. |
 | informativa | clinic_agenda_settings | índice fk_clinic_agenda_settings_updated_by | Índice creado implícitamente por MySQL para la FK del mismo nombre (no figura en la migración; esperado). |
 | informativa | clinic_personas | índice fk_clinic_personas_created_by | Índice creado implícitamente por MySQL para la FK del mismo nombre (no figura en la migración; esperado). |
 | informativa | consultas | índice fk_consultas_created_by | Índice creado implícitamente por MySQL para la FK del mismo nombre (no figura en la migración; esperado). |
@@ -78,6 +80,7 @@
 | Severidad | Tabla | Elemento | Detalle |
 |---|---|---|---|
 | alta | clinic_employees | columna persona_id | La entidad ClinicEmployee.persona_id la mapea pero no existe en MySQL. |
+| alta | clinic_procedures | tabla | La entidad ClinicProcedure (src/clinica/entities/clinic-procedure.entity.ts) apunta a una tabla que no existe en MySQL ni en las migraciones. La registra src/clinica/clinica.module.ts, que AppModule carga: cualquier consulta de sus servicios (src/clinica/clinic-procedures.service.ts) fallará con ER_NO_SUCH_TABLE. |
 | alta | grupo_menu | tabla | La entidad GrupoMenu (src/referenciales/parametros/grupo-menu/entities/grupo-menu.entity.ts) apunta a una tabla que no existe en MySQL ni en las migraciones. La registra src/referenciales/parametros/grupo-menu/grupo-menu.module.ts, src/referenciales/parametros/menu/menu.module.ts, que AppModule carga: cualquier consulta de sus servicios (src/referenciales/parametros/grupo-menu/grupo-menu.service.ts, src/referenciales/parametros/menu/menu.service.ts) fallará con ER_NO_SUCH_TABLE. |
 | alta | menu | tabla | La entidad Menu (src/referenciales/parametros/menu/entities/menu.entity.ts) apunta a una tabla que no existe en MySQL ni en las migraciones. La registra src/referenciales/parametros/menu/menu.module.ts, src/referenciales/parametros/menu-rol/menu-rol.module.ts, que AppModule carga: cualquier consulta de sus servicios (src/referenciales/parametros/menu/menu.service.ts, src/referenciales/parametros/menu-rol/menu-rol.service.ts) fallará con ER_NO_SUCH_TABLE. |
 | alta | menu_rol | tabla | La entidad MenuRol (src/referenciales/parametros/menu-rol/entities/menu-rol.entity.ts) apunta a una tabla que no existe en MySQL ni en las migraciones. La registra src/referenciales/parametros/menu-rol/menu-rol.module.ts, src/referenciales/parametros/roles/roles.module.ts, que AppModule carga: cualquier consulta de sus servicios (src/referenciales/parametros/menu-rol/menu-rol.service.ts, src/referenciales/parametros/roles/roles.service.ts) fallará con ER_NO_SUCH_TABLE. |
@@ -112,6 +115,8 @@
 |---|---|---|---|
 | alta | (migrations) | ClinicEmployeesPersona1800000000015 | El archivo src/database/migrations/1800000000015-ClinicEmployeesPersona.ts no figura como aplicado en MySQL. |
 | alta | (migrations) | ReceptionistRole1800000000016 | El archivo src/database/migrations/1800000000016-ReceptionistRole.ts no figura como aplicado en MySQL. |
+| alta | (migrations) | ClinicProcedures1800000000018 | El archivo src/database/migrations/1800000000018-ClinicProcedures.ts no figura como aplicado en MySQL. |
+| media | (baseline.registry.ts) | ClinicProcedures1800000000018 | src/database/migrations/1800000000018-ClinicProcedures.ts no está en el manifiesto B5. |
 
 ## Multitenancy
 

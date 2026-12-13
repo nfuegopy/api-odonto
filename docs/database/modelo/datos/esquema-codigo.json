@@ -1,5 +1,5 @@
 {
-  "generadoEn": "2026-12-13T11:20:14.307Z",
+  "generadoEn": "2026-12-13T18:07:00.464Z",
   "entidades": [
     {
       "clase": "Pais",
@@ -1608,6 +1608,240 @@
         },
         {
           "nombre": "uq_clinic_personas_clinic_id_id",
+          "explicito": true,
+          "unico": true,
+          "columnas": [
+            "clinic_id",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "clase": "ClinicProcedure",
+      "archivo": "src/clinica/entities/clinic-procedure.entity.ts",
+      "tabla": "clinic_procedures",
+      "columnas": [
+        {
+          "propiedad": "id",
+          "nombre": "id",
+          "tipo": "int unsigned",
+          "nullable": false,
+          "primaria": true,
+          "generada": "increment",
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "clinic_id",
+          "nombre": "clinic_id",
+          "tipo": "int unsigned",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "procedure_id",
+          "nombre": "procedure_id",
+          "tipo": "int unsigned",
+          "nullable": true,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "code",
+          "nombre": "code",
+          "tipo": "varchar(40)",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "name",
+          "nombre": "name",
+          "tipo": "varchar(150)",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "requires",
+          "nombre": "requires",
+          "tipo": "varchar(10)",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "default_price",
+          "nombre": "default_price",
+          "tipo": "bigint unsigned",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "defecto": "0",
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "result_finding_type_id",
+          "nombre": "result_finding_type_id",
+          "tipo": "int unsigned",
+          "nullable": true,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "active",
+          "nombre": "active",
+          "tipo": "tinyint(1)",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "defecto": "1",
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "sort_order",
+          "nombre": "sort_order",
+          "tipo": "smallint unsigned",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "defecto": "100",
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "created_by",
+          "nombre": "created_by",
+          "tipo": "int unsigned",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "updated_by",
+          "nombre": "updated_by",
+          "tipo": "int unsigned",
+          "nullable": true,
+          "primaria": false,
+          "generada": false,
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "created_at",
+          "nombre": "created_at",
+          "tipo": "datetime(6)",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "defecto": "CURRENT_TIMESTAMP(6)",
+          "onUpdate": null,
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        },
+        {
+          "propiedad": "updated_at",
+          "nombre": "updated_at",
+          "tipo": "datetime(6)",
+          "nullable": false,
+          "primaria": false,
+          "generada": false,
+          "defecto": "CURRENT_TIMESTAMP(6)",
+          "onUpdate": "CURRENT_TIMESTAMP(6)",
+          "relacion": null,
+          "esCreateDate": false,
+          "esUpdateDate": false,
+          "esVersion": false
+        }
+      ],
+      "relaciones": [],
+      "fks": [],
+      "indices": [
+        {
+          "nombre": "idx_clinic_procedures_result_finding",
+          "explicito": true,
+          "unico": false,
+          "columnas": [
+            "result_finding_type_id"
+          ]
+        },
+        {
+          "nombre": "uq_clinic_procedures_clinic_override",
+          "explicito": true,
+          "unico": true,
+          "columnas": [
+            "clinic_id",
+            "procedure_id"
+          ]
+        },
+        {
+          "nombre": "uq_clinic_procedures_clinic_code",
+          "explicito": true,
+          "unico": true,
+          "columnas": [
+            "clinic_id",
+            "code"
+          ]
+        },
+        {
+          "nombre": "uq_clinic_procedures_clinic_id_id",
           "explicito": true,
           "unico": true,
           "columnas": [
@@ -7402,7 +7636,8 @@
           "src/referenciales/geograficos/ciudad/ciudad.controller.ts"
         ],
         "otros": [
-          "src/database/baseline.registry.ts"
+          "src/database/baseline.registry.ts",
+          "src/database/seeds/run-geo-seeds.ts"
         ]
       },
       "TipoDocumento": {
@@ -7587,6 +7822,19 @@
           "src/database/baseline.registry.ts"
         ]
       },
+      "ClinicProcedure": {
+        "modulos": [
+          "src/clinica/clinica.module.ts"
+        ],
+        "cargadaEnRuntime": true,
+        "servicios": [
+          "src/clinica/clinic-procedures.service.ts"
+        ],
+        "controladores": [
+          "src/clinica/clinic-procedures.controller.ts"
+        ],
+        "otros": []
+      },
       "Consulta": {
         "modulos": [
           "src/clinica/clinica.module.ts"
@@ -7613,11 +7861,13 @@
         ],
         "cargadaEnRuntime": true,
         "servicios": [
+          "src/clinica/clinic-procedures.service.ts",
           "src/clinica/odontogram.service.ts",
           "src/clinica/platform-clinical-catalogs.service.ts",
           "src/clinica/treatments.service.ts"
         ],
         "controladores": [
+          "src/clinica/clinic-procedures.controller.ts",
           "src/clinica/odontogram.controller.ts",
           "src/clinica/platform-clinical-catalogs.controller.ts",
           "src/clinica/treatments.controller.ts"
@@ -7762,10 +8012,12 @@
         ],
         "cargadaEnRuntime": true,
         "servicios": [
+          "src/clinica/clinic-procedures.service.ts",
           "src/clinica/platform-clinical-catalogs.service.ts",
           "src/clinica/treatments.service.ts"
         ],
         "controladores": [
+          "src/clinica/clinic-procedures.controller.ts",
           "src/clinica/platform-clinical-catalogs.controller.ts",
           "src/clinica/treatments.controller.ts"
         ],
@@ -8311,6 +8563,19 @@
         "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
         "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
         "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
+        "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)"
+      ]
+    },
+    {
+      "archivo": "src/database/migrations/1800000000018-ClinicProcedures.ts",
+      "clase": "ClinicProcedures1800000000018",
+      "timestamp": "1800000000018",
+      "sentencias": [
+        "\n      CREATE TABLE IF NOT EXISTS `clinic_procedures` (\n        `id` int unsigned NOT NULL AUTO_INCREMENT,\n        `clinic_id` int unsigned NOT NULL,\n        `procedure_id` int unsigned NULL,\n        `code` varchar(40) NOT NULL,\n        `name` varchar(150) NOT NULL,\n        `requires` varchar(10) NOT NULL,\n        `default_price` bigint unsigned NOT NULL DEFAULT 0,\n        `result_finding_type_id` int unsigned NULL,\n        `active` tinyint(1) NOT NULL DEFAULT 1,\n        `sort_order` smallint unsigned NOT NULL DEFAULT 100,\n        `created_by` int unsigned NOT NULL,\n        `updated_by` int unsigned NULL,\n        `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n        `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n        PRIMARY KEY (`id`),\n        UNIQUE KEY `uq_clinic_procedures_clinic_id_id` (`clinic_id`, `id`),\n        UNIQUE KEY `uq_clinic_procedures_clinic_code` (`clinic_id`, `code`),\n        UNIQUE KEY `uq_clinic_procedures_clinic_override` (`clinic_id`, `procedure_id`),\n        KEY `idx_clinic_procedures_result_finding` (`result_finding_type_id`),\n        CONSTRAINT `chk_clinic_procedures_requires` CHECK (`requires` IN ('none', 'tooth', 'surface')),\n        CONSTRAINT `fk_clinic_procedures_clinic_id` FOREIGN KEY (`clinic_id`) REFERENCES `clinics` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n        CONSTRAINT `fk_clinic_procedures_procedure_id` FOREIGN KEY (`procedure_id`) REFERENCES `procedure_catalog` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n        CONSTRAINT `fk_clinic_procedures_result_finding` FOREIGN KEY (`result_finding_type_id`) REFERENCES `dental_finding_types` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n        CONSTRAINT `fk_clinic_procedures_created_by` FOREIGN KEY (`created_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,\n        CONSTRAINT `fk_clinic_procedures_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT\n      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci\n    ",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
+        "INSERT INTO `clinic_permissions` (`code`, `name`, `description`) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `clinic_permissions` WHERE `code` = ?)",
         "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
         "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)",
         "INSERT INTO `clinic_role_permissions` (`role_id`, `permission_id`) SELECT r.`id`, p.`id` FROM `clinic_roles` r JOIN `clinic_permissions` p ON r.`code` = ? AND p.`code` = ? WHERE NOT EXISTS (SELECT 1 FROM `clinic_role_permissions` x WHERE x.`role_id` = r.`id` AND x.`permission_id` = p.`id`)"
@@ -15985,10 +16250,295 @@
           },
           "modificaciones": []
         }
+      },
+      "clinic_procedures": {
+        "nombre": "clinic_procedures",
+        "columnas": {
+          "id": {
+            "nombre": "id",
+            "tipo": "int unsigned",
+            "nullable": false,
+            "autoIncremento": true,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "clinic_id": {
+            "nombre": "clinic_id",
+            "tipo": "int unsigned",
+            "nullable": false,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "procedure_id": {
+            "nombre": "procedure_id",
+            "tipo": "int unsigned",
+            "nullable": true,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "code": {
+            "nombre": "code",
+            "tipo": "varchar(40)",
+            "nullable": false,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "name": {
+            "nombre": "name",
+            "tipo": "varchar(150)",
+            "nullable": false,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "requires": {
+            "nombre": "requires",
+            "tipo": "varchar(10)",
+            "nullable": false,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "default_price": {
+            "nombre": "default_price",
+            "tipo": "bigint unsigned",
+            "nullable": false,
+            "defecto": "0",
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "result_finding_type_id": {
+            "nombre": "result_finding_type_id",
+            "tipo": "int unsigned",
+            "nullable": true,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "active": {
+            "nombre": "active",
+            "tipo": "tinyint(1)",
+            "nullable": false,
+            "defecto": "1",
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "sort_order": {
+            "nombre": "sort_order",
+            "tipo": "smallint unsigned",
+            "nullable": false,
+            "defecto": "100",
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "created_by": {
+            "nombre": "created_by",
+            "tipo": "int unsigned",
+            "nullable": false,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "updated_by": {
+            "nombre": "updated_by",
+            "tipo": "int unsigned",
+            "nullable": true,
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "created_at": {
+            "nombre": "created_at",
+            "tipo": "datetime(6)",
+            "nullable": false,
+            "defecto": "CURRENT_TIMESTAMP(6)",
+            "autoIncremento": false,
+            "onUpdate": null,
+            "charset": null,
+            "collation": null
+          },
+          "updated_at": {
+            "nombre": "updated_at",
+            "tipo": "datetime(6)",
+            "nullable": false,
+            "defecto": "CURRENT_TIMESTAMP(6)",
+            "autoIncremento": false,
+            "onUpdate": "CURRENT_TIMESTAMP(6)",
+            "charset": null,
+            "collation": null
+          }
+        },
+        "ordenColumnas": [
+          "id",
+          "clinic_id",
+          "procedure_id",
+          "code",
+          "name",
+          "requires",
+          "default_price",
+          "result_finding_type_id",
+          "active",
+          "sort_order",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "pk": [
+          "id"
+        ],
+        "indices": {
+          "uq_clinic_procedures_clinic_id_id": {
+            "unico": true,
+            "columnas": [
+              "clinic_id",
+              "id"
+            ]
+          },
+          "uq_clinic_procedures_clinic_code": {
+            "unico": true,
+            "columnas": [
+              "clinic_id",
+              "code"
+            ]
+          },
+          "uq_clinic_procedures_clinic_override": {
+            "unico": true,
+            "columnas": [
+              "clinic_id",
+              "procedure_id"
+            ]
+          },
+          "idx_clinic_procedures_result_finding": {
+            "unico": false,
+            "columnas": [
+              "result_finding_type_id"
+            ]
+          }
+        },
+        "fks": {
+          "fk_clinic_procedures_clinic_id": {
+            "columnas": [
+              "clinic_id"
+            ],
+            "tablaRef": "clinics",
+            "columnasRef": [
+              "id"
+            ],
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT"
+          },
+          "fk_clinic_procedures_procedure_id": {
+            "columnas": [
+              "procedure_id"
+            ],
+            "tablaRef": "procedure_catalog",
+            "columnasRef": [
+              "id"
+            ],
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT"
+          },
+          "fk_clinic_procedures_result_finding": {
+            "columnas": [
+              "result_finding_type_id"
+            ],
+            "tablaRef": "dental_finding_types",
+            "columnasRef": [
+              "id"
+            ],
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT"
+          },
+          "fk_clinic_procedures_created_by": {
+            "columnas": [
+              "created_by"
+            ],
+            "tablaRef": "usuarios",
+            "columnasRef": [
+              "id"
+            ],
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT"
+          },
+          "fk_clinic_procedures_updated_by": {
+            "columnas": [
+              "updated_by"
+            ],
+            "tablaRef": "usuarios",
+            "columnasRef": [
+              "id"
+            ],
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT"
+          }
+        },
+        "checks": {
+          "chk_clinic_procedures_requires": "`requires` IN ('none', 'tooth', 'surface')"
+        },
+        "opciones": {
+          "engine": "InnoDB",
+          "charset": "utf8mb4",
+          "collate": "utf8mb4_unicode_ci"
+        },
+        "origen": {
+          "tabla": "ClinicProcedures1800000000018",
+          "columnas": {
+            "id": "ClinicProcedures1800000000018",
+            "clinic_id": "ClinicProcedures1800000000018",
+            "procedure_id": "ClinicProcedures1800000000018",
+            "code": "ClinicProcedures1800000000018",
+            "name": "ClinicProcedures1800000000018",
+            "requires": "ClinicProcedures1800000000018",
+            "default_price": "ClinicProcedures1800000000018",
+            "result_finding_type_id": "ClinicProcedures1800000000018",
+            "active": "ClinicProcedures1800000000018",
+            "sort_order": "ClinicProcedures1800000000018",
+            "created_by": "ClinicProcedures1800000000018",
+            "updated_by": "ClinicProcedures1800000000018",
+            "created_at": "ClinicProcedures1800000000018",
+            "updated_at": "ClinicProcedures1800000000018"
+          },
+          "indices": {
+            "uq_clinic_procedures_clinic_id_id": "ClinicProcedures1800000000018",
+            "uq_clinic_procedures_clinic_code": "ClinicProcedures1800000000018",
+            "uq_clinic_procedures_clinic_override": "ClinicProcedures1800000000018",
+            "idx_clinic_procedures_result_finding": "ClinicProcedures1800000000018"
+          },
+          "fks": {
+            "fk_clinic_procedures_clinic_id": "ClinicProcedures1800000000018",
+            "fk_clinic_procedures_procedure_id": "ClinicProcedures1800000000018",
+            "fk_clinic_procedures_result_finding": "ClinicProcedures1800000000018",
+            "fk_clinic_procedures_created_by": "ClinicProcedures1800000000018",
+            "fk_clinic_procedures_updated_by": "ClinicProcedures1800000000018"
+          },
+          "checks": {
+            "chk_clinic_procedures_requires": "ClinicProcedures1800000000018"
+          },
+          "modificaciones": []
+        }
       }
     },
     "noInterpretadas": [],
-    "dml": 45
+    "dml": 50
   },
   "registroBaseline": [
     "src/database/migrations/1800000000001-IdentityLegacyBaseline.ts",
