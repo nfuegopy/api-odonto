@@ -306,33 +306,43 @@ describe('V1-6 ClinicAccessService — SQL contract', () => {
   beforeEach(() => query.mockReset());
 
   it('filters by user, active clinic, active membership and active roles, and groups permissions', async () => {
-    query
-      .mockResolvedValueOnce([
-        {
-          membership_id: '7',
-          clinic_id: '11',
-          clinic_name: 'Mia',
-          clinic_code: null,
-          role_code: 'clinic_admin',
-          role_name: 'Admin',
-        },
-        {
-          membership_id: '7',
-          clinic_id: '11',
-          clinic_name: 'Mia',
-          clinic_code: null,
-          role_code: 'dentist',
-          role_name: 'Odontólogo',
-        },
-      ])
-      .mockResolvedValueOnce([{ clinic_id: 11, code: 'clinic.members.read' }]);
+    // C4: un solo viaje; filas de roles ('role') y de permisos ('perm').
+    query.mockResolvedValueOnce([
+      {
+        kind: 'role',
+        membership_id: '7',
+        clinic_id: '11',
+        clinic_name: 'Mia',
+        clinic_code: null,
+        role_code: 'clinic_admin',
+        role_name: 'Admin',
+        perm_code: null,
+      },
+      {
+        kind: 'role',
+        membership_id: '7',
+        clinic_id: '11',
+        clinic_name: 'Mia',
+        clinic_code: null,
+        role_code: 'dentist',
+        role_name: 'Odontólogo',
+        perm_code: null,
+      },
+      { kind: 'perm', clinic_id: 11, perm_code: 'clinic.members.read' },
+    ]);
     const out = await service.activeMemberships(4);
     const sql = String(query.mock.calls[0][0]);
-    expect(sql).toMatch(/c\.status = 'active'/);
-    expect(sql).toMatch(/m\.status = 'active'/);
-    expect(sql).toMatch(/mr\.status = 'active'/);
-    expect(sql).toMatch(/mr\.clinic_id = m\.clinic_id/);
-    expect(query.mock.calls[0][1]).toEqual([4]);
+    expect(query).toHaveBeenCalledTimes(1);
+    // Cada rama del UNION ALL conserva los filtros de acceso (2 veces cada uno).
+    expect(sql.match(/c\.status = 'active'/g)).toHaveLength(2);
+    expect(sql.match(/m\.status = 'active'/g)).toHaveLength(2);
+    expect(sql.match(/mr\.status = 'active'/g)).toHaveLength(2);
+    expect(sql.match(/mr\.clinic_id = m\.clinic_id/g)).toHaveLength(2);
+    expect(sql.match(/mr\.membership_id = m\.id/g)).toHaveLength(2);
+    expect(sql.match(/m\.user_id = \?/g)).toHaveLength(2);
+    expect(sql).toMatch(/UNION ALL/);
+    expect(sql).not.toMatch(/UNION\s+(?!ALL)/);
+    expect(query.mock.calls[0][1]).toEqual([4, 4]);
     expect(out).toEqual([
       {
         membership_id: 7,
@@ -349,8 +359,10 @@ describe('V1-6 ClinicAccessService — SQL contract', () => {
   it('resolve() scopes the query to the requested clinic and returns null without access', async () => {
     query.mockResolvedValueOnce([]);
     await expect(service.resolve(4, 2)).resolves.toBeNull();
-    expect(String(query.mock.calls[0][0])).toMatch(/AND m\.clinic_id = \?/);
-    expect(query.mock.calls[0][1]).toEqual([4, 2]);
+    expect(
+      String(query.mock.calls[0][0]).match(/AND m\.clinic_id = \?/g),
+    ).toHaveLength(2);
+    expect(query.mock.calls[0][1]).toEqual([4, 2, 4, 2]);
     expect(query).toHaveBeenCalledTimes(1);
   });
 

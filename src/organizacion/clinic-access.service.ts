@@ -32,6 +32,13 @@ interface PermissionRow {
   code: string;
 }
 
+/** Fila de ACCESS_SQL: rama 'role' (columnas de RoleRow) o 'perm' (clinic_id + perm_code). */
+interface AccessRow extends Partial<RoleRow> {
+  kind: 'role' | 'perm';
+  clinic_id: number | string;
+  perm_code: string | null;
+}
+
 export class ClinicSchemaMissingError extends Error {}
 
 const isMissingTable = (error: unknown): boolean => {
@@ -49,27 +56,35 @@ const isMissingTable = (error: unknown): boolean => {
  * Todo se lee de la base en cada llamada (nada del JWT ni del cliente), así una
  * suspensión o revocación corta el acceso en la petición siguiente.
  */
-const ROLES_SQL = `
-  SELECT m.id AS membership_id, c.id AS clinic_id, c.name AS clinic_name,
-         c.code AS clinic_code, r.code AS role_code, r.name AS role_name
+/*
+ * C4 (rendimiento QA) — Roles y permisos en UN solo viaje a la base (antes: dos
+ * consultas secuenciales; en QA cada viaje cuesta ~213 ms). Cada rama del UNION ALL
+ * conserva LITERALMENTE los JOIN y el WHERE de las consultas anteriores; las claves
+ * sort_* reproducen sus ORDER BY (roles: c.name, c.id, r.code; permisos: p.code) y
+ * las filas de roles salen antes que las de permisos. Equivalencia y casos límite:
+ * docs/auditorias/C4_EQUIVALENCIA_ACCESO_CLINICO.md.
+ */
+const ACTIVE_ROLE_ASSIGNMENTS = `
     FROM clinic_memberships m
     JOIN clinics c ON c.id = m.clinic_id AND c.status = 'active'
     JOIN clinic_membership_roles mr
-      ON mr.clinic_id = m.clinic_id AND mr.membership_id = m.id AND mr.status = 'active'
-    JOIN clinic_roles r ON r.id = mr.clinic_role_id
-   WHERE m.user_id = ? AND m.status = 'active' __CLINIC__
-   ORDER BY c.name, c.id, r.code`;
+      ON mr.clinic_id = m.clinic_id AND mr.membership_id = m.id AND mr.status = 'active'`;
 
-const PERMISSIONS_SQL = `
-  SELECT DISTINCT m.clinic_id AS clinic_id, p.code AS code
-    FROM clinic_memberships m
-    JOIN clinics c ON c.id = m.clinic_id AND c.status = 'active'
-    JOIN clinic_membership_roles mr
-      ON mr.clinic_id = m.clinic_id AND mr.membership_id = m.id AND mr.status = 'active'
+const ACTIVE_MEMBERSHIP_FILTER = `
+   WHERE m.user_id = ? AND m.status = 'active' __CLINIC__`;
+
+const ACCESS_SQL = `
+  SELECT 'role' AS kind, m.id AS membership_id, c.id AS clinic_id, c.name AS clinic_name,
+         c.code AS clinic_code, r.code AS role_code, r.name AS role_name,
+         NULL AS perm_code, 0 AS sort_group, c.name AS sort_1, c.id AS sort_2, r.code AS sort_3${ACTIVE_ROLE_ASSIGNMENTS}
+    JOIN clinic_roles r ON r.id = mr.clinic_role_id${ACTIVE_MEMBERSHIP_FILTER}
+  UNION ALL
+  SELECT DISTINCT 'perm', NULL, m.clinic_id, NULL,
+         NULL, NULL, NULL,
+         p.code, 1, NULL, NULL, p.code${ACTIVE_ROLE_ASSIGNMENTS}
     JOIN clinic_role_permissions rp ON rp.role_id = mr.clinic_role_id
-    JOIN clinic_permissions p ON p.id = rp.permission_id
-   WHERE m.user_id = ? AND m.status = 'active' __CLINIC__
-   ORDER BY p.code`;
+    JOIN clinic_permissions p ON p.id = rp.permission_id${ACTIVE_MEMBERSHIP_FILTER}
+   ORDER BY sort_group, sort_1, sort_2, sort_3`;
 
 /**
  * OD-006 V1-6 — Acceso clínico efectivo de un usuario (B3). Fuente única para
@@ -90,20 +105,18 @@ export class ClinicAccessService {
     clinicId?: number,
   ): Promise<ActiveClinicMembership[]> {
     const filter = clinicId === undefined ? '' : 'AND m.clinic_id = ?';
-    const params = clinicId === undefined ? [userId] : [userId, clinicId];
+    const branchParams = clinicId === undefined ? [userId] : [userId, clinicId];
     let roleRows: RoleRow[];
     let permRows: PermissionRow[];
     try {
-      roleRows = await this.dataSource.query(
-        ROLES_SQL.replace('__CLINIC__', filter),
-        params,
+      const rows: AccessRow[] = await this.dataSource.query(
+        ACCESS_SQL.replaceAll('__CLINIC__', filter),
+        [...branchParams, ...branchParams],
       );
-      permRows = roleRows.length
-        ? await this.dataSource.query(
-            PERMISSIONS_SQL.replace('__CLINIC__', filter),
-            params,
-          )
-        : [];
+      roleRows = rows.filter((r) => r.kind === 'role') as RoleRow[];
+      permRows = rows
+        .filter((r) => r.kind === 'perm' && typeof r.perm_code === 'string')
+        .map((r) => ({ clinic_id: r.clinic_id, code: r.perm_code as string }));
     } catch (error) {
       if (isMissingTable(error)) {
         this.logger.error('Esquema clínico ausente en la base.');
