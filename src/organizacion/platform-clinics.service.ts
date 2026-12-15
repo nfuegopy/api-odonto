@@ -64,14 +64,21 @@ export class PlatformClinicsService {
       throw new ConflictException(CLINIC_CODE_CONFLICT_MESSAGE);
     }
     try {
-      const saved = await this.clinics.save(
-        this.clinics.create({
-          name: dto.name,
-          code,
-          // G06: status sin default en la base; siempre explícito.
-          status: dto.status ?? 'active',
-        }),
-      );
+      const saved = await this.clinics.manager.transaction(async (manager) => {
+        const row = await manager.getRepository(Clinic).save(
+          this.clinics.create({
+            name: dto.name,
+            code,
+            // G06: status sin default en la base; siempre explícito.
+            status: dto.status ?? 'active',
+          }),
+        );
+        await manager.query(
+          "INSERT INTO clinic_area_types (clinic_id, area_code) VALUES (?, 'dentistry')",
+          [row.id],
+        );
+        return row;
+      });
       // Relee para devolver los timestamps reales de la base.
       const fresh = await this.clinics.findOne({ where: { id: saved.id } });
       return toPublicClinic(fresh ?? saved);

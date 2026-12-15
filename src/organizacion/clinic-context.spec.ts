@@ -144,6 +144,7 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     controllers: [ClinicContextController],
     providers: [
+      { provide: DataSource, useValue: { query: jest.fn() } },
       ClinicContextGuard,
       { provide: ClinicAccessService, useValue: fakeAccess },
       { provide: ClinicMembersService, useValue: members },

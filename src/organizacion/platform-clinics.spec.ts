@@ -88,7 +88,12 @@ function matchesClinic(c: Clinic, where: Record<string, unknown>): boolean {
   });
 }
 
+const assignArea = jest.fn();
 const clinicRepo = {
+  manager: {
+    transaction: (run: (manager: unknown) => Promise<Clinic>) =>
+      run({ getRepository: () => clinicRepo, query: assignArea }),
+  },
   count: jest.fn(({ where }: { where: Record<string, unknown> }) =>
     Promise.resolve(
       state.clinics.filter((c) => matchesClinic(c, where)).length,
@@ -309,6 +314,10 @@ describe('POST /platform/clinics', () => {
       created_at: '2026-12-06T15:00:00.000Z',
       updated_at: '2026-12-06T15:00:00.000Z',
     });
+    expect(assignArea).toHaveBeenCalledWith(
+      expect.stringContaining('dentistry'),
+      [expect.any(Number)],
+    );
     expect(clinicRepo.create).toHaveBeenCalledWith({
       name: 'Clínica Sonrisa',
       code: 'cs-centro',
