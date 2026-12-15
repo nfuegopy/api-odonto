@@ -71,7 +71,7 @@ export class PlatformClinicsService {
             name: dto.name,
             code,
             // G06: status sin default en la base; siempre explícito.
-            status: dto.status ?? 'active',
+            status: dto.status ?? 'suspended',
           }),
         );
         for (const code of dto.area_codes ?? ['dentistry']) {
@@ -126,6 +126,12 @@ export class PlatformClinicsService {
       limit,
       totalPages: Math.ceil(total / limit),
     };
+  }
+
+  async setStatus(id: number, status: ClinicStatus) {
+    const result = await this.clinics.update({ id }, { status });
+    if (!result.affected) throw new NotFoundException(CLINIC_NOT_FOUND_MESSAGE);
+    return this.findOne(id);
   }
 
   async findOne(id: number): Promise<PublicClinic> {

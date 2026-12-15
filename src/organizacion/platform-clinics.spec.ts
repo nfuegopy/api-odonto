@@ -316,6 +316,7 @@ describe('POST /platform/clinics', () => {
     const res = await create(ADMIN, {
       name: '  Clínica Sonrisa ',
       code: ' CS-Centro ',
+      status: 'active',
     }).expect(201);
     expect(res.body).toEqual({
       id: 1,
@@ -337,7 +338,8 @@ describe('POST /platform/clinics', () => {
   });
 
   it('code is optional; empty code means none; suspended is allowed at creation', async () => {
-    await create(ADMIN, { name: 'A' }).expect(201);
+    const pending = await create(ADMIN, { name: 'A' }).expect(201);
+    expect((pending.body as { status: string }).status).toBe('suspended');
     await create(ADMIN, { name: 'B', code: '   ' }).expect(201);
     const res = await create(ADMIN, { name: 'C', status: 'suspended' }).expect(
       201,

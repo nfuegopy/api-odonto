@@ -13,6 +13,7 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PlatformAdminGuard } from '../identidad/guards/platform-admin.guard';
 import {
+  ClinicStatusDto,
   CreateClinicDto,
   ListClinicsQueryDto,
 } from './dto/platform-clinic.dto';
@@ -37,6 +38,15 @@ export class PlatformClinicsController {
   @Get()
   list(@Query() query: ListClinicsQueryDto) {
     return this.service.list(query);
+  }
+
+  @Post(':id/status')
+  @HttpCode(HttpStatus.OK)
+  setStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ClinicStatusDto,
+  ) {
+    return this.service.setStatus(id, dto.status);
   }
 
   @Get(':id')

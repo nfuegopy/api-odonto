@@ -21,7 +21,7 @@ import { CLINIC_STATUSES } from '../entities/clinic.entity';
  * - name: obligatorio, 1–150 caracteres tras recortar.
  * - code: opcional; se normaliza a minúsculas (R-L3-12); 2–64 caracteres
  *   [a-z0-9_-], empieza y termina en alfanumérico. Vacío = sin código.
- * - status al crear: `active` (por defecto, fijado explícitamente por el servicio)
+ * - status al crear: `active` por solicitud explícita
  *   o `suspended`. `disabled` no se admite en el alta (R-L3-01).
  */
 export const CLINIC_CODE_PATTERN = /^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9])$/;
@@ -29,6 +29,11 @@ export const CREATABLE_CLINIC_STATUSES = ['active', 'suspended'] as const;
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
+
+export class ClinicStatusDto {
+  @IsIn(['active', 'suspended', 'disabled'])
+  status: 'active' | 'suspended' | 'disabled';
+}
 
 export class CreateClinicDto {
   @ValidateIf((_, v) => v !== undefined)
