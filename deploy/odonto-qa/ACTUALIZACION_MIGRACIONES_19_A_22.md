@@ -36,7 +36,21 @@ Punto de partida documentado: API `3bb6c3f` y 17 migraciones. **Comprobarlo ante
    ```
 2. **Detener escrituras.** `php artisan down --secret=<valor>` en la web de QA y `C stop api`. Guardar el valor para el paso 12.
 3. **Respaldo.** Usar `mariadb-dump --single-transaction --no-tablespaces --hex-blob --default-character-set=utf8mb4`, cifrarlo y guardar su `sha256`.
-4. **Restaurarlo en una base aparte** y comparar las filas por tabla. Ensayar ahí los pasos 7 a 9. Sin restauración comprobada, no seguir.
+4. **Restaurarlo en una base aparte** y comparar las filas por tabla. No usar C ni el archivo qa.env durante el ensayo. Usar la imagen candidata con una cuenta limitada a la copia y un archivo independiente de variables del contenedor (DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD y demás variables necesarias). Confirmar host y nombre de la copia antes de ejecutar en Bash.
+
+   ```bash
+   (
+     set -eu
+     : "${COPIA_ENV:?}" "${COPIA_DB:?}" "${IMAGEN:?}"
+     case "$COPIA_DB" in tesaia_test_?*) ;; *) exit 1 ;; esac
+     ensayo() { docker run --rm --env-file "$COPIA_ENV" -e DB_DATABASE="$COPIA_DB" "$IMAGEN" npm run "$@"; }
+     ensayo db:migrate -- --database="$COPIA_DB" --confirm="$COPIA_DB"
+     ensayo db:migrate -- --apply --database="$COPIA_DB" --confirm="$COPIA_DB"
+     ensayo db:check
+   )
+   ```
+
+   Comparar cantidades, importes y permisos con el inventario. Sin restauración comprobada, no seguir.
 5. **Guardar la versión anterior de la web**, incluidas las dos carpetas `build/`: la de la aplicación y la de `public_html`.
 6. **Configurar** `/etc/odonto-qa/qa.env`: `QA_API_IMAGE=odonto-qa-api:<SHA>` y `QA_CLINIC_DYNAMIC_MENU=0`. Copiar el `docker-compose.yml` nuevo.
 7. **Ensayo sin cambios.** Debe indicar 4 pendientes:
@@ -47,7 +61,7 @@ Punto de partida documentado: API `3bb6c3f` y 17 migraciones. **Comprobarlo ante
    ```bash
    C run --rm --no-deps api npm run db:migrate -- --apply --database=u548533417_odonto_qa --confirm=u548533417_odonto_qa
    ```
-   Si se corta, no editar la base. Las migraciones 21 y 22 están escritas para reanudarse con el mismo comando.
+   Si se corta, no editar la base. Verificar el último DDL y repetir el ensayo sin cambios. Las migraciones 19 a 22 admiten reintento tras confirmar sentencias completas de esta versión. Si la columna o FK de ciudad es incompatible, detener la actualización y comparar con el respaldo. No iniciar la API anterior con el esquema 21.
 9. **Comprobar.** `C run --rm --no-deps api npm run db:check`: `21/21` y `clinic_permissions=18`. Por rol, 14, 10, 7 y 0, salvo que la plataforma haya editado roles.
 10. **Publicar la API.** `C up -d` y `curl -fsS http://127.0.0.1:19132/`.
 11. **Publicar la web**, con las dos carpetas `build/`. Dejar `MOSTRAR_PROXIMAS_INCORPORACIONES=false` o sin definir en su `.env`. Después: `php artisan config:clear`, `route:clear` y `view:clear`.
