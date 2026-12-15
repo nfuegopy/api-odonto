@@ -50,6 +50,17 @@ Módulo independiente del Odontograma. Migración `1800000000022-Periodontogram.
 | Borrado | No existe. Guardar un borrador reemplaza su contenido completo |
 | Concurrencia | `version`: si cambió, 409 y no se guarda nada |
 
+## Representación gráfica
+
+La web dibuja lo que devuelve la API y no agrega datos. Geometría en `front-odonto/resources/js/Support/periodontogramaGrafico.js`, con pruebas.
+
+- **Escala:** 4 unidades por milímetro desde el límite amelocementario (LAC), de -7 a 15 mm. Lo que excede se recorta y se marca con una flecha; el número conserva el valor.
+- **Sondaje:** del margen (`recesion`) al fondo (`recesion + sondaje`).
+- **Sondaje sin recesión:** la posición del margen es desconocida. Se dibuja punteado desde el LAC, sin línea de margen. Nunca se supone una recesión de 0.
+- **Margen:** une solo sitios contiguos de la misma cara con recesión registrada.
+- **No registrado:** un punto en las filas numéricas y nada en las de hallazgos. «No» es un símbolo vacío.
+- **Furcación mesial y distal superior:** se muestra por palatino.
+
 ## Decisiones que debe validar un odontólogo
 
 No estaban definidas en el pedido. Se eligió la opción más conservadora.
@@ -62,6 +73,9 @@ No estaban definidas en el pedido. Se eligió la opción más conservadora.
 6. **No se copian datos** del Odontograma ni de la evaluación anterior, tampoco las piezas ausentes.
 7. **La evaluación finalizada no se puede enmendar:** se anula y se crea otra.
 8. **Un profesional dado de baja** deja sus borradores sin quien los cierre. Falta definir quién puede hacerlo.
+9. **Sondaje sin recesión:** confirmar que conviene dibujarlo punteado desde el LAC en lugar de no dibujarlo.
+10. **Implantes:** el gráfico usa la misma línea de referencia que los dientes. Definir si debe ser el hombro del implante u otra.
+11. **Siluetas y orden de las caras:** dientes esquemáticos, con vestibular hacia afuera en ambas arcadas.
 
 ## Permisos y menú
 
