@@ -1,4 +1,12 @@
-import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import { Ciudad } from '../../referenciales/geograficos/ciudad/entities/ciudad.entity';
+import {
+  ManyToOne,
+  JoinColumn,
+  Column,
+  Entity,
+  Index,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 
 export const PERSONA_STATUSES = ['active', 'inactive'] as const;
 export type PersonaStatus = (typeof PERSONA_STATUSES)[number];
@@ -60,6 +68,17 @@ export class ClinicPersona {
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   ciudad: string | null;
+
+  @Column({ type: 'int', unsigned: true, nullable: true })
+  ciudad_id: number | null;
+
+  @ManyToOne(() => Ciudad, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+    onUpdate: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'ciudad_id' })
+  ciudadCatalogo?: Ciudad | null;
 
   @Column({ type: 'varchar', length: 20 })
   status: PersonaStatus;

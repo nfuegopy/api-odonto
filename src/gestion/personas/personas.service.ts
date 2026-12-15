@@ -1,5 +1,4 @@
-/* eslint-disable prettier/prettier */
-
+import { validateCity } from '../../referenciales/geograficos/validate-city';
 import {
   Injectable,
   NotFoundException,
@@ -25,7 +24,7 @@ export class PersonasService {
   ) {}
 
   async create(createPersonaDto: CreatePersonaDto): Promise<Persona> {
-    const { documentos, ...datosPersona } = createPersonaDto;
+    const { documentos, departamento_id, ...datosPersona } = createPersonaDto;
 
     for (const doc of documentos) {
       const documentoExistente = await this.documentoRepository.findOne({
@@ -43,6 +42,11 @@ export class PersonasService {
     await queryRunner.startTransaction();
 
     try {
+      await validateCity(
+        queryRunner.manager,
+        datosPersona.ciudad_id,
+        departamento_id,
+      );
       const nuevaPersona = this.personaRepository.create(datosPersona);
       const personaGuardada = await queryRunner.manager.save(nuevaPersona);
 
@@ -86,11 +90,16 @@ export class PersonasService {
     id: number,
     updatePersonaDto: UpdatePersonaDto,
   ): Promise<Persona> {
-    const { documentos, ...datosPersona } = updatePersonaDto;
+    const { documentos, departamento_id, ...datosPersona } = updatePersonaDto;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
     try {
+      await validateCity(
+        queryRunner.manager,
+        datosPersona.ciudad_id,
+        departamento_id,
+      );
       const persona = await this.findOne(id);
       this.personaRepository.merge(persona, datosPersona);
       await queryRunner.manager.save(persona);

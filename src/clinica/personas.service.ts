@@ -1,3 +1,4 @@
+import { validateCity } from '../referenciales/geograficos/validate-city';
 import {
   ConflictException,
   Injectable,
@@ -22,6 +23,8 @@ export interface PublicPersona {
   email: string | null;
   direccion: string | null;
   ciudad: string | null;
+  ciudad_id: number | null;
+  ciudad_nombre?: string | null;
   status: string;
 }
 
@@ -78,6 +81,8 @@ export function publicPersona(p: ClinicPersona): PublicPersona {
     email: p.email,
     direccion: p.direccion,
     ciudad: p.ciudad,
+    ciudad_id: p.ciudad_id ?? null,
+    ciudad_nombre: p.ciudadCatalogo?.nombre ?? null,
     status: p.status,
   };
 }
@@ -112,6 +117,7 @@ export class PersonasService {
     userId: number,
   ): Promise<ClinicPersona> {
     const repo = m.getRepository(ClinicPersona);
+    await validateCity(m, data.ciudad_id, data.departamento_id);
     const doc = this.documentPair(data);
     try {
       return await repo.save(
@@ -124,7 +130,7 @@ export class PersonasService {
           telefono: data.telefono ?? null,
           email: data.email ?? null,
           direccion: data.direccion ?? null,
-          ciudad: data.ciudad ?? null,
+          ciudad_id: data.ciudad_id ?? null,
           status: 'active',
           created_by: userId,
         }),
@@ -144,7 +150,9 @@ export class PersonasService {
     // Solo los campos ENVIADOS: un formulario parcial (p. ej. el de profesionales, sin
     // fecha de nacimiento) no debe borrar datos cargados desde otro rol de la persona.
     // null explícito sí borra un dato opcional.
+    await validateCity(m, data.ciudad_id, data.departamento_id);
     const changes: Partial<ClinicPersona> = {
+      ...(data.ciudad_id !== undefined ? { ciudad_id: data.ciudad_id } : {}),
       nombre: data.nombre,
       apellido: data.apellido,
     };
@@ -155,7 +163,6 @@ export class PersonasService {
       'telefono',
       'email',
       'direccion',
-      'ciudad',
     ] as const)
       if (data[k] !== undefined) changes[k] = data[k] ?? null;
     try {

@@ -253,6 +253,7 @@ export class PatientsService {
     ].filter(Boolean);
     const personas = await this.ds.getRepository(ClinicPersona).find({
       where: ids.map((id) => ({ clinic_id: clinicId, id })),
+      relations: { ciudadCatalogo: true },
     });
     const byId = new Map(personas.map((p) => [p.id, p]));
     return rows.map((r) => {

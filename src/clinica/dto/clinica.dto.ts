@@ -115,11 +115,15 @@ export class PersonaDataDto {
   @MaxLength(255)
   direccion?: string | null;
 
-  @Transform(trimOrNull)
   @ValidateIf(optional)
-  @IsString()
-  @MaxLength(100)
-  ciudad?: string | null;
+  @IsInt()
+  @Min(1)
+  ciudad_id?: number | null;
+
+  @ValidateIf(optional)
+  @IsInt()
+  @Min(1)
+  departamento_id?: number | null;
 }
 
 /** Alta de paciente: persona nueva (`persona`) o existente de la clínica (`persona_id`). */

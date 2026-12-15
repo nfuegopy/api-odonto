@@ -69,7 +69,8 @@ export interface ExpectedMigrationDescriptor {
     | 15
     | 16
     | 17
-    | 18;
+    | 18
+    | 19;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -813,6 +814,15 @@ export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
         composite: false,
       },
       foreignKeys: [
+        {
+          columns: ['ciudad_id'],
+          referencedTable: 'ciudades',
+          referencedColumns: ['id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
         {
           columns: ['clinic_id'],
           referencedTable: 'clinics',
@@ -1921,7 +1931,19 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       modulePath: 'src/database/migrations/1800000000019-ClinicalAreas.ts',
       dependsOnOrders: [5, 17],
       status: 'PENDING_IMPLEMENTATION',
-      scopeSummary: '?reas cl?nicas y navegaci?n por permiso',
+      scopeSummary: 'áreas clínicas y navegación por permiso',
+    },
+    {
+      order: 19,
+      versionTimestamp: '1800000000020',
+      baseName: 'ClinicalCity',
+      className: 'ClinicalCity1800000000020',
+      fileName: '1800000000020-ClinicalCity.ts',
+      modulePath: 'src/database/migrations/1800000000020-ClinicalCity.ts',
+      dependsOnOrders: [2, 9],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'Ciudad normalizada sin sobrescribir ubicaciones históricas',
     },
   ]);
 
@@ -1952,6 +1974,7 @@ export function getDeclarativeBaselineManifest(): DeclarativeBaselineManifest {
 export function getExecutableBaselineRegistry(
   ..._rejectedCallerArgs: readonly unknown[]
 ): ExecutableBaselineRegistry {
+  void _rejectedCallerArgs;
   const reasons = Object.values(BASELINE_INCOMPLETE_REASONS).join(', ');
   throw new Error(
     `Registro ejecutable indisponible (status=${BASELINE_REGISTRY_STATUS}): ${reasons}. Prohibido desbloquear por parámetros del caller o stubs.`,

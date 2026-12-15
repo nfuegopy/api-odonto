@@ -1,5 +1,3 @@
-/* eslint-disable prettier/prettier */
-
 import {
   IsNotEmpty,
   IsNumber,
@@ -43,6 +41,10 @@ export class CreatePersonaDto {
   @IsNumber()
   @IsOptional()
   ciudad_id?: number;
+
+  @IsNumber()
+  @IsOptional()
+  departamento_id?: number;
 
   @IsArray()
   @ArrayMinSize(1)

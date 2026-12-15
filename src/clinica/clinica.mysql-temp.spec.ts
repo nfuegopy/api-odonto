@@ -39,6 +39,10 @@ const USER = 4;
 function temporary(sql: string): string {
   const lines = sql
     .replace('CREATE TABLE', 'CREATE TEMPORARY TABLE')
+    .replace(
+      '`ciudad` varchar(100) NULL,',
+      '`ciudad` varchar(100) NULL, `ciudad_id` int unsigned NULL,',
+    )
     .split('\n')
     .filter((l) => !/FOREIGN KEY/.test(l));
   // La línea anterior al cierre no puede terminar en coma.
@@ -90,11 +94,21 @@ d('V2/V3 on real MySQL (temporary tables, nothing persists)', () => {
   let appts: TestClock;
 
   beforeAll(async () => {
-    const env = readEnv();
+    const isolated = process.env.OD_MYSQL_TEMP_SCHEMA;
+    if (
+      isolated &&
+      (!/^tesaia_test_[a-z0-9_]+$/.test(isolated) ||
+        process.env.DB_HOST !== '127.0.0.1' ||
+        !process.env.DB_USERNAME ||
+        process.env.DB_USERNAME.toLowerCase() === 'root')
+    )
+      throw new Error('Destino de prueba inválido');
+    const env = isolated ? process.env : readEnv();
+    const database = isolated || 'odontologia_api_test';
     ds = new DataSource({
       ...(buildRuntimeTypeOrmOptions({
         ...env,
-        DB_DATABASE: 'odontologia_api_test',
+        DB_DATABASE: database,
       }) as object),
       autoLoadEntities: undefined,
       entities: [join(__dirname, '..', '**', '*.entity.ts')],
@@ -102,7 +116,7 @@ d('V2/V3 on real MySQL (temporary tables, nothing persists)', () => {
     } as never);
     await ds.initialize();
     const [{ db }] = await ds.query('SELECT DATABASE() AS db');
-    if (db !== 'odontologia_api_test') throw new Error('base inesperada');
+    if (db !== database) throw new Error('base inesperada');
     for (const sql of [...V2_CREATE_ORDER, TURNOS_CREATE_SQL])
       await ds.query(temporary(sql));
     personas = new PersonasService(ds);

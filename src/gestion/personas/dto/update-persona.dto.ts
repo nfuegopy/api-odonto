@@ -1,5 +1,3 @@
-/* eslint-disable prettier/prettier */
-
 import {
   IsArray,
   IsNumber,
@@ -41,6 +39,10 @@ export class UpdatePersonaDto {
   @IsNumber()
   @IsOptional()
   ciudad_id?: number;
+
+  @IsNumber()
+  @IsOptional()
+  departamento_id?: number;
 
   @IsArray()
   @IsOptional()

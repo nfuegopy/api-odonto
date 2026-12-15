@@ -1,5 +1,3 @@
-/* eslint-disable prettier/prettier */
-
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
@@ -16,7 +14,9 @@ export class CiudadService {
   ) {}
 
   async create(createCiudadDto: CreateCiudadDto): Promise<Ciudad> {
-    const nuevaCiudad = this.ciudadRepository.create(this.datosAlta(createCiudadDto));
+    const nuevaCiudad = this.ciudadRepository.create(
+      this.datosAlta(createCiudadDto),
+    );
     return await this.ciudadRepository.save(nuevaCiudad);
   }
 
@@ -33,7 +33,7 @@ export class CiudadService {
 
   async findAll(nombre?: string): Promise<Ciudad[]> {
     const options: FindManyOptions<Ciudad> = {
-      relations: ['departamento'], // Trae la información del departamento relacionado
+      relations: ['departamento', 'departamento.pais'], // Trae la información del departamento relacionado
     };
     if (nombre) {
       options.where = { nombre: Like(`%${nombre}%`) };
