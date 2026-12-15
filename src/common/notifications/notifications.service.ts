@@ -98,7 +98,7 @@ export class NotificationsService {
     return this.emailProvider.sendEmail(to, subject, html);
   }
 
-  /** Recuperación (contrato OD-007: código para pegar). Plantilla odontológica. */
+  /** Recuperación (contrato OD-007: código para pegar). Plantilla de Tesaia. */
   async sendResetPasswordEmail(
     to: string,
     nombre: string,
@@ -114,7 +114,7 @@ export class NotificationsService {
   }
 
   /**
-   * OD-006-B (V1-5) — Correo de verificación con la plantilla odontológica (HTML +
+   * OD-006-B (V1-5) — Correo de verificación con la plantilla de Tesaia (HTML +
    * texto). `url` lleva el token en el fragmento; nunca se registra.
    */
   async sendEmailVerification(
@@ -131,7 +131,7 @@ export class NotificationsService {
     return this.emailProvider.sendEmail(to, mail.subject, mail.html, mail.text);
   }
 
-  /** OD-006 INV-1 — Invitación a una clínica (plantilla odontológica, HTML + texto). */
+  /** OD-006 INV-1 — Invitación a una clínica (plantilla de Tesaia, HTML + texto). */
   async sendClinicInvitation(
     to: string,
     input: ClinicInvitationInput,

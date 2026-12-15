@@ -14,6 +14,9 @@ export const SECURITY_EVENT_TYPES = [
   'membership.revoked',
   'membership.role_granted',
   'membership.role_revoked',
+  // Roles de clínica administrados desde plataforma (solo códigos).
+  'role.created',
+  'role.updated',
   // OD-006 V4: lectura y cambios de la ficha clínica (sin contenido clínico en details).
   'clinical_record.viewed',
   'clinical_record.background_updated',

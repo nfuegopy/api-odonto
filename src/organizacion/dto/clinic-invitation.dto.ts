@@ -5,6 +5,7 @@ import {
   IsArray,
   IsIn,
   IsNotEmpty,
+  IsNotIn,
   IsOptional,
   IsString,
   Matches,
@@ -15,7 +16,14 @@ import {
 import { NormalizedAccountEmail } from '../../gestion/usuarios/dto/create-usuario.dto';
 import { BcryptPasswordLength } from '../../auth/dto/bcrypt-password-length.validator';
 import { IsPersonName } from '../../common/validators/person.validators';
-import { INVITABLE_ROLE_CODES } from '../clinic-invitations.service';
+import {
+  CLINIC_ROLE_CODE_PATTERN,
+  MAX_ROLES_PER_INVITATION,
+  PLATFORM_ROLE_CODES,
+  RESERVED_CLINIC_ROLE_CODES,
+} from '../clinic-role-codes';
+
+const NOT_ASSIGNABLE = [...RESERVED_CLINIC_ROLE_CODES, ...PLATFORM_ROLE_CODES];
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
@@ -41,8 +49,10 @@ export class CreateInvitationDto {
 
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(INVITABLE_ROLE_CODES.length)
-  @IsIn(INVITABLE_ROLE_CODES, { each: true })
+  @ArrayMaxSize(MAX_ROLES_PER_INVITATION)
+  @IsString({ each: true })
+  @Matches(CLINIC_ROLE_CODE_PATTERN, { each: true })
+  @IsNotIn(NOT_ASSIGNABLE, { each: true })
   role_codes: string[];
 }
 
@@ -77,6 +87,8 @@ export class AcceptInvitationDto extends InvitationTokenDto {
 
 /** Multirrol: rol a agregar a un miembro (solo roles asignables, nunca staff_future). */
 export class MemberRoleDto {
-  @IsIn(INVITABLE_ROLE_CODES)
+  @IsString()
+  @Matches(CLINIC_ROLE_CODE_PATTERN)
+  @IsNotIn(NOT_ASSIGNABLE)
   role_code: string;
 }

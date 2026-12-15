@@ -16,6 +16,10 @@ import { PlatformAdminGuard } from '../identidad/guards/platform-admin.guard';
 import { SecurityEventsService } from '../identidad/security-events.service';
 import { PlatformClinicsController } from './platform-clinics.controller';
 import { PlatformClinicsService } from './platform-clinics.service';
+import { PlatformRolesController } from './platform-roles.controller';
+import { PlatformRolesService } from './platform-roles.service';
+import { ClinicPermission } from './entities/clinic-permission.entity';
+import { ClinicRolePermission } from './entities/clinic-role-permission.entity';
 import {
   PlatformClinicStaffController,
   PublicInvitationsController,
@@ -37,6 +41,8 @@ import { ClinicContextController } from './clinic-context.controller';
     TypeOrmModule.forFeature([
       Clinic,
       ClinicRole,
+      ClinicPermission,
+      ClinicRolePermission,
       ClinicMembership,
       ClinicMembershipRole,
       ClinicInvitation,
@@ -50,12 +56,14 @@ import { ClinicContextController } from './clinic-context.controller';
   ],
   controllers: [
     PlatformClinicsController,
+    PlatformRolesController,
     PlatformClinicStaffController,
     PublicInvitationsController,
     ClinicContextController,
   ],
   providers: [
     PlatformClinicsService,
+    PlatformRolesService,
     PlatformAdminGuard,
     ClinicInvitationsService,
     ClinicMembersService,

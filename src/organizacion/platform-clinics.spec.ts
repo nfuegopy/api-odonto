@@ -19,6 +19,8 @@ import {
 } from '../identidad/guards/platform-admin.guard';
 import { UserPlatformRole } from '../identidad/entities/user-platform-role.entity';
 import { Clinic } from './entities/clinic.entity';
+import { PlatformRolesController } from './platform-roles.controller';
+import { PlatformRolesService } from './platform-roles.service';
 import { PlatformClinicsController } from './platform-clinics.controller';
 import {
   CLINIC_CODE_CONFLICT_MESSAGE,
@@ -488,12 +490,14 @@ describe('module wiring', () => {
   it('OrganizacionModule registers clinics, staff/invitations, public invitation and clinic-context controllers', () => {
     expect(Reflect.getMetadata('controllers', OrganizacionModule)).toEqual([
       PlatformClinicsController,
+      PlatformRolesController,
       PlatformClinicStaffController,
       PublicInvitationsController,
       ClinicContextController,
     ]);
     expect(Reflect.getMetadata('providers', OrganizacionModule)).toEqual([
       PlatformClinicsService,
+      PlatformRolesService,
       PlatformAdminGuard,
       ClinicInvitationsService,
       ClinicMembersService,

@@ -1,9 +1,8 @@
 import {
+  BadRequestException,
   CanActivate,
   ExecutionContext,
-  HttpStatus,
   INestApplication,
-  ParseEnumPipe,
   UnauthorizedException,
   ValidationPipe,
 } from '@nestjs/common';
@@ -23,7 +22,7 @@ import { RequestMethod } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PlatformAdminGuard } from '../identidad/guards/platform-admin.guard';
 import { PlatformClinicStaffController } from './clinic-invitations.controller';
-import { INVITABLE_ROLE_CODES } from './clinic-invitations.service';
+import { ClinicRoleCodePipe } from './clinic-role-code.pipe';
 import { MemberRoleDto } from './dto/clinic-invitation.dto';
 import { SECURITY_EVENT_TYPES } from '../identidad/security-events.service';
 
@@ -69,19 +68,12 @@ describe('Multirrol — agregar/quitar roles de un miembro (plataforma)', () => 
     ).rejects.toBeDefined();
   });
 
-  it('el rol de la URL se valida contra los roles asignables (400)', async () => {
-    const pipe = new ParseEnumPipe<unknown>(
-      INVITABLE_ROLE_CODES as unknown as Record<string, string>,
-      {
-        errorHttpStatusCode: HttpStatus.BAD_REQUEST,
-      },
-    );
-    await expect(pipe.transform('dentist', { type: 'param' })).resolves.toBe(
-      'dentist',
-    );
-    await expect(
-      pipe.transform('platform_admin', { type: 'param' }),
-    ).rejects.toMatchObject({ status: 400 });
+  it('el rol de la URL admite roles creados y rechaza reservados o malformados (400)', () => {
+    const pipe = new ClinicRoleCodePipe();
+    expect(pipe.transform('dentist')).toBe('dentist');
+    expect(pipe.transform('medico_clinico')).toBe('medico_clinico');
+    for (const code of ['platform_admin', 'staff_future', 'A B', '', null])
+      expect(() => pipe.transform(code)).toThrow(BadRequestException);
   });
 
   it('los cambios de rol quedan en el catálogo de auditoría', () => {

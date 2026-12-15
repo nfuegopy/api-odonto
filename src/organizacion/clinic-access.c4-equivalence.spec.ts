@@ -150,6 +150,7 @@ describe('C4 — equivalencia con el algoritmo de 2 consultas', () => {
             clinic_name: m.clinic.name,
             membership_id: m.membership_id,
             roles: m.roles.map((r) => r.code),
+            role_names: m.roles.map((r) => r.name),
             permissions: m.permissions,
           }
         : null,

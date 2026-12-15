@@ -205,6 +205,7 @@ describe('V1-6 ClinicContextGuard — isolation between clinics', () => {
       clinic_name: 'Clínica A',
       membership_id: 100,
       roles: ['clinic_admin'],
+      role_names: ['clinic_admin'],
       permissions: ['clinic.members.read'],
     });
   });

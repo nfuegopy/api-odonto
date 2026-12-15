@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseEnumPipe,
   ParseIntPipe,
   Post,
   Query,
@@ -19,7 +18,7 @@ import { PlatformAdminGuard } from '../identidad/guards/platform-admin.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClinicInvitationsService } from './clinic-invitations.service';
 import { ClinicMembersService } from './clinic-members.service';
-import { INVITABLE_ROLE_CODES } from './clinic-invitations.service';
+import { ClinicRoleCodePipe } from './clinic-role-code.pipe';
 import {
   AcceptInvitationDto,
   CreateInvitationDto,
@@ -98,7 +97,7 @@ export class PlatformClinicStaffController {
     return this.members.revoke(clinicId, membershipId, user.id);
   }
 
-  /** Multirrol: agrega un rol (clinic_admin | dentist) a un miembro activo. */
+  /** Multirrol: agrega un rol del catálogo a un miembro activo. */
   @Post('members/:membershipId/roles')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 30, ttl: 60 * 1000 } })
@@ -123,13 +122,7 @@ export class PlatformClinicStaffController {
   revokeRole(
     @id('clinicId') clinicId: number,
     @id('membershipId') membershipId: number,
-    @Param(
-      'roleCode',
-      new ParseEnumPipe(INVITABLE_ROLE_CODES, {
-        errorHttpStatusCode: HttpStatus.BAD_REQUEST,
-      }),
-    )
-    roleCode: string,
+    @Param('roleCode', ClinicRoleCodePipe) roleCode: string,
     @CurrentUser() user: { id: number },
   ) {
     return this.members.revokeRole(clinicId, membershipId, roleCode, user.id);

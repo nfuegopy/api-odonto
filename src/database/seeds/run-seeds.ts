@@ -243,6 +243,31 @@ export async function verifyCatalog(
   }
 }
 
+/**
+ * Roles cuyos permisos ya administra la plataforma (tienen un `role.updated` auditado).
+ * El seed no vuelve a tocar sus permisos: si no, repondría los que se quitaron.
+ */
+export async function rolesManagedByPlatform(
+  db: SeedExecutor,
+): Promise<string[]> {
+  const audit = readCount(
+    await db.query(
+      'SELECT COUNT(*) AS total FROM information_schema.tables ' +
+        'WHERE table_schema = DATABASE() AND table_name = ?',
+      ['security_events'],
+    ),
+  );
+  if (!audit) return [];
+  const rows = await db.query(
+    'SELECT DISTINCT JSON_UNQUOTE(JSON_EXTRACT(`details`, ?)) AS role ' +
+      "FROM `security_events` WHERE `event_type` = 'role.updated'",
+    ['$.role'],
+  );
+  return (Array.isArray(rows) ? (rows as Array<{ role?: unknown }>) : [])
+    .map((r) => r.role)
+    .filter((r): r is string => typeof r === 'string');
+}
+
 /** Aplica el plan en una transacción. Devuelve claves insertadas y ya existentes. */
 export async function applySeedPlan(
   db: SeedExecutor,
@@ -326,10 +351,19 @@ export async function runSeeds(
   const conn = await connector(connectionConfigFromEnv(env, database));
   try {
     await preflight(conn, database);
+    const managed = await rolesManagedByPlatform(conn);
+    const catalog: SeedCatalog = {
+      ...SEED_CATALOG,
+      clinicRolePermissions: SEED_CATALOG.clinicRolePermissions.filter(
+        (a) => !managed.includes(a.role),
+      ),
+    };
+    if (managed.length)
+      log(`permisos sin cambios (administrados): ${managed.join(', ')}`);
     const { inserted, existing } = await applySeedPlan(
       conn,
-      plan,
-      SEED_CATALOG,
+      buildSeedPlan(catalog),
+      catalog,
     );
     log(
       `apply en ${database}: ${inserted.length} insertadas, ${existing.length} ya existentes.`,

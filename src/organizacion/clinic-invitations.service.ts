@@ -32,6 +32,7 @@ import {
 import { NotificationsService } from '../common/notifications/notifications.service';
 import { SecurityEventsService } from '../identidad/security-events.service';
 import { buildVerificationUrl } from '../identidad/email-verification.service';
+import { isAssignableClinicRoleCode } from './clinic-role-codes';
 
 /**
  * OD-006 INV-1/INV-2 — Invitaciones administrativas a una clínica.
@@ -47,11 +48,6 @@ import { buildVerificationUrl } from '../identidad/email-verification.service';
  * - Toda operación audita en security_events dentro de su transacción.
  * - Rechazo genérico 400 para token desconocido, vencido, aceptado o revocado.
  */
-export const INVITABLE_ROLE_CODES = [
-  'clinic_admin',
-  'dentist',
-  'receptionist',
-] as const;
 export const INVITATION_TTL_MS = 48 * 60 * 60 * 1000;
 export const RESEND_COOLDOWN_MS = 60 * 1000;
 export const MAX_RESENDS = 5;
@@ -253,12 +249,7 @@ export class ClinicInvitationsService {
   ): Promise<PublicInvitation> {
     const email = normalizeAccountEmail(input.email);
     const codes = [...new Set(input.role_codes)].sort();
-    if (
-      !codes.length ||
-      codes.some(
-        (c) => !(INVITABLE_ROLE_CODES as readonly string[]).includes(c),
-      )
-    )
+    if (!codes.length || codes.some((c) => !isAssignableClinicRoleCode(c)))
       throw new UnprocessableEntityException(
         'Algún rol no puede asignarse por invitación.',
       );

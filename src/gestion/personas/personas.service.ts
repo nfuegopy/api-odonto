@@ -147,10 +147,4 @@ export class PersonasService {
       await queryRunner.release();
     }
   }
-
-  async remove(id: number) {
-    const persona = await this.findOne(id);
-    await this.personaRepository.remove(persona);
-    return { message: `La persona con el ID ${id} ha sido eliminada.` };
-  }
 }

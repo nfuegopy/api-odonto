@@ -1,5 +1,5 @@
 /**
- * Plantillas de correo transaccional del sistema odontológico (EMAIL-TPL).
+ * Plantillas de correo transaccional de Tesaia (EMAIL-TPL).
  *
  * - Funciones puras: no envían nada ni leen configuración. Devuelven
  *   `{ subject, html, text }`; el proveedor decide el transporte.
@@ -14,7 +14,7 @@
 
 export const EMAIL_BRAND = Object.freeze({
   name: 'Tesaia',
-  tagline: 'Gestión clínica odontológica',
+  tagline: 'Gestión clínica y de salud',
   primary: '#0f766e',
   primaryDark: '#115e59',
   text: '#1f2937',

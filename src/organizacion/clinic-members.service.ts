@@ -16,7 +16,7 @@ import { ClinicMembershipRole } from './entities/clinic-membership-role.entity';
 import { Usuario } from '../gestion/usuarios/entities/usuario.entity';
 import { Persona } from '../gestion/personas/entities/persona.entity';
 import { SecurityEventsService } from '../identidad/security-events.service';
-import { INVITABLE_ROLE_CODES } from './clinic-invitations.service';
+import { isAssignableClinicRoleCode } from './clinic-role-codes';
 
 export const MEMBER_ROLE_ERRORS = {
   notFound: {
@@ -183,7 +183,7 @@ export class ClinicMembersService {
     roleCode: string,
     actorUserId: number,
   ) {
-    if (!(INVITABLE_ROLE_CODES as readonly string[]).includes(roleCode))
+    if (!isAssignableClinicRoleCode(roleCode))
       throw new BadRequestException(MEMBER_ROLE_ERRORS.role);
     await this.memberships.manager.transaction(async (m) => {
       const membership = await this.lockMembership(m, clinicId, membershipId);

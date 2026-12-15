@@ -19,7 +19,7 @@ import {
   ReceptionistRole1800000000016,
 } from '../database/migrations/1800000000016-ReceptionistRole';
 import { verifySchemaReadiness } from '../database/schema-readiness';
-import { INVITABLE_ROLE_CODES } from '../organizacion/clinic-invitations.service';
+import { isAssignableClinicRoleCode } from '../organizacion/clinic-role-codes';
 import { evaluateEmployeeMembershipRevocation } from '../organizacion/membership-revocation-policy';
 import { ClinicEmployee } from '../organizacion/entities/clinic-employee.entity';
 import { ClinicMembership } from '../organizacion/entities/clinic-membership.entity';
@@ -518,8 +518,8 @@ describe('H-01: ClinicSchemaMissingInterceptor', () => {
 
 describe('H-07: Rol de recepción (mínimo privilegio)', () => {
   it('incluye receptionist en roles invitables pero nunca staff_future', () => {
-    expect(INVITABLE_ROLE_CODES).toContain(RECEPTIONIST_ROLE_CODE);
-    expect(INVITABLE_ROLE_CODES).not.toContain('staff_future');
+    expect(isAssignableClinicRoleCode(RECEPTIONIST_ROLE_CODE)).toBe(true);
+    expect(isAssignableClinicRoleCode('staff_future')).toBe(false);
   });
 
   it('NO otorga permisos clínicos ni administración de roles/empleados', () => {

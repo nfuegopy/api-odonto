@@ -19,6 +19,10 @@ import {
   type SeedConnector,
 } from '../seeds/run-seeds';
 import { PlatformRole } from '../../identidad/entities/platform-role.entity';
+import {
+  CLINIC_PERMISSION_REQUIRES,
+  missingRequiredPermissions,
+} from '../../organizacion/clinic-role-codes';
 import { ClinicRole } from '../../organizacion/entities/clinic-role.entity';
 import { ClinicPermission } from '../../organizacion/entities/clinic-permission.entity';
 
@@ -40,6 +44,8 @@ class FakeCatalogDb implements SeedConnection {
   tables: number = CATALOG_TABLES.length;
   migrations: number = REQUIRED_MIGRATIONS.length;
   failOnKey: string | null = null;
+  /** Roles con `role.updated` auditado; null = sin tabla security_events. */
+  managed: string[] | null = null;
   closed = false;
   log: string[] = [];
   data = {
@@ -94,6 +100,10 @@ class FakeCatalogDb implements SeedConnection {
     if (sql.startsWith('SET time_zone')) return Promise.resolve(undefined);
     if (sql.startsWith('SELECT DATABASE()'))
       return Promise.resolve([{ db: this.db, tz: this.tz }]);
+    if (p[0] === 'security_events')
+      return Promise.resolve([{ total: this.managed ? 1 : 0 }]);
+    if (sql.includes('FROM `security_events`'))
+      return Promise.resolve((this.managed ?? []).map((role) => ({ role })));
     if (sql.includes('information_schema.tables'))
       return Promise.resolve([{ total: this.tables }]);
     if (sql.includes('FROM migrations'))
@@ -194,19 +204,37 @@ describe('OD-006-G11 (V1-1) — catálogo mínimo de roles y permisos', () => {
     expect(Object.isFrozen(SEED_CATALOG)).toBe(true);
   });
 
+  it('las dependencias usan permisos del catálogo y los roles de base las cumplen', () => {
+    const codes = SEED_CATALOG.clinicPermissions.map((p) => p.code);
+    for (const [p, req] of Object.entries(CLINIC_PERMISSION_REQUIRES))
+      for (const c of [p, ...req]) expect(codes).toContain(c);
+    for (const role of ['clinic_admin', 'dentist', 'receptionist'])
+      expect(
+        missingRequiredPermissions(
+          SEED_CATALOG.clinicRolePermissions
+            .filter((a) => a.role === role)
+            .map((a) => a.permission),
+        ),
+      ).toEqual([]);
+  });
+
   it('staff_future no recibe permisos y está protegido por validación; dentist y receptionist tienen sus permisos mínimos', () => {
     const rolesWithPerms = SEED_CATALOG.clinicRolePermissions.map(
       (a) => a.role,
     );
     expect(rolesWithPerms).not.toContain('staff_future');
     expect(
-      SEED_CATALOG.clinicRolePermissions.filter((a) => a.role === 'clinic_admin'),
+      SEED_CATALOG.clinicRolePermissions.filter(
+        (a) => a.role === 'clinic_admin',
+      ),
     ).toHaveLength(14);
     expect(
       SEED_CATALOG.clinicRolePermissions.filter((a) => a.role === 'dentist'),
     ).toHaveLength(8);
     expect(
-      SEED_CATALOG.clinicRolePermissions.filter((a) => a.role === 'receptionist'),
+      SEED_CATALOG.clinicRolePermissions.filter(
+        (a) => a.role === 'receptionist',
+      ),
     ).toHaveLength(7);
     expect(ROLES_WITHOUT_PERMISSIONS).toEqual(['staff_future']);
     expect(validateSeedCatalog(SEED_CATALOG)).toEqual([]);
@@ -283,7 +311,9 @@ describe('OD-006-G11 (V1-1) — plan de sentencias', () => {
     const tables = plan.map((s) => s.table);
     const firstAssign = tables.indexOf('clinic_role_permissions');
     expect(firstAssign).toBeGreaterThan(0);
-    expect(tables.slice(0, firstAssign)).not.toContain('clinic_role_permissions');
+    expect(tables.slice(0, firstAssign)).not.toContain(
+      'clinic_role_permissions',
+    );
     expect(plan).toHaveLength(50);
     expect(plan.slice(0, 5).map((s) => `${s.table}:${s.key}`)).toEqual([
       'platform_roles:platform_admin',
@@ -347,7 +377,11 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
     );
     const report = await runSeeds(['--dry-run'], {}, connector, silent);
     expect(connector).not.toHaveBeenCalled();
-    expect(report).toMatchObject({ mode: 'dry-run', planned: 50, inserted: [] });
+    expect(report).toMatchObject({
+      mode: 'dry-run',
+      planned: 50,
+      inserted: [],
+    });
   });
 
   it('apply sin credenciales de entorno, o con root, aborta antes de conectar', async () => {
@@ -380,6 +414,17 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
       db.log.findIndex((q) => q.includes('FROM migrations')),
     );
     expect(db.closed).toBe(true);
+  });
+
+  it('no repone los permisos que la plataforma quitó a un rol ya administrado', async () => {
+    const db = new FakeCatalogDb();
+    await runSeeds(APPLY, ENV, connectorFor(db), silent);
+    const key = `${db.data.clinic_roles.get('receptionist')}|${db.data.clinic_permissions.get('clinic.patients.create')}`;
+    db.data.crp.delete(key);
+    db.managed = ['receptionist'];
+    const second = await runSeeds(APPLY, ENV, connectorFor(db), silent);
+    expect(second.inserted).toEqual([]);
+    expect(db.data.crp.has(key)).toBe(false);
   });
 
   it('idempotencia: una segunda ejecución no inserta nada y deja los mismos conteos', async () => {
@@ -458,7 +503,8 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
         if (statSync(full).isDirectory()) {
           // Solo migraciones versionadas pueden reutilizar buildSeedPlan (D-01);
           // ningún servicio/controlador/módulo de ejecución importa seeds.
-          if (!/[\\/]database[\\/](seeds|tests|migrations)$/.test(full)) walk(full);
+          if (!/[\\/]database[\\/](seeds|tests|migrations)$/.test(full))
+            walk(full);
         } else if (
           full.endsWith('.ts') &&
           /from ['"][^'"]*seeds\//.test(readFileSync(full, 'utf8'))

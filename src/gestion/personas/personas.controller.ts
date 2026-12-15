@@ -7,7 +7,6 @@ import {
   Body,
   Patch,
   Param,
-  Delete,
   UseGuards,
   Query,
 } from '@nestjs/common';
@@ -23,6 +22,7 @@ import { PaginacionDto } from '../../common/dto/paginacion.dto';
 @UseGuards(JwtAuthGuard, PersonasAccessGuard)
 // Solo lo usa el permiso heredado, donde existan menu y menu_rol.
 @RequierePermiso('/personas')
+// Las personas no se eliminan (decisión del propietario, 15/12/2026): no hay DELETE.
 export class PersonasController {
   constructor(private readonly personasService: PersonasService) {}
 
@@ -44,10 +44,5 @@ export class PersonasController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() updatePersonaDto: UpdatePersonaDto) {
     return this.personasService.update(+id, updatePersonaDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.personasService.remove(+id);
   }
 }

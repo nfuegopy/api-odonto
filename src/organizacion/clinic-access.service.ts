@@ -15,6 +15,8 @@ export interface ClinicContext {
   clinic_name: string;
   membership_id: number;
   roles: string[];
+  /** Nombres visibles de `roles`, en el mismo orden (solo para mostrar). */
+  role_names?: string[];
   permissions: string[];
 }
 
@@ -161,6 +163,7 @@ export class ClinicAccessService {
       clinic_name: m.clinic.name,
       membership_id: m.membership_id,
       roles: m.roles.map((r) => r.code),
+      role_names: m.roles.map((r) => r.name),
       permissions: [...m.permissions],
     };
   }
