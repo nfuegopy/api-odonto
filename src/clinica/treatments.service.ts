@@ -579,9 +579,10 @@ export class TreatmentsService {
       if (pieza !== null && !isPermanent(pieza) && !isPrimary(pieza))
         throw new UnprocessableEntityException(TREAT_ERRORS.tooth);
       if (dto.diagnostico_id) {
-        const d = await m
-          .getRepository(Diagnostico)
-          .findOne({ where: { clinic_id: clinicId, id: dto.diagnostico_id } });
+        const d = await m.getRepository(Diagnostico).findOne({
+          where: { clinic_id: clinicId, id: dto.diagnostico_id },
+          lock: { mode: 'pessimistic_write' },
+        });
         if (!d || d.paciente_id !== plan.paciente_id || d.status !== 'active')
           throw new UnprocessableEntityException(TREAT_ERRORS.diagnosis);
       }
@@ -900,6 +901,7 @@ export class TreatmentsService {
       const diag = item.diagnostico_id
         ? await m.getRepository(Diagnostico).findOne({
             where: { clinic_id: clinicId, id: item.diagnostico_id },
+            lock: { mode: 'pessimistic_write' },
           })
         : null;
       if (proc.result_finding_type_id && item.pieza !== null) {
@@ -960,7 +962,7 @@ export class TreatmentsService {
       );
       if (diag && diag.status === 'active')
         await m.getRepository(Diagnostico).update(
-          { clinic_id: clinicId, id: diag.id },
+          { clinic_id: clinicId, id: diag.id, status: 'active' },
           {
             status: 'resolved',
             status_reason: `Tratado (procedimiento ${itemId})`,

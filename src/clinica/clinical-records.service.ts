@@ -291,6 +291,13 @@ export class ClinicalRecordsService {
     actor: ClinicalActor,
   ) {
     const id = await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
+      // Mismo orden que reschedule para evitar el ciclo turno/profesional.
+      const t = dto.turno_id
+        ? await m.getRepository(Turno).findOne({
+            where: { clinic_id: clinicId, id: dto.turno_id },
+            lock: { mode: 'pessimistic_write' },
+          })
+        : null;
       const own = await this.ownProfessional(
         m,
         clinicId,
@@ -303,10 +310,6 @@ export class ClinicalRecordsService {
         throw new UnprocessableEntityException(RECORD_ERRORS.inactivePatient);
       let fecha = this.now();
       if (dto.turno_id) {
-        const t = await m.getRepository(Turno).findOne({
-          where: { clinic_id: clinicId, id: dto.turno_id },
-          lock: { mode: 'pessimistic_write' },
-        });
         if (
           !t ||
           t.paciente_id !== pacienteId ||
