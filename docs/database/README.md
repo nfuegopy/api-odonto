@@ -10,6 +10,8 @@ La 20 añade clinic_personas.ciudad_id opcional con referencia restrictiva a ciu
 
 Personas, pacientes, profesionales, membresías, turnos y agenda son reutilizables. Revisar el contenido clínico de consultas, precios y documentos antes de extenderlos. Las mediciones craneales tendrán su propio modelo. plan_items.procedure_id sigue requiriendo procedure_catalog. Los precios se almacenan por ítem. Los procedimientos locales sin referencia global aún no participan en planes.
 
+La 21 agrega el origen de los procedimientos en planes. La 22 crea el Periodontograma: ver [PERIODONTOGRAMA.md](PERIODONTOGRAMA.md). Serie vigente: 01–16 y 18–22, 21 migraciones.
+
 El DER anterior a estas migraciones y los documentos generados desde test quedan como referencias históricas hasta regenerarlos desde una copia actualizada y validada.
 
 
