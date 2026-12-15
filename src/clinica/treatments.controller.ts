@@ -26,6 +26,7 @@ import { TreatmentsService } from './treatments.service';
 import { actorOf } from './odontogram.controller';
 import {
   AddPlanItemDto,
+  ItemPriceDto,
   CompleteItemDto,
   CreateDiagnosisDto,
   CreatePlanDto,
@@ -201,6 +202,24 @@ export class ClinicTreatmentsController {
       ctx.clinic_id,
       planId,
       dto.motivo,
+      actorOf(ctx, u),
+    );
+    return { ok: true };
+  }
+
+  @Post('plan-items/:id/price')
+  @HttpCode(HttpStatus.OK)
+  @RequireClinicPermission(P.recordsWrite)
+  async changePrice(
+    @CurrentClinic() ctx: Ctx,
+    @id('id') itemId: number,
+    @Body() dto: ItemPriceDto,
+    @CurrentUser() u: User,
+  ) {
+    await this.treatments.changePrice(
+      ctx.clinic_id,
+      itemId,
+      dto.precio_unitario,
       actorOf(ctx, u),
     );
     return { ok: true };

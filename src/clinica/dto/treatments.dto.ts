@@ -16,7 +16,7 @@ import {
   SUPERFICIES,
   type Superficie,
 } from '../entities/odontograma-registro.entity';
-import { CODE, present, text, trim, upper } from './odontogram.dto';
+import { present, text, trim, upper } from './odontogram.dto';
 
 /** Tope de importes en guaraníes (enteros, sin decimales). */
 export const MAX_PYG = 999_999_999_999;
@@ -120,10 +120,17 @@ export class UpdatePlanDto extends ReasonDto {
   descuento_motivo?: string | null;
 }
 
+export class ItemPriceDto {
+  @IsInt()
+  @Min(0)
+  @Max(MAX_PYG)
+  precio_unitario: number;
+}
+
 export class AddPlanItemDto extends ReasonDto {
   @Transform(trim)
   @IsString()
-  @Matches(CODE)
+  @Matches(/^(?:[a-z0-9_]{1,40}|local:[1-9][0-9]{0,9})$/)
   procedure_code: string;
 
   @IsOptional()

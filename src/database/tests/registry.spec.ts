@@ -118,9 +118,9 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
   });
 
   it('exporta las migraciones 01..08 de M1 y las 09..16 + 18 agregadas por B5/identidad/recepción/catálogo, en orden, con rutas y nombres exactos', () => {
-    expect(EXPECTED_BASELINE_MIGRATIONS).toHaveLength(19);
+    expect(EXPECTED_BASELINE_MIGRATIONS).toHaveLength(20);
     expect(EXPECTED_BASELINE_MIGRATIONS.map((m) => m.order)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     ]);
 
     expect(EXPECTED_BASELINE_MIGRATIONS.map((m) => m.fileName)).toEqual([
@@ -143,6 +143,7 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
       '1800000000018-ClinicProcedures.ts',
       '1800000000019-ClinicalAreas.ts',
       '1800000000020-ClinicalCity.ts',
+      '1800000000021-PlanProcedureSources.ts',
     ]);
     // B5: cada migración nueva depende solo de órdenes anteriores.
     for (const m of EXPECTED_BASELINE_MIGRATIONS)
@@ -150,8 +151,8 @@ describe('OD-006-G01-M1 — Manifiesto declarativo cerrado e integración parcia
 
     const classNames = EXPECTED_BASELINE_MIGRATIONS.map((m) => m.className);
     const modulePaths = EXPECTED_BASELINE_MIGRATIONS.map((m) => m.modulePath);
-    expect(new Set(classNames).size).toBe(19);
-    expect(new Set(modulePaths).size).toBe(19);
+    expect(new Set(classNames).size).toBe(20);
+    expect(new Set(modulePaths).size).toBe(20);
 
     for (const migration of EXPECTED_BASELINE_MIGRATIONS) {
       expect(migration.status).toBe('PENDING_IMPLEMENTATION');

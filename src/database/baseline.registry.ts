@@ -70,7 +70,8 @@ export interface ExpectedMigrationDescriptor {
     | 16
     | 17
     | 18
-    | 19;
+    | 19
+    | 20;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -1582,11 +1583,20 @@ export const EXPECTED_BASELINE_ENTITIES: readonly ExpectedEntityDescriptor[] =
           onUpdate: 'RESTRICT',
         },
         {
+          columns: ['clinic_id', 'clinic_procedure_id'],
+          referencedTable: 'clinic_procedures',
+          referencedColumns: ['clinic_id', 'id'],
+          dbType: 'int unsigned',
+          nullable: true,
+          onDelete: 'RESTRICT',
+          onUpdate: 'RESTRICT',
+        },
+        {
           columns: ['procedure_id'],
           referencedTable: 'procedure_catalog',
           referencedColumns: ['id'],
           dbType: 'int unsigned',
-          nullable: false,
+          nullable: true,
           onDelete: 'RESTRICT',
           onUpdate: 'RESTRICT',
         },
@@ -1944,6 +1954,18 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary:
         'Ciudad normalizada sin sobrescribir ubicaciones históricas',
+    },
+    {
+      order: 20,
+      versionTimestamp: '1800000000021',
+      baseName: 'PlanProcedureSources',
+      className: 'PlanProcedureSources1800000000021',
+      fileName: '1800000000021-PlanProcedureSources.ts',
+      modulePath:
+        'src/database/migrations/1800000000021-PlanProcedureSources.ts',
+      dependsOnOrders: [14, 17],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary: 'Origen global o privado e historial del procedimiento',
     },
   ]);
 

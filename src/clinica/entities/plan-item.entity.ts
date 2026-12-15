@@ -18,7 +18,21 @@ export class PlanItem {
   @PrimaryGeneratedColumn({ type: 'int', unsigned: true }) id: number;
   @Column({ type: 'int', unsigned: true }) clinic_id: number;
   @Column({ type: 'int', unsigned: true }) plan_id: number;
-  @Column({ type: 'int', unsigned: true }) procedure_id: number;
+  @Column({ type: 'int', unsigned: true, nullable: true }) procedure_id:
+    | number
+    | null;
+  @Column({ type: 'int', unsigned: true, nullable: true }) clinic_procedure_id:
+    | number
+    | null;
+  @Column({ type: 'json' })
+  procedure_snapshot: {
+    code: string;
+    name: string;
+    requires: string;
+    result_finding_type_id: number | null;
+    source: 'global' | 'custom' | 'override';
+    legacy?: number;
+  };
   @Column({ type: 'int', unsigned: true, nullable: true }) diagnostico_id:
     | number
     | null;

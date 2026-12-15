@@ -12,6 +12,7 @@ import { ClinicTreatmentsController } from './treatments.controller';
 import { ClinicSchemaMissingInterceptor } from './schema-missing.interceptor';
 import {
   AddPlanItemDto,
+  ItemPriceDto,
   CreateDiagnosisDto,
   CreatePlanDto,
   DecidePlanDto,
@@ -52,7 +53,7 @@ describe('V6 treatments controller', () => {
     const methods = Object.getOwnPropertyNames(
       ClinicTreatmentsController.prototype,
     ).filter((n) => n !== 'constructor');
-    expect(methods).toHaveLength(13);
+    expect(methods).toHaveLength(14);
     for (const m of methods)
       expect(perm(m)).toEqual([reads.has(m) ? P.recordsRead : P.recordsWrite]);
   });
@@ -73,6 +74,11 @@ describe('V6 DTOs', () => {
     await rejects(CreatePlanDto, { titulo: 'x', profesional_id: 3 });
     await rejects(CreateDiagnosisDto, { descripcion: 'x', paciente_id: 3 });
     await rejects(AddPlanItemDto, { procedure_code: 'resina', subtotal: 1 });
+    await body(AddPlanItemDto, { procedure_code: 'local:42' });
+    await rejects(AddPlanItemDto, { procedure_code: 'local:0' });
+    await rejects(ItemPriceDto, { precio_unitario: -1 });
+    await rejects(ItemPriceDto, { precio_unitario: 1.5 });
+    await rejects(ItemPriceDto, { precio_unitario: 0, subtotal: 0 });
     await rejects(UpdatePlanDto, { total: 1 });
     await rejects(UpdatePlanDto, { moneda: 'USD' });
   });

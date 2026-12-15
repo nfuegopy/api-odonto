@@ -7,7 +7,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull } from 'typeorm';
 import { SecurityEventsService } from '../identidad/security-events.service';
 import { Paciente } from './entities/paciente.entity';
 import { Profesional } from './entities/profesional.entity';
@@ -189,11 +189,12 @@ export class TreatmentsService {
         .find({ where: { clinic_id: clinicId } }),
     ]);
     const byId = new Map(overrides.map((row) => [row.procedure_id, row]));
-    return globals.flatMap((p) => {
+    const shared = globals.flatMap((p) => {
       const local = byId.get(p.id);
       if (local && !local.active) return [];
       return [
         {
+          source: local ? 'override' : 'global',
           code: p.code,
           name: local?.name ?? p.name,
           requires: p.requires,
@@ -201,6 +202,18 @@ export class TreatmentsService {
         },
       ];
     });
+    return [
+      ...shared,
+      ...overrides
+        .filter((p) => p.active && p.procedure_id === null)
+        .map((p) => ({
+          code: 'local:' + p.id,
+          source: 'custom',
+          name: p.name,
+          requires: p.requires,
+          default_price: Number(p.default_price),
+        })),
+    ];
   }
 
   // ------------------------------------------------------------------ diagnósticos
@@ -418,11 +431,6 @@ export class TreatmentsService {
       where: { clinic_id: clinicId, plan_id: planId },
       order: { etapa: 'ASC', orden: 'ASC', id: 'ASC' },
     });
-    const procs = items.length
-      ? await m.getRepository(ProcedureCatalog).find({
-          where: { id: In([...new Set(items.map((i) => i.procedure_id))]) },
-        })
-      : [];
     const version =
       plan.version +
       (evento === 'proposed' &&
@@ -448,7 +456,11 @@ export class TreatmentsService {
         total: Number(plan.total),
         items: items.map((i) => ({
           id: i.id,
-          procedimiento: procs.find((p) => p.id === i.procedure_id)?.code ?? '',
+          procedimiento: i.procedure_snapshot.code,
+          detalle_procedimiento: i.procedure_snapshot,
+          clinic_procedure_id: i.clinic_procedure_id,
+          notas: i.notas,
+          fecha_prevista: i.fecha_prevista,
           pieza: i.pieza,
           superficie: i.superficie,
           etapa: i.etapa,
@@ -531,13 +543,28 @@ export class TreatmentsService {
     await this.ds.transaction(async (m) => {
       const { plan } = await this.lockPlan(m, clinicId, planId, actor);
       const committed = this.changeRules(plan, dto.motivo);
-      const proc = await m
-        .getRepository(ProcedureCatalog)
-        .findOne({ where: { code: dto.procedure_code, active: true } });
+      const custom = dto.procedure_code.startsWith('local:');
+      const proc = custom
+        ? await m.getRepository(ClinicProcedure).findOne({
+            where: {
+              clinic_id: clinicId,
+              id: Number(dto.procedure_code.slice(6)),
+              procedure_id: IsNull(),
+              active: true,
+            },
+            lock: { mode: 'pessimistic_read' },
+          })
+        : await m.getRepository(ProcedureCatalog).findOne({
+            where: { code: dto.procedure_code, active: true },
+            lock: { mode: 'pessimistic_read' },
+          });
       if (!proc) throw new UnprocessableEntityException(TREAT_ERRORS.procedure);
-      const local = await m.getRepository(ClinicProcedure).findOne({
-        where: { clinic_id: clinicId, procedure_id: proc.id },
-      });
+      const local = custom
+        ? null
+        : await m.getRepository(ClinicProcedure).findOne({
+            where: { clinic_id: clinicId, procedure_id: proc.id },
+            lock: { mode: 'pessimistic_read' },
+          });
       if (local && !local.active)
         throw new UnprocessableEntityException(TREAT_ERRORS.procedure);
       const pieza = dto.pieza ?? null;
@@ -564,7 +591,15 @@ export class TreatmentsService {
       await m.getRepository(PlanItem).insert({
         clinic_id: clinicId,
         plan_id: planId,
-        procedure_id: proc.id,
+        procedure_id: custom ? null : proc.id,
+        clinic_procedure_id: custom ? proc.id : null,
+        procedure_snapshot: {
+          source: custom ? 'custom' : local ? 'override' : 'global',
+          code: proc.code,
+          name: local?.name ?? proc.name,
+          requires: proc.requires,
+          result_finding_type_id: proc.result_finding_type_id,
+        },
         diagnostico_id: dto.diagnostico_id ?? null,
         etapa: dto.etapa ?? 1,
         orden: dto.orden ?? 1,
@@ -595,6 +630,39 @@ export class TreatmentsService {
       await this.audit(m, actor, clinicId, 'treatment.plan_changed', {
         paciente_id: plan.paciente_id,
         plan_id: planId,
+      });
+    });
+  }
+
+  async changePrice(
+    clinicId: number,
+    itemId: number,
+    price: number,
+    actor: ClinicalActor,
+  ) {
+    await this.ds.transaction(async (m) => {
+      const repo = m.getRepository(PlanItem);
+      const where = { clinic_id: clinicId, id: itemId };
+      const current = await repo.findOne({ where });
+      if (!current) throw new NotFoundException(TREAT_ERRORS.item);
+      const { plan } = await this.lockPlan(m, clinicId, current.plan_id, actor);
+      if (plan.status !== 'draft')
+        throw new ConflictException(TREAT_ERRORS.state);
+      const item = await repo.findOne({
+        where,
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!item || !['pending', 'scheduled'].includes(item.status))
+        throw new ConflictException(TREAT_ERRORS.itemState);
+      await repo.update(where, {
+        precio_unitario: String(price),
+        subtotal: (BigInt(price) * BigInt(item.cantidad)).toString(),
+        updated_by: actor.userId,
+      });
+      await this.recalc(m, clinicId, plan.id);
+      await this.audit(m, actor, clinicId, 'treatment.plan_changed', {
+        paciente_id: plan.paciente_id,
+        plan_id: plan.id,
       });
     });
   }
@@ -827,9 +895,7 @@ export class TreatmentsService {
         );
 
       let registroId: number | null = null;
-      const proc = (await m
-        .getRepository(ProcedureCatalog)
-        .findOne({ where: { id: item.procedure_id } }))!;
+      const proc = item.procedure_snapshot;
       const diag = item.diagnostico_id
         ? await m.getRepository(Diagnostico).findOne({
             where: { clinic_id: clinicId, id: item.diagnostico_id },
@@ -964,11 +1030,6 @@ export class TreatmentsService {
           order: { version: 'DESC' },
         })
       : [];
-    const procs = items.length
-      ? await m.getRepository(ProcedureCatalog).find({
-          where: { id: In([...new Set(items.map((i) => i.procedure_id))]) },
-        })
-      : [];
     const profIds = [
       ...new Set([
         ...diags.map((d) => d.profesional_id),
@@ -1043,10 +1104,15 @@ export class TreatmentsService {
             total: vivos.length,
           },
           items: its.map((i) => {
-            const pr = procs.find((x) => x.id === i.procedure_id);
+            const pr = i.procedure_snapshot;
             return {
               id: i.id,
-              procedimiento: pr ? { code: pr.code, name: pr.name } : null,
+              procedimiento: {
+                code: pr.code,
+                name: pr.name,
+                source: pr.source,
+                requires: pr.requires,
+              },
               diagnostico_id: i.diagnostico_id,
               etapa: i.etapa,
               orden: i.orden,
