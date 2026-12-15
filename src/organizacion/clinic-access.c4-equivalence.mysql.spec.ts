@@ -136,9 +136,11 @@ d(
   'C4 — equivalencia del SQL sobre MySQL/MariaDB real (base descartable)',
   () => {
     const host = process.env.DB_HOST;
-    const db = `odonto_c4_equiv_${process.pid}`;
+    const db = `odonto_c4_equiv_${process.pid}_${Date.now()}`;
     let conn: Connection;
     let service: ClinicAccessService;
+    /** Solo se borra la base que esta prueba creó (CREATE sin IF NOT EXISTS falla si ya existe). */
+    let created = false;
 
     beforeAll(async () => {
       if (!isLocalDatabaseHost(host)) {
@@ -156,6 +158,7 @@ d(
       await conn.query(
         `CREATE DATABASE \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
       );
+      created = true;
       await conn.query(`USE \`${db}\``);
       for (const sql of [...DDL, ...SEED]) await conn.query(sql);
       service = new ClinicAccessService({
@@ -165,8 +168,10 @@ d(
     });
 
     afterAll(async () => {
-      if (conn) {
-        await conn.query(`DROP DATABASE IF EXISTS \`${db}\``);
+      if (!conn) return;
+      try {
+        if (created) await conn.query(`DROP DATABASE \`${db}\``);
+      } finally {
         await conn.end();
       }
     });
