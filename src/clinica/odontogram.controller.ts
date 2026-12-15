@@ -1,3 +1,4 @@
+import { DentistryGuard } from './dentistry.guard';
 import {
   Body,
   Controller,
@@ -45,7 +46,7 @@ export const actorOf = (ctx: ClinicContext, u: User): ClinicalActor => ({
  * siempre del contexto; recurso de otra clínica → 404. Historial append-only.
  */
 @Controller('clinic')
-@UseGuards(JwtAuthGuard, ClinicContextGuard)
+@UseGuards(JwtAuthGuard, ClinicContextGuard, DentistryGuard)
 @UseInterceptors(ClinicSchemaMissingInterceptor)
 export class ClinicOdontogramController {
   constructor(private readonly odontogram: OdontogramService) {}

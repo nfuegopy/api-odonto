@@ -1,3 +1,4 @@
+import { DentistryGuard } from './dentistry.guard';
 import {
   Body,
   Controller,
@@ -43,7 +44,7 @@ type Ctx = ClinicContext;
  * `clinic_id` sale SIEMPRE del contexto validado (`ClinicContextGuard`), nunca del body/query.
  */
 @Controller('clinic/procedures')
-@UseGuards(JwtAuthGuard, ClinicContextGuard)
+@UseGuards(JwtAuthGuard, ClinicContextGuard, DentistryGuard)
 @UseInterceptors(ClinicSchemaMissingInterceptor)
 export class ClinicProceduresController {
   constructor(private readonly procedures: ClinicProceduresService) {}

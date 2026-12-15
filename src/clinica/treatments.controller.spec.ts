@@ -1,3 +1,4 @@
+import { DentistryGuard } from './dentistry.guard';
 import {
   GUARDS_METADATA,
   INTERCEPTORS_METADATA,
@@ -40,7 +41,7 @@ describe('V6 treatments controller', () => {
   it('JwtAuthGuard → ClinicContextGuard y 503 sin tablas', () => {
     expect(
       Reflect.getMetadata(GUARDS_METADATA, ClinicTreatmentsController),
-    ).toEqual([JwtAuthGuard, ClinicContextGuard]);
+    ).toEqual([JwtAuthGuard, ClinicContextGuard, DentistryGuard]);
     expect(
       Reflect.getMetadata(INTERCEPTORS_METADATA, ClinicTreatmentsController),
     ).toEqual([ClinicSchemaMissingInterceptor]);

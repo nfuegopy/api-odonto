@@ -26,16 +26,22 @@ export class ClinicContextController {
   @Get('context')
   async context(@CurrentClinic() ctx: ClinicContext) {
     if (process.env.CLINIC_DYNAMIC_MENU !== '1') return ctx;
-    const rows = await this.db.query<{ permiso: string }[]>(
-      `SELECT n.id,n.nombre,n.detalle,n.icono,n.grupo,n.permiso
-       FROM clinic_navigation n WHERE n.enabled=1 AND (n.area_code IS NULL
-       OR EXISTS (SELECT 1 FROM clinic_area_types a WHERE a.clinic_id=? AND a.area_code=n.area_code))
+    const rows = await this.db.query<
+      { dentistry: number; permiso: string; id: string }[]
+    >(
+      `SELECT a.dentistry, n.id,n.nombre,n.detalle,n.icono,n.grupo,n.permiso
+       FROM (SELECT EXISTS(SELECT 1 FROM clinic_area_types WHERE clinic_id=? AND area_code='dentistry') AS dentistry) a
+       LEFT JOIN clinic_navigation n ON n.enabled=1 AND (n.area_code IS NULL
+       OR EXISTS (SELECT 1 FROM clinic_area_types ca WHERE ca.clinic_id=? AND ca.area_code=n.area_code))
        ORDER BY n.grupo,n.orden,n.id`,
-      [ctx.clinic_id],
+      [ctx.clinic_id, ctx.clinic_id],
     );
     return {
       ...ctx,
-      navigation: rows.filter((row) => ctx.permissions.includes(row.permiso)),
+      dentistry: Boolean(rows[0]?.dentistry),
+      navigation: rows.filter(
+        (row) => row.id && ctx.permissions.includes(row.permiso),
+      ),
     };
   }
 

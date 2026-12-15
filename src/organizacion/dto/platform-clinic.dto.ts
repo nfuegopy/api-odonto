@@ -1,5 +1,8 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -28,6 +31,13 @@ const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
 export class CreateClinicDto {
+  @ValidateIf((_, v) => v !== undefined)
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @Matches(/^[a-z][a-z0-9_]{0,47}$/, { each: true })
+  area_codes?: string[];
+
   @Transform(trim)
   @IsString()
   @IsNotEmpty()

@@ -88,7 +88,7 @@ function matchesClinic(c: Clinic, where: Record<string, unknown>): boolean {
   });
 }
 
-const assignArea = jest.fn();
+const assignArea = jest.fn().mockResolvedValue({ affectedRows: 1 });
 const clinicRepo = {
   manager: {
     transaction: (run: (manager: unknown) => Promise<Clinic>) =>
@@ -301,6 +301,17 @@ describe('Autorización de /platform/clinics', () => {
 });
 
 describe('POST /platform/clinics', () => {
+  it('admite áreas mixtas y rechaza una selección vacía', async () => {
+    await create(ADMIN, { name: 'Centro', area_codes: [] }).expect(400);
+    await create(ADMIN, {
+      name: 'Centro',
+      area_codes: ['general_medicine', 'dentistry'],
+    }).expect(201);
+    expect(assignArea).toHaveBeenCalledWith(expect.any(String), [
+      expect.any(Number),
+      'general_medicine',
+    ]);
+  });
   it('creates with explicit active status, trimmed name and lowercase code', async () => {
     const res = await create(ADMIN, {
       name: '  Clínica Sonrisa ',
@@ -315,8 +326,8 @@ describe('POST /platform/clinics', () => {
       updated_at: '2026-12-06T15:00:00.000Z',
     });
     expect(assignArea).toHaveBeenCalledWith(
-      expect.stringContaining('dentistry'),
-      [expect.any(Number)],
+      expect.stringContaining('clinic_area_types'),
+      [expect.any(Number), 'dentistry'],
     );
     expect(clinicRepo.create).toHaveBeenCalledWith({
       name: 'Clínica Sonrisa',

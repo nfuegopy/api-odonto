@@ -1,3 +1,4 @@
+import { DentistryGuard } from './dentistry.guard';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -15,7 +16,11 @@ describe('ClinicProcedures (aislamiento multitenant y overrides)', () => {
       ClinicProceduresController,
     ) as unknown[];
     expect(guards).toEqual(
-      expect.arrayContaining([JwtAuthGuard, ClinicContextGuard]),
+      expect.arrayContaining([
+        JwtAuthGuard,
+        ClinicContextGuard,
+        DentistryGuard,
+      ]),
     );
   });
 

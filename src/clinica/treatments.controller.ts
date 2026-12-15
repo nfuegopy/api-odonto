@@ -1,3 +1,4 @@
+import { DentistryGuard } from './dentistry.guard';
 import {
   Body,
   Controller,
@@ -48,7 +49,7 @@ type Ctx = ClinicContext;
  * seguimiento de procedimientos. Dato clínico: clinic.records.read / .write.
  */
 @Controller('clinic')
-@UseGuards(JwtAuthGuard, ClinicContextGuard)
+@UseGuards(JwtAuthGuard, ClinicContextGuard, DentistryGuard)
 @UseInterceptors(ClinicSchemaMissingInterceptor)
 export class ClinicTreatmentsController {
   constructor(private readonly treatments: TreatmentsService) {}

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -73,10 +74,14 @@ export class PlatformClinicsService {
             status: dto.status ?? 'active',
           }),
         );
-        await manager.query(
-          "INSERT INTO clinic_area_types (clinic_id, area_code) VALUES (?, 'dentistry')",
-          [row.id],
-        );
+        for (const code of dto.area_codes ?? ['dentistry']) {
+          const result = await manager.query<{ affectedRows: number }>(
+            'INSERT INTO clinic_area_types (clinic_id, area_code) SELECT ?, code FROM area_types WHERE code = ?',
+            [row.id, code],
+          );
+          if (!result.affectedRows)
+            throw new BadRequestException('Área clínica inexistente.');
+        }
         return row;
       });
       // Relee para devolver los timestamps reales de la base.
