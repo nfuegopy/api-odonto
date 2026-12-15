@@ -174,13 +174,15 @@ export class PeriodontogramService {
     actor: ClinicalActor,
   ) {
     const id = await this.ds.transaction(async (m) => {
-      const own = await ownProfessional(m, clinicId, actor.membershipId);
-      if (!own) throw new ForbiddenException(PERIO_ERRORS.noLink);
-      // Bloquear al paciente serializa dos altas simultáneas (doble clic).
+      // Bloquear al paciente serializa dos altas simultáneas (doble clic). Va antes de toda
+      // lectura: con innodb_snapshot_isolation (MariaDB 11.6+) leer primero y bloquear
+      // después puede fallar con el error 1020.
       const paciente = await m.getRepository(Paciente).findOne({
         where: { clinic_id: clinicId, id: pacienteId },
         lock: { mode: 'pessimistic_write' },
       });
+      const own = await ownProfessional(m, clinicId, actor.membershipId);
+      if (!own) throw new ForbiddenException(PERIO_ERRORS.noLink);
       if (!paciente) throw new NotFoundException(PERIO_ERRORS.patient);
       if (paciente.status !== 'active')
         throw new UnprocessableEntityException(PERIO_ERRORS.inactivePatient);
