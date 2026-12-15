@@ -100,9 +100,18 @@ export class PersonasService {
         datosPersona.ciudad_id,
         departamento_id,
       );
-      const persona = await this.findOne(id);
-      this.personaRepository.merge(persona, datosPersona);
-      await queryRunner.manager.save(persona);
+      // El objeto cargado con eager contiene la ciudad anterior. Actualizar solo
+      // las columnas recibidas evita que esa relación sobrescriba la nueva FK.
+      const repo = queryRunner.manager.getRepository(Persona);
+      const persona = await repo.findOne({
+        where: { id },
+        loadEagerRelations: false,
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!persona) throw new NotFoundException('Persona no encontrada.');
+      if (Object.values(datosPersona).some((v) => v !== undefined)) {
+        await repo.update({ id }, datosPersona);
+      }
 
       if (documentos) {
         for (const docDto of documentos) {

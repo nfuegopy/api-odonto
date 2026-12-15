@@ -21,6 +21,35 @@ describe('PersonasService', () => {
     service = module.get<PersonasService>(PersonasService);
   });
 
+  it('guarda el id seleccionado sin reescribir la relación anterior', async () => {
+    const repo = {
+      findOne: jest.fn().mockResolvedValue({ id: 7, ciudad_id: 1 }),
+      update: jest.fn(),
+    };
+    const runner = {
+      manager: {
+        getRepository: () => repo,
+        query: jest.fn().mockResolvedValue([{ id: 2 }]),
+      },
+      connect: jest.fn(),
+      startTransaction: jest.fn(),
+      commitTransaction: jest.fn(),
+      rollbackTransaction: jest.fn(),
+      release: jest.fn(),
+    };
+    const instance = new PersonasService(
+      {} as never,
+      {} as never,
+      { createQueryRunner: () => runner } as unknown as DataSource,
+    );
+    jest
+      .spyOn(instance, 'findOne')
+      .mockResolvedValue({ id: 7, ciudad_id: 2 } as Persona);
+    await instance.update(7, { ciudad_id: 2, departamento_id: 3 });
+    expect(repo.update).toHaveBeenCalledWith({ id: 7 }, { ciudad_id: 2 });
+    expect(runner.commitTransaction).toHaveBeenCalled();
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
