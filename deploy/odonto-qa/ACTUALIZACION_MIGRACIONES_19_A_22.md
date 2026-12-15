@@ -9,13 +9,16 @@ Punto de partida documentado: API `3bb6c3f` y 17 migraciones. **Comprobarlo ante
 - **La API anterior no funciona del todo después de la 21.** `plan_items.procedure_snapshot` queda obligatorio, y la versión `3bb6c3f` no lo completa: no puede agregar procedimientos a un plan. Comprobado en MySQL 8.0.44.
 - Por eso las migraciones, la API y la web se actualizan en la **misma ventana**, sin usuarios trabajando.
 - Las migraciones 19 a 22 no se revierten. Volver atrás significa **restaurar el respaldo y la versión anterior juntos**.
-- La 19 marca como Odontología a **todas** las clínicas existentes. Confirmar que corresponda.
+- La 19 marca como Odontología a **todas** las clínicas existentes. Confirmado por el propietario el 15/12/2026.
+- **Publicar una API `91a38d9` o posterior.** Las anteriores no pueden crear consultas en MariaDB 12.3.4 (`FOR SHARE`). La `3bb6c3f`, hoy en QA, usa ese mismo bloqueo: es probable que **Atender** ya falle allí. Comprobarlo antes de actualizar.
+- **No ejecutar los seeds nuevos antes de migrar.** Ya incluyen los permisos de Periodontograma y los darían sin mirar los de historia clínica.
 - La 22 da los permisos de Periodontograma a `dentist` solo si conserva los de historia clínica.
 
 ## Condiciones para empezar
 
 - [ ] Revisión de Codex aprobada y autorización escrita.
-- [ ] Migraciones ensayadas en MariaDB 12.3.4 con una copia de QA. **Pendiente.**
+- [x] Migraciones ensayadas en MariaDB 12.3.4 con datos ficticios, incluidos los cortes y la restauración.
+- [ ] Ensayo con una copia restaurada de QA (paso 4).
 - [ ] Commits enviados al repositorio e imagen creada fuera del VPS: `odonto-qa-api:<SHA>`.
 - [ ] Paquete de la web compilado con `npm run build`, con `config/tesaia.php` incluido.
 - [ ] Aviso a quienes usan QA.
@@ -24,10 +27,16 @@ Punto de partida documentado: API `3bb6c3f` y 17 migraciones. **Comprobarlo ante
 
 `C` abrevia `docker compose -f /opt/odonto-qa/docker-compose.yml --env-file /etc/odonto-qa/qa.env`.
 
-1. **Inventario, solo lectura.** Anotar la imagen actual (`docker ps`), la versión de la base y sus migraciones: `SELECT VERSION(), @@innodb_snapshot_isolation; SELECT name FROM migrations ORDER BY timestamp;`
+1. **Inventario, solo lectura.** Anotar la imagen actual (`docker ps`), la versión de la base y sus migraciones: `SELECT VERSION(), @@innodb_snapshot_isolation; SELECT name FROM migrations ORDER BY timestamp; SELECT code, name FROM clinic_roles;` El manual llama **Personal (reservado)** a `staff_future`.
+   Buscar también hallazgos duplicados por doble clic. Si hay, corregirlos desde el Odontograma, no por SQL:
+   ```sql
+   SELECT clinic_id, paciente_id, pieza, superficie, finding_type_id, COUNT(*) n
+   FROM odontograma_registros WHERE estado = 'active'
+   GROUP BY 1, 2, 3, 4, 5 HAVING n > 1;
+   ```
 2. **Detener escrituras.** `php artisan down --secret=<valor>` en la web de QA y `C stop api`. Guardar el valor para el paso 12.
 3. **Respaldo.** Usar `mariadb-dump --single-transaction --no-tablespaces --hex-blob --default-character-set=utf8mb4`, cifrarlo y guardar su `sha256`.
-4. **Restaurarlo en una base aparte** y comparar las filas por tabla. Sin restauración comprobada, no seguir.
+4. **Restaurarlo en una base aparte** y comparar las filas por tabla. Ensayar ahí los pasos 7 a 9. Sin restauración comprobada, no seguir.
 5. **Guardar la versión anterior de la web**, incluidas las dos carpetas `build/`: la de la aplicación y la de `public_html`.
 6. **Configurar** `/etc/odonto-qa/qa.env`: `QA_API_IMAGE=odonto-qa-api:<SHA>` y `QA_CLINIC_DYNAMIC_MENU=0`. Copiar el `docker-compose.yml` nuevo.
 7. **Ensayo sin cambios.** Debe indicar 4 pendientes:
@@ -51,12 +60,13 @@ Punto de partida documentado: API `3bb6c3f` y 17 migraciones. **Comprobarlo ante
 - [ ] Ingreso, cambio de clínica y encabezado **Clínica: nombre**.
 - [ ] Inicio sin **Próximas incorporaciones**. `/clinica/sedes`, `/clinica/recetas` y `/clinica/caja` dan 404.
 - [ ] Guardar un paciente sin volver al ingreso.
-- [ ] Odontograma: registrar y corregir un hallazgo.
+- [ ] **Atender** un turno y finalizar la consulta.
+- [ ] Odontograma: registrar y corregir un hallazgo, también con doble clic.
 - [ ] Plan: un plan anterior conserva sus procedimientos, se puede agregar otro y se imprime.
 - [ ] Periodontograma: crear, guardar, finalizar, comparar, anular e imprimir.
 - [ ] **Doble clic** en **Crear borrador**: queda uno solo y no hay error 500.
 - [ ] Recepción y una clínica sin Odontología no acceden a datos clínicos.
-- [ ] Registros de la API sin errores 500 ni `errno 1020`.
+- [ ] Registros de la API sin errores 500 ni `errno 1020`, `1064` o `1213`.
 - [ ] Buscar pacientes duplicados por el problema de sesión anterior.
 
 Usar solo datos ficticios.
