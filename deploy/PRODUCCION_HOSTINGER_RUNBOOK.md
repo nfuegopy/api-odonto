@@ -1,4 +1,14 @@
-# Guía operativa de despliegue manual — OdontoMy en VPS Hostinger (`https://odonto.acbldeveloper.com`)
+# Guía operativa de despliegue manual — Tesaia en VPS Hostinger (`https://odonto.acbldeveloper.com`)
+
+## Control previo a QA y producción · 15/12/2026
+
+El cambio solo se verificó en MySQL local. Requiere autorización independiente por entorno. Antes de migrar, inventariar versiones y permisos DDL, contrastar el registro de migraciones, revisar posibles objetos homónimos y confirmar que todas las clínicas existentes corresponden a odontología. Revisar bloqueo de la tabla clinic_personas en una copia representativa. Preparar respaldo consistente y cifrado del esquema, datos y documentos, registrar sumas de verificación, probar restauración aislada y comparar conteos y relaciones por clínica.
+
+Probar primero en copia de QA con la misma versión de MariaDB. Verificar las migraciones 19 y 20 en orden, probar los seeds en copia dos veces y evitar resembra indiscriminada. Desplegar API y frontend compatibles en ventana coordinada. Mantener el menú anterior hasta validar los perfiles, activar CLINIC_DYNAMIC_MENU=1 y comprobar navegación, permisos, JWT, precios y PDF. Medir consultas y percentiles de latencia con las mismas rutas de referencia. Revisar errores 401, 403, 409 y 5xx. Para producción exigir aceptación de QA y ensayo de reversión.
+
+Ante una falla suspender escrituras, conservar evidencia y desactivar la navegación dinámica. Reponer las versiones anteriores compatibles y preservar las columnas y tablas nuevas. Evitar bajar a versiones sin control de especialidad si ya hay centros no odontológicos. Si hay corrupción, restaurar en una instancia independiente y conciliar las escrituras posteriores antes de un cambio autorizado. No ejecutar down ni reemplazar la base activa.
+
+Mantener los dominios actuales. Para una migración futura revisar orígenes CORS, cookies de sesión y CSRF, SameSite y Secure, APP_URL, FRONTEND_URL, API_SEGURO_URL, Vite, enlaces de invitación, verificación y recuperación, remitentes, proxy, DNS, certificados, configuraciones de despliegue, cachés y redirecciones. Cambiar APP_NAME puede cambiar el nombre implícito de cookies y claves de caché. Fijar primero los identificadores técnicos vigentes.
 
 > **Estado:** Guía preparada para ejecución **manual y controlada**. No modificar
 > DNS, Hostinger, NFS, Minecraft ni otros servicios activos sin completar cada

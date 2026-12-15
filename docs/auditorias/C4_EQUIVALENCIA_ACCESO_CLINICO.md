@@ -68,7 +68,13 @@ Motivo: en QA cada viaje a MariaDB cuesta ~213 ms (medido el 2026-12-14). Hoy, c
 | Esquema ausente | `ClinicSchemaMissingError` |
 
 - **Pruebas unitarias** (siempre corren): `clinic-access.c4-equivalence.spec.ts` compara el algoritmo anterior, copiado literal como referencia, contra el servicio nuevo sobre los mismos datos. `clinic-context.spec.ts` verifica el contrato SQL.
-- **Prueba sobre MySQL/MariaDB real** (`OD_C4_EQUIV=1`, solo hosts locales): crea una base descartable `odonto_c4_equiv_<pid>`, carga los casos, ejecuta **el SQL anterior literal** y el nuevo, compara y borra la base. No toca otras bases.
+- **Prueba sobre MySQL/MariaDB real** (`OD_C4_EQUIV=1`, solo hosts locales): crea una base descartable `odonto_c4_equiv_<pid>_<tiempo>`, carga los casos, ejecuta **el SQL anterior literal** y el nuevo, compara y borra la base. No toca otras bases.
+
+## Verificación local del 15/12/2026
+
+MySQL Community 8.0.44, instancia temporal en loopback y cuenta exclusiva limitada al prefijo de la prueba. Pasaron 28 comparaciones y un caso con expectativas expresas. La suite rechaza root y la cuenta de aplicación. CREATE debe completar antes de habilitar la limpieza. El cierre ocurre también si la limpieza falla. Nunca usar credenciales de QA para esta prueba.
+
+C4 mide la consulta de roles y permisos. La navegación dinámica añade una consulta al refrescar contexto. El control de especialidad añade una consulta indexada por solicitud dental. Medir el efecto conjunto antes de proyectar latencia. Falta EXPLAIN en MariaDB de destino.
 
 ## 5. Resultado esperado
 
