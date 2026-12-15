@@ -68,7 +68,8 @@ export interface ExpectedMigrationDescriptor {
     | 14
     | 15
     | 16
-    | 17;
+    | 17
+    | 18;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -1910,6 +1911,17 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary:
         'catálogo de procedimientos y precios propios por clínica (clinic_procedures) con permisos granulares clinic.catalog.read/write; reserva timestamp 1800000000017 para clinic_personas.ciudad_id',
+    },
+    {
+      order: 18,
+      versionTimestamp: '1800000000019',
+      baseName: 'ClinicalAreas',
+      className: 'ClinicalAreas1800000000019',
+      fileName: '1800000000019-ClinicalAreas.ts',
+      modulePath: 'src/database/migrations/1800000000019-ClinicalAreas.ts',
+      dependsOnOrders: [5, 17],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary: '?reas cl?nicas y navegaci?n por permiso',
     },
   ]);
 
