@@ -3,7 +3,7 @@
  * las dos consultas anteriores, copiadas literalmente.
  *
  * Solo corre con OD_C4_EQUIV=1 y SOLO contra un host local (isLocalDatabaseHost).
- * Crea una base descartable `odonto_c4_equiv_<pid>`, carga los casos límite, compara y
+ * Crea una base descartable `odonto_c4_equiv_<pid>_<tiempo>`, carga los casos límite, compara y
  * la borra al terminar. No lee ni escribe ninguna otra base. Conexión: DB_HOST, DB_PORT,
  * DB_USERNAME, DB_PASSWORD del entorno (usuario con permiso para crear y borrar bases).
  */
@@ -148,10 +148,14 @@ d(
           `OD_C4_EQUIV solo se ejecuta contra un host local (DB_HOST="${host}").`,
         );
       }
+      const user = process.env.DB_USERNAME?.trim();
+      if (!user || ['root', 'odontomy_local'].includes(user.toLowerCase())) {
+        throw new Error('C4 requiere una cuenta de pruebas independiente.');
+      }
       conn = await createConnection({
         host,
         port: parseInt(process.env.DB_PORT || '3306', 10),
-        user: process.env.DB_USERNAME,
+        user,
         password: process.env.DB_PASSWORD,
         charset: 'utf8mb4',
       });
