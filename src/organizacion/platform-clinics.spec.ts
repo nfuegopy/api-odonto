@@ -231,6 +231,7 @@ describe('Autorización de /platform/clinics', () => {
 
   it.each([
     ['POST', '/platform/clinics'],
+    ['POST', '/platform/clinics/1/status'],
     ['GET', '/platform/clinics'],
     ['GET', '/platform/clinics/1'],
   ])('401 without a valid JWT on %s %s', async (method, url) => {
@@ -247,6 +248,11 @@ describe('Autorización de /platform/clinics', () => {
     ['a revoked platform_admin', REVOKED],
     ['a legacy global "Administrador" without platform role', LEGACY_ADMIN],
   ])('403 for %s', async (_label, auth) => {
+    await http()
+      .post('/platform/clinics/1/status')
+      .set('Authorization', auth)
+      .send({ status: 'active' })
+      .expect(403);
     const res = await create(auth, { name: 'Clínica X' }).expect(403);
     expect((res.body as { message: string }).message).toBe(
       PLATFORM_ADMIN_FORBIDDEN_MESSAGE,
