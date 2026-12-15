@@ -64,40 +64,37 @@ describe('ClinicProcedures (aislamiento multitenant y overrides)', () => {
       });
 
     const globalRepo = {
-      find: jest.fn(async () => globals),
-      findOne: jest.fn(
-        async ({ where }: { where: Record<string, unknown> }) =>
-          globals.find((r) => matches(r, where)) ?? null,
+      find: jest.fn(() => Promise.resolve(globals)),
+      findOne: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(globals.find((r) => matches(r, where)) ?? null),
       ),
     };
     const findingRepo = {
-      find: jest.fn(async () => findings),
-      findOne: jest.fn(
-        async ({ where }: { where: Record<string, unknown> }) =>
-          findings.find((r) => matches(r, where)) ?? null,
+      find: jest.fn(() => Promise.resolve(findings)),
+      findOne: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(findings.find((r) => matches(r, where)) ?? null),
       ),
     };
     const clinicRepo = {
-      find: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
-        locals.filter((r) => matches(r, where)),
+      find: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(locals.filter((r) => matches(r, where))),
       ),
-      findOne: jest.fn(
-        async ({ where }: { where: Record<string, unknown> }) =>
-          locals.find((r) => matches(r, where)) ?? null,
+      findOne: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(locals.find((r) => matches(r, where)) ?? null),
       ),
       create: jest.fn((data: Record<string, unknown>) => ({ ...data })),
-      save: jest.fn(async (data: Record<string, unknown>) => {
+      save: jest.fn((data: Record<string, unknown>) => {
         if (data.id) {
           const idx = locals.findIndex((r) => r.id === data.id);
           locals[idx] = { ...locals[idx], ...data };
-          return locals[idx];
+          return Promise.resolve(locals[idx]);
         }
         const row = { ...data, id: nextId++ };
         locals.push(row);
-        return row;
+        return Promise.resolve(row);
       }),
     };
-    const events = { record: jest.fn(async () => undefined) };
+    const events = { record: jest.fn(() => Promise.resolve(undefined)) };
     const manager = {
       getRepository: jest.fn((entity: unknown) => {
         if (entity === ProcedureCatalog) return globalRepo;
