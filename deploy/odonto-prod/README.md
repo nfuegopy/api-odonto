@@ -28,7 +28,7 @@ docker tag odonto-qa-api:<SHA_APROBADO> odonto-prod-api:<SHA_APROBADO>
 3. `node dist/database/seeds/run-geo-seeds.js --apply --database=u548533417_odonto_prod --confirm=u548533417_odonto_prod`
 4. `node dist/database/seeds/run-seeds.js --apply --database=u548533417_odonto_prod --confirm=u548533417_odonto_prod`
 5. `node dist/database/seeds/run-clinical-seeds.js --apply --database=u548533417_odonto_prod --confirm=u548533417_odonto_prod`
-6. `node dist/database/cli/run-migrations.js --check` (`16/16`, `clinic_permissions=14`, `staff_future=0`).
+6. `node dist/database/cli/run-migrations.js --check` (`21/21`, `clinic_permissions=18`, `staff_future=0`).
 
 ## 5. Arranque, salud y rollback
 ```bash
@@ -37,6 +37,7 @@ docker compose -f /opt/odonto-prod/docker-compose.yml --env-file /etc/odonto-pro
 curl -fsS http://127.0.0.1:19133/ && echo " OK"
 
 # Rollback inmediato de aplicación (sin revertir migraciones con datos)
+# Solo si la versión anterior admite el esquema: la API 3bb6c3f no admite la migración 21.
 # Volver PROD_API_IMAGE a la etiqueta anterior y ejecutar:
 docker compose -f /opt/odonto-prod/docker-compose.yml --env-file /etc/odonto-prod/prod.env up -d
 ```

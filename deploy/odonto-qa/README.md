@@ -74,7 +74,9 @@ docker images odonto-qa-api
 
 ---
 
-## 4. Migraciones manuales `01 → 16` en QA (antes de levantar la API)
+## 4. Migraciones manuales en QA (antes de levantar la API)
+
+> **QA ya instalada con 17 migraciones:** seguir `ACTUALIZACION_MIGRACIONES_19_A_22.md`. Los pasos de abajo son para una base nueva.
 
 > Ejecutar **solo** cuando se autorice migrar QA. No usar jamás con `u548533417_odonto_prod`.
 
@@ -84,7 +86,7 @@ docker compose -f /opt/odonto-qa/docker-compose.yml --env-file /etc/odonto-qa/qa
   run --rm --no-deps api npm run db:migrate -- \
   --database=u548533417_odonto_qa --confirm=u548533417_odonto_qa
 
-# 2. Aplicar migraciones 01 -> 16 en QA
+# 2. Aplicar todas las migraciones en QA
 docker compose -f /opt/odonto-qa/docker-compose.yml --env-file /etc/odonto-qa/qa.env \
   run --rm --no-deps api npm run db:migrate -- --apply \
   --database=u548533417_odonto_qa --confirm=u548533417_odonto_qa
@@ -94,7 +96,7 @@ docker compose -f /opt/odonto-qa/docker-compose.yml --env-file /etc/odonto-qa/qa
   run --rm --no-deps api npm run db:check
 ```
 
-Resultado esperado de `db:check`: `16/16`, `clinic_permissions=14`, `clinic_admin=12`, `dentist=7`, `receptionist=7`, `staff_future=0`.
+Resultado esperado de `db:check`: `21/21`, `clinic_permissions=18`, `clinic_admin=14`, `dentist=10`, `receptionist=7`, `staff_future=0`.
 
 ---
 
@@ -132,6 +134,9 @@ Confirmar que `minecraft-vanilla`, NFS y Nginx existentes siguen intactos (`dock
    ```
 
 **Rollback inmediato de código:**
+
+> Solo si la versión anterior admite el esquema vigente. La API `3bb6c3f` **no** admite la migración 21: en ese caso hay que restaurar también el respaldo. Ver `ACTUALIZACION_MIGRACIONES_19_A_22.md`.
+
 1. Volver `QA_API_IMAGE=odonto-qa-api:<SHA_ANTERIOR>` en `/etc/odonto-qa/qa.env`.
 2. Ejecutar:
    ```bash

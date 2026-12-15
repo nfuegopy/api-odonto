@@ -8,6 +8,15 @@ Probar primero en copia de QA con la misma versión de MariaDB. Verificar las mi
 
 **Migraciones 21 y 22.** Aplicar ambas antes de arrancar la API nueva. La 22 (Periodontograma) solo agrega tablas, dos permisos y dos menús, y otorga los permisos al rol `dentist` si conserva los de historia clínica. Ninguna se puede revertir. Falta probarlas en MariaDB: hacerlo en una copia de QA antes de publicar. Comprobar con `db:check`: 21/21 y 18 permisos.
 
+**La API anterior no admite la migración 21.** `3bb6c3f` no puede agregar procedimientos a un plan sobre la base migrada. Volver atrás exige restaurar el respaldo junto con esa versión. Pasos completos para QA: `odonto-qa/ACTUALIZACION_MIGRACIONES_19_A_22.md`.
+
+**Variables nuevas**
+
+| Dónde | Variable | QA y Producción |
+|---|---|---|
+| API | `QA_CLINIC_DYNAMIC_MENU` / `PROD_CLINIC_DYNAMIC_MENU` | `0` al publicar, `1` después de validar los perfiles |
+| Web | `MOSTRAR_PROXIMAS_INCORPORACIONES` | `false` o sin definir. Oculta la sección informativa del Inicio |
+
 Ante una falla suspender escrituras, conservar evidencia y desactivar la navegación dinámica. Reponer las versiones anteriores compatibles y preservar las columnas y tablas nuevas. Evitar bajar a versiones sin control de especialidad si ya hay centros no odontológicos. Si hay corrupción, restaurar en una instancia independiente y conciliar las escrituras posteriores antes de un cambio autorizado. No ejecutar down ni reemplazar la base activa.
 
 Mantener los dominios actuales. Para una migración futura revisar orígenes CORS, cookies de sesión y CSRF, SameSite y Secure, APP_URL, FRONTEND_URL, API_SEGURO_URL, Vite, enlaces de invitación, verificación y recuperación, remitentes, proxy, DNS, certificados, configuraciones de despliegue, cachés y redirecciones. Cambiar APP_NAME puede cambiar el nombre implícito de cookies y claves de caché. Fijar primero los identificadores técnicos vigentes.
@@ -137,7 +146,7 @@ En el proxy inverso del host (Nginx o Caddy):
    ```bash
    docker compose ... run --rm --no-deps api npm run db:migrate -- --database=<PROD_DB> --confirm=<PROD_DB>
    ```
-3. **Aplicar migraciones `01 → 16`** (incluye catálogo congelado de 14 permisos y 26 asignaciones, R-01):
+3. **Aplicar todas las migraciones:**
    ```bash
    docker compose ... run --rm --no-deps api npm run db:migrate -- --apply --database=<PROD_DB> --confirm=<PROD_DB>
    ```
@@ -145,7 +154,7 @@ En el proxy inverso del host (Nginx o Caddy):
    ```bash
    docker compose ... run --rm --no-deps api npm run db:check
    ```
-   Esperado: `16/16`, `clinic_permissions=14`, `clinic_admin=12`, `dentist=7`, `receptionist=7`, `staff_future=0`.
+   Esperado: `21/21`, `clinic_permissions=18`, `clinic_admin=14`, `dentist=10`, `receptionist=7`, `staff_future=0`.
 5. **Arrancar `api`, `web` y `nginx`** (con `SCHEMA_CHECK_MODE=strict`).
 6. **Bootstrap del primer `platform_admin`** mediante el CLI seguro `npm run bootstrap:platform-admin` (sin contraseñas en Git ni en el historial del shell).
 
@@ -170,7 +179,7 @@ Antes de abrir el piloto privado (y luego mensualmente):
 - Etiquetar imágenes con el hash corto del commit (`odonto-api:<sha>`, `odonto-web:<sha>`).
 - **Backup antes de cada migración.**
 - Para actualizar: `git pull --ff-only`, `build`, `db:migrate --apply` (si hay nuevas migraciones), `db:check`, `up -d`, verificar healthchecks.
-- Para rollback de código: volver a las etiquetas anteriores y `up -d`. (No revertir migraciones con datos en producción; restaurar backup si es imprescindible.)
+- Para rollback de código: volver a las etiquetas anteriores y `up -d`, solo si esa versión admite el esquema vigente. (No revertir migraciones con datos en producción; restaurar backup si es imprescindible.)
 
 ## 13. Verificación funcional post-despliegue (datos sintéticos)
 

@@ -35,7 +35,7 @@ desde `deploy/odonto-lab/.env.example`), por ejemplo:
    ```powershell
    docker compose -f deploy/odonto-lab/docker-compose.yml --env-file "<ENV_FILE>" run --rm --no-deps api npm run db:check
    ```
-   Esperado: `16/16` migraciones, `14` permisos en `clinic_permissions` y:
+   Esperado: `21/21` migraciones, `18` permisos en `clinic_permissions` y:
    - `clinic_admin`: `12`
    - `dentist`: `7`
    - `receptionist`: `7`

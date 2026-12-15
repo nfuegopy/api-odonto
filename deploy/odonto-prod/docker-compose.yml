@@ -23,6 +23,7 @@ services:
       TZ: UTC
       PORT: "9131"
       SCHEMA_CHECK_MODE: ${PROD_SCHEMA_CHECK_MODE:-strict}
+      CLINIC_DYNAMIC_MENU: ${PROD_CLINIC_DYNAMIC_MENU:-0}
       CORS_ORIGIN: ${PROD_CORS_ORIGIN:-https://odonto.acbldeveloper.com}
       FRONTEND_URL: ${PROD_FRONTEND_URL:-https://odonto.acbldeveloper.com}
       DB_HOST: ${PROD_DB_HOST:-srv2082.hstgr.io}

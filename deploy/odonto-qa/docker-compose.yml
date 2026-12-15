@@ -24,6 +24,7 @@ services:
       TZ: UTC
       PORT: "9131"
       SCHEMA_CHECK_MODE: ${QA_SCHEMA_CHECK_MODE:-strict}
+      CLINIC_DYNAMIC_MENU: ${QA_CLINIC_DYNAMIC_MENU:-0}
       CORS_ORIGIN: ${QA_CORS_ORIGIN:-https://odontoqa.acbldeveloper.com}
       FRONTEND_URL: ${QA_FRONTEND_URL:-https://odontoqa.acbldeveloper.com}
       DB_HOST: ${QA_DB_HOST:-srv2082.hstgr.io}

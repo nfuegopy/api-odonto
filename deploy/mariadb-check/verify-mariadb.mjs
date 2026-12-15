@@ -2,7 +2,8 @@ import mysql from 'mysql2/promise';
 
 /**
  * Verificación funcional de compatibilidad MariaDB 12.3.4 (FASE 3).
- * Ejecutar únicamente contra una base DESCARTABLE recién migrada (01→16).
+ * Ejecutar únicamente contra una base DESCARTABLE recién migrada (01→22, 21 migraciones)
+ * y con los seeds clínicos aplicados.
  */
 const config = {
   host: process.env.DB_HOST,
@@ -33,9 +34,9 @@ try {
   const [[ver]] = await conn.query('SELECT VERSION() AS version, @@time_zone AS tz');
   record('version_y_utc', true, `${ver.version} | tz=${ver.tz}`);
 
-  // 1. Verificar 16 migraciones y matriz exacta de roles/permisos
+  // 1. Verificar 21 migraciones y matriz exacta de roles/permisos
   const [[mig]] = await conn.query('SELECT COUNT(*) AS total FROM migrations');
-  record('migrations_count', Number(mig.total) === 16, `total=${mig.total}`);
+  record('migrations_count', Number(mig.total) === 21, `total=${mig.total}`);
 
   const [roles] = await conn.query(
     'SELECT r.code, COUNT(rp.permission_id) AS perms FROM clinic_roles r LEFT JOIN clinic_role_permissions rp ON rp.role_id = r.id GROUP BY r.id ORDER BY r.code',
@@ -43,8 +44,8 @@ try {
   const roleMap = Object.fromEntries(roles.map((r) => [r.code, Number(r.perms)]));
   record(
     'roles_and_permissions',
-    roleMap.clinic_admin === 12 &&
-      roleMap.dentist === 7 &&
+    roleMap.clinic_admin === 14 &&
+      roleMap.dentist === 10 &&
       roleMap.receptionist === 7 &&
       roleMap.staff_future === 0,
     JSON.stringify(roleMap),
@@ -161,7 +162,45 @@ try {
     `typeof=${typeof evRow.details} value=${JSON.stringify(evRow.details)}`,
   );
 
-  // 8. Transacción + FOR UPDATE + ESCAPE '\\' LIKE
+  // 8. Migración 21: origen único e instantánea obligatoria en plan_items
+  await conn.query(
+    "INSERT INTO planes_tratamiento (clinic_id, paciente_id, profesional_id, titulo, status, created_by) VALUES (?, ?, ?, 'Plan', 'draft', ?)",
+    [clinicA, pacA.id, profA.id, user.id],
+  );
+  const [[planA]] = await conn.query('SELECT LAST_INSERT_ID() AS id');
+  const [[proc]] = await conn.query('SELECT id FROM procedure_catalog ORDER BY id LIMIT 1');
+  const itemSql =
+    "INSERT INTO plan_items (clinic_id, plan_id, procedure_id, precio_unitario, subtotal, status, procedure_snapshot, created_by) VALUES (?, ?, ?, 1, 1, 'pending', ?, ?)";
+  await conn.query(itemSql, [clinicA, planA.id, proc.id, '{"code":"x"}', user.id]);
+  record('m21_item_con_instantanea', true);
+  await expectFail('m21_sin_instantanea', () =>
+    conn.query(itemSql, [clinicA, planA.id, proc.id, null, user.id]),
+  );
+  await expectFail('m21_sin_origen', () =>
+    conn.query(itemSql, [clinicA, planA.id, null, '{"code":"x"}', user.id]),
+  );
+
+  // 9. Migración 22: CHECK y FK del periodontograma
+  const perioSql =
+    "INSERT INTO periodontogramas (clinic_id, paciente_id, profesional_id, evaluado_at, estado, created_by) VALUES (?, ?, ?, '2026-12-14 13:00:00', ?, ?)";
+  await conn.query(perioSql, [clinicA, pacA.id, profA.id, 'draft', user.id]);
+  const [[perioA]] = await conn.query('SELECT LAST_INSERT_ID() AS id');
+  const toothSql =
+    "INSERT INTO periodontograma_piezas (clinic_id, periodontograma_id, pieza, estado) VALUES (?, ?, ?, 'presente')";
+  const siteSql =
+    'INSERT INTO periodontograma_sitios (clinic_id, periodontograma_id, pieza, sitio, sondaje, recesion) VALUES (?, ?, 16, ?, ?, ?)';
+  await conn.query(toothSql, [clinicA, perioA.id, 16]);
+  await conn.query(siteSql, [clinicA, perioA.id, 'MV', 0, -10]);
+  record('m22_cero_y_recesion_negativa', true);
+  await expectFail('m22_pieza_fuera_de_fdi', () => conn.query(toothSql, [clinicA, perioA.id, 19]));
+  await expectFail('m22_sondaje_mayor_a_20', () => conn.query(siteSql, [clinicA, perioA.id, 'V', 21, null]));
+  await expectFail('m22_sitio_sin_dato', () => conn.query(siteSql, [clinicA, perioA.id, 'V', null, null]));
+  await expectFail('m22_final_sin_fecha', () => conn.query(perioSql, [clinicA, pacA.id, profA.id, 'final', user.id]));
+  await expectFail('m22_paciente_de_otra_clinica', () =>
+    conn.query(perioSql, [clinicB, pacA.id, profA.id, 'draft', user.id]),
+  );
+
+  // 10. Transacción + FOR UPDATE + ESCAPE '\\' LIKE
   await conn.beginTransaction();
   const [locked] = await conn.query(
     "SELECT id FROM clinic_personas WHERE clinic_id = ? AND apellido LIKE ? ESCAPE '\\\\' FOR UPDATE",
