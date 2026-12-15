@@ -284,7 +284,10 @@ export class PlatformClinicalCatalogsService {
   ): Promise<ProcedureAdminView> {
     return this.ds.transaction(async (m) => {
       const repo = m.getRepository(ProcedureCatalog);
-      const proc = await repo.findOne({ where: { id } });
+      const proc = await repo.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!proc) {
         throw new NotFoundException({
           code: 'PROCEDURE_NOT_FOUND',
@@ -326,7 +329,10 @@ export class PlatformClinicalCatalogsService {
   ): Promise<ProcedureAdminView> {
     return this.ds.transaction(async (m) => {
       const repo = m.getRepository(ProcedureCatalog);
-      const proc = await repo.findOne({ where: { id } });
+      const proc = await repo.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!proc) {
         throw new NotFoundException({
           code: 'PROCEDURE_NOT_FOUND',

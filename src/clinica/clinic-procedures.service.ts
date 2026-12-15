@@ -202,6 +202,7 @@ export class ClinicProceduresService {
       const clinicRepo = m.getRepository(ClinicProcedure);
       const globalProc = await globalRepo.findOne({
         where: { id: procedureId },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!globalProc) {
         throw new NotFoundException({
@@ -212,6 +213,7 @@ export class ClinicProceduresService {
 
       let row = await clinicRepo.findOne({
         where: { clinic_id: clinicId, procedure_id: procedureId },
+        lock: { mode: 'pessimistic_write' },
       });
       if (row) {
         row.default_price = String(dto.default_price);
@@ -238,18 +240,26 @@ export class ClinicProceduresService {
         );
       }
 
-      await this.audit(m, clinicId, actorUserId, 'clinic_catalog.override_saved', {
-        clinic_procedure_id: Number(row.id),
-        procedure_id: Number(globalProc.id),
-        code: globalProc.code,
-        active: Boolean(row.active),
-      });
+      await this.audit(
+        m,
+        clinicId,
+        actorUserId,
+        'clinic_catalog.override_saved',
+        {
+          clinic_procedure_id: Number(row.id),
+          procedure_id: Number(globalProc.id),
+          code: globalProc.code,
+          active: Boolean(row.active),
+        },
+      );
 
       const rfId = globalProc.result_finding_type_id
         ? Number(globalProc.result_finding_type_id)
         : null;
       const rf = rfId
-        ? await m.getRepository(DentalFindingType).findOne({ where: { id: rfId } })
+        ? await m
+            .getRepository(DentalFindingType)
+            .findOne({ where: { id: rfId } })
         : null;
 
       return {
@@ -373,6 +383,7 @@ export class ClinicProceduresService {
       const clinicRepo = m.getRepository(ClinicProcedure);
       const row = await clinicRepo.findOne({
         where: { id, clinic_id: clinicId, procedure_id: IsNull() },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!row) {
         throw new NotFoundException({
@@ -407,7 +418,9 @@ export class ClinicProceduresService {
         ? Number(saved.result_finding_type_id)
         : null;
       const rf = rfId
-        ? await m.getRepository(DentalFindingType).findOne({ where: { id: rfId } })
+        ? await m
+            .getRepository(DentalFindingType)
+            .findOne({ where: { id: rfId } })
         : null;
 
       return {
@@ -438,6 +451,7 @@ export class ClinicProceduresService {
       const clinicRepo = m.getRepository(ClinicProcedure);
       const row = await clinicRepo.findOne({
         where: { id, clinic_id: clinicId },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!row) {
         throw new NotFoundException({
