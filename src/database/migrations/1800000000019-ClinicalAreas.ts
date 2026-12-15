@@ -6,8 +6,8 @@ export class ClinicalAreas1800000000019 implements MigrationInterface {
       code VARCHAR(48) PRIMARY KEY, name VARCHAR(128) NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
     await q.query(`INSERT INTO area_types (code,name) VALUES
-      ('dentistry','Odontolog?a'),('general_medicine','Medicina general'),
-      ('cranial_assessment','Evaluaci?n craneal y plagiocefalia')
+      ('dentistry','Odontología'),('general_medicine','Medicina general'),
+      ('cranial_assessment','Evaluación craneal y plagiocefalia')
       ON DUPLICATE KEY UPDATE code=area_types.code`);
     await q.query(`CREATE TABLE IF NOT EXISTS clinic_area_types (
       clinic_id INT UNSIGNED NOT NULL, area_code VARCHAR(48) NOT NULL,
@@ -19,7 +19,7 @@ export class ClinicalAreas1800000000019 implements MigrationInterface {
       (SELECT 1 FROM clinic_area_types a WHERE a.clinic_id=c.id)`);
     await q.query(`CREATE TABLE IF NOT EXISTS clinic_navigation (
       id VARCHAR(64) PRIMARY KEY, nombre VARCHAR(100) NOT NULL, detalle VARCHAR(200) NOT NULL,
-      icono VARCHAR(64) NOT NULL, orden INT NOT NULL, grupo VARCHAR(64) NOT NULL DEFAULT 'Cl?nica',
+      icono VARCHAR(64) NOT NULL, orden INT NOT NULL, grupo VARCHAR(64) NOT NULL DEFAULT 'Clínica',
       permiso VARCHAR(100) NOT NULL, area_code VARCHAR(48) NULL, enabled BOOLEAN NOT NULL DEFAULT TRUE,
       FOREIGN KEY(area_code) REFERENCES area_types(code)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
@@ -34,7 +34,7 @@ export class ClinicalAreas1800000000019 implements MigrationInterface {
 
   down(): Promise<void> {
     throw new Error(
-      'Conservar las ?reas y la navegaci?n al revertir la aplicaci?n.',
+      'Conservar las áreas y la navegación al revertir la aplicación.',
     );
   }
 }
