@@ -38,6 +38,7 @@ import type {
   CreatePlanDto,
   UpdatePlanDto,
 } from './dto/treatments.dto';
+import { CLINICAL_ISOLATION } from './clinical-transaction';
 
 export const TREAT_ERRORS = {
   patient: { code: 'PATIENT_NOT_FOUND', message: 'Paciente no encontrado.' },
@@ -223,7 +224,7 @@ export class TreatmentsService {
     dto: CreateDiagnosisDto,
     actor: ClinicalActor,
   ) {
-    const id = await this.ds.transaction(async (m) => {
+    const id = await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       await this.patient(m, clinicId, pacienteId);
       const own = await this.own(m, clinicId, actor);
       let pieza = dto.pieza ?? null;
@@ -276,7 +277,7 @@ export class TreatmentsService {
     motivo: string | null,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const d = await m.getRepository(Diagnostico).findOne({
         where: { clinic_id: clinicId, id: diagnosticoId },
         lock: { mode: 'pessimistic_write' },
@@ -329,7 +330,7 @@ export class TreatmentsService {
     dto: CreatePlanDto,
     actor: ClinicalActor,
   ) {
-    return this.ds.transaction(async (m) => {
+    return this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       await this.patient(m, clinicId, pacienteId);
       const own = await this.own(m, clinicId, actor);
       const r = await m.getRepository(PlanTratamiento).insert({
@@ -498,7 +499,7 @@ export class TreatmentsService {
     dto: UpdatePlanDto,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const { plan } = await this.lockPlan(m, clinicId, planId, actor);
       const committed = this.changeRules(plan, dto.motivo);
       const changes: Partial<PlanTratamiento> = { updated_by: actor.userId };
@@ -540,7 +541,7 @@ export class TreatmentsService {
     dto: AddPlanItemDto,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const { plan } = await this.lockPlan(m, clinicId, planId, actor);
       const committed = this.changeRules(plan, dto.motivo);
       const custom = dto.procedure_code.startsWith('local:');
@@ -552,18 +553,18 @@ export class TreatmentsService {
               procedure_id: IsNull(),
               active: true,
             },
-            lock: { mode: 'pessimistic_read' },
+            lock: { mode: 'pessimistic_write' },
           })
         : await m.getRepository(ProcedureCatalog).findOne({
             where: { code: dto.procedure_code, active: true },
-            lock: { mode: 'pessimistic_read' },
+            lock: { mode: 'pessimistic_write' },
           });
       if (!proc) throw new UnprocessableEntityException(TREAT_ERRORS.procedure);
       const local = custom
         ? null
         : await m.getRepository(ClinicProcedure).findOne({
             where: { clinic_id: clinicId, procedure_id: proc.id },
-            lock: { mode: 'pessimistic_read' },
+            lock: { mode: 'pessimistic_write' },
           });
       if (local && !local.active)
         throw new UnprocessableEntityException(TREAT_ERRORS.procedure);
@@ -640,7 +641,7 @@ export class TreatmentsService {
     price: number,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const repo = m.getRepository(PlanItem);
       const where = { clinic_id: clinicId, id: itemId };
       const current = await repo.findOne({ where });
@@ -673,7 +674,7 @@ export class TreatmentsService {
     motivo: string,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const item0 = await m
         .getRepository(PlanItem)
         .findOne({ where: { clinic_id: clinicId, id: itemId } });
@@ -710,7 +711,7 @@ export class TreatmentsService {
   }
 
   async propose(clinicId: number, planId: number, actor: ClinicalActor) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const { plan } = await this.lockPlan(m, clinicId, planId, actor);
       if (plan.status !== 'draft')
         throw new ConflictException(TREAT_ERRORS.state);
@@ -741,7 +742,7 @@ export class TreatmentsService {
     nota: string | null,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const { plan } = await this.lockPlan(m, clinicId, planId, actor);
       if (!DECIDABLE.includes(plan.status))
         throw new ConflictException(TREAT_ERRORS.state);
@@ -766,7 +767,7 @@ export class TreatmentsService {
     motivo: string,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const { plan } = await this.lockPlan(m, clinicId, planId, actor);
       if (['completed', 'cancelled', 'rejected'].includes(plan.status))
         throw new ConflictException(TREAT_ERRORS.state);
@@ -803,7 +804,7 @@ export class TreatmentsService {
     turnoId: number | null,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const item0 = await m
         .getRepository(PlanItem)
         .findOne({ where: { clinic_id: clinicId, id: itemId } });
@@ -866,7 +867,7 @@ export class TreatmentsService {
     dto: CompleteItemDto,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const item0 = await m
         .getRepository(PlanItem)
         .findOne({ where: { clinic_id: clinicId, id: itemId } });

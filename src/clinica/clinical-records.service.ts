@@ -20,6 +20,7 @@ import type {
   CreateConsultationDto,
   UpdateConsultationDto,
 } from './dto/clinical-records.dto';
+import { CLINICAL_ISOLATION } from './clinical-transaction';
 
 export const RECORD_ERRORS = {
   patient: { code: 'PATIENT_NOT_FOUND', message: 'Paciente no encontrado.' },
@@ -103,7 +104,7 @@ export class ClinicalRecordsService {
         membership_id: membershipId,
         status: 'active',
       },
-      ...(lock ? { lock: { mode: 'pessimistic_read' as const } } : {}),
+      ...(lock ? { lock: { mode: 'pessimistic_write' as const } } : {}),
     });
   }
 
@@ -240,7 +241,7 @@ export class ClinicalRecordsService {
     dto: BackgroundDto,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       await this.patient(m, clinicId, pacienteId);
       const repo = m.getRepository(PacienteAntecedentes);
       const condiciones = [...new Set(dto.condiciones)].sort();
@@ -289,7 +290,7 @@ export class ClinicalRecordsService {
     dto: CreateConsultationDto,
     actor: ClinicalActor,
   ) {
-    const id = await this.ds.transaction(async (m) => {
+    const id = await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const own = await this.ownProfessional(
         m,
         clinicId,
@@ -370,7 +371,7 @@ export class ClinicalRecordsService {
     dto: UpdateConsultationDto,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const c = await this.authorConsultation(m, clinicId, consultaId, actor);
       if (c.status !== 'in_progress')
         throw new ConflictException(RECORD_ERRORS.locked);
@@ -398,7 +399,7 @@ export class ClinicalRecordsService {
     consultaId: number,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const c = await this.authorConsultation(m, clinicId, consultaId, actor);
       if (c.status !== 'in_progress')
         throw new ConflictException(RECORD_ERRORS.locked);
@@ -429,7 +430,7 @@ export class ClinicalRecordsService {
     reason: string,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const c = await this.authorConsultation(m, clinicId, consultaId, actor);
       if (c.status === 'voided')
         throw new ConflictException(RECORD_ERRORS.locked);

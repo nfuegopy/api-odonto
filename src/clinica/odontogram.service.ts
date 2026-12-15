@@ -19,6 +19,7 @@ import {
   type Superficie,
 } from './entities/odontograma-registro.entity';
 import type { ClinicalActor } from './clinical-records.service';
+import { CLINICAL_ISOLATION } from './clinical-transaction';
 
 export const ODONTO_ERRORS = {
   patient: { code: 'PATIENT_NOT_FOUND', message: 'Paciente no encontrado.' },
@@ -150,8 +151,10 @@ export class OdontogramService {
   ): Promise<Odontograma> {
     await this.patient(m, clinicId, pacienteId);
     const repo = m.getRepository(Odontograma);
+    // Si ya existe toma el bloqueo exclusivo sin cambiar nada. INSERT IGNORE tomaba uno
+    // compartido y dos pedidos simultáneos se interbloqueaban (error 1213).
     await m.query(
-      "INSERT IGNORE INTO odontogramas (clinic_id, paciente_id, denticion, updated_by) VALUES (?, ?, 'permanente', ?)",
+      "INSERT INTO odontogramas (clinic_id, paciente_id, denticion, updated_by) VALUES (?, ?, 'permanente', ?) ON DUPLICATE KEY UPDATE id = odontogramas.id",
       [clinicId, pacienteId, userId],
     );
     const o = await repo.findOne({
@@ -259,7 +262,7 @@ export class OdontogramService {
     denticion: Denticion,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction(async (m) => {
+    await this.ds.transaction(CLINICAL_ISOLATION, async (m) => {
       const o = await this.lock(m, clinicId, pacienteId, actor.userId);
       if (o.denticion !== denticion) {
         await m
@@ -286,7 +289,7 @@ export class OdontogramService {
     input: NewFinding,
     actor: ClinicalActor,
   ) {
-    await this.ds.transaction((m) =>
+    await this.ds.transaction(CLINICAL_ISOLATION, (m) =>
       this.addFindingIn(m, clinicId, pacienteId, input, actor),
     );
     return this.view(clinicId, pacienteId, actor);
@@ -414,38 +417,41 @@ export class OdontogramService {
     motivo: string,
     actor: ClinicalActor,
   ) {
-    const pacienteId = await this.ds.transaction(async (m) => {
-      const r0 = await m
-        .getRepository(OdontogramaRegistro)
-        .findOne({ where: { clinic_id: clinicId, id: registroId } });
-      if (!r0) throw new NotFoundException(ODONTO_ERRORS.registro);
-      await this.lock(m, clinicId, r0.paciente_id, actor.userId);
-      const r = await m
-        .getRepository(OdontogramaRegistro)
-        .findOne({ where: { clinic_id: clinicId, id: registroId } });
-      if (r!.estado !== 'active')
-        throw new ConflictException(ODONTO_ERRORS.notActive);
-      const own = await ownProfessional(m, clinicId, actor.membershipId);
-      if (!own || own.id !== r!.profesional_id)
-        throw new ForbiddenException(ODONTO_ERRORS.notAuthor);
-      await m.getRepository(OdontogramaRegistro).update(
-        { clinic_id: clinicId, id: registroId },
-        {
-          estado: 'corrected',
-          cerrado_at: this.now(),
-          cerrado_by: actor.userId,
-          motivo_cierre: motivo,
-        },
-      );
-      await this.events.record(m, {
-        event_type: 'odontogram.finding_corrected',
-        result: 'success',
-        actor_user_id: actor.userId,
-        clinic_id: clinicId,
-        details: { paciente_id: r!.paciente_id, registro_id: registroId },
-      });
-      return r!.paciente_id;
-    });
+    const pacienteId = await this.ds.transaction(
+      CLINICAL_ISOLATION,
+      async (m) => {
+        const r0 = await m
+          .getRepository(OdontogramaRegistro)
+          .findOne({ where: { clinic_id: clinicId, id: registroId } });
+        if (!r0) throw new NotFoundException(ODONTO_ERRORS.registro);
+        await this.lock(m, clinicId, r0.paciente_id, actor.userId);
+        const r = await m
+          .getRepository(OdontogramaRegistro)
+          .findOne({ where: { clinic_id: clinicId, id: registroId } });
+        if (r!.estado !== 'active')
+          throw new ConflictException(ODONTO_ERRORS.notActive);
+        const own = await ownProfessional(m, clinicId, actor.membershipId);
+        if (!own || own.id !== r!.profesional_id)
+          throw new ForbiddenException(ODONTO_ERRORS.notAuthor);
+        await m.getRepository(OdontogramaRegistro).update(
+          { clinic_id: clinicId, id: registroId },
+          {
+            estado: 'corrected',
+            cerrado_at: this.now(),
+            cerrado_by: actor.userId,
+            motivo_cierre: motivo,
+          },
+        );
+        await this.events.record(m, {
+          event_type: 'odontogram.finding_corrected',
+          result: 'success',
+          actor_user_id: actor.userId,
+          clinic_id: clinicId,
+          details: { paciente_id: r!.paciente_id, registro_id: registroId },
+        });
+        return r!.paciente_id;
+      },
+    );
     return this.view(clinicId, pacienteId, actor);
   }
 }
