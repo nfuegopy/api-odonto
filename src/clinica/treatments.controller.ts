@@ -56,8 +56,8 @@ export class ClinicTreatmentsController {
 
   @Get('treatments/catalog')
   @RequireClinicPermission(P.recordsRead)
-  catalog() {
-    return this.treatments.catalog();
+  catalog(@CurrentClinic() ctx: ClinicContext) {
+    return this.treatments.catalog(ctx.clinic_id);
   }
 
   @Get('patients/:id/treatments')

@@ -1,3 +1,4 @@
+import { ClinicProcedure } from './entities/clinic-procedure.entity';
 import {
   ConflictException,
   ForbiddenException,
@@ -176,21 +177,30 @@ export class TreatmentsService {
     });
   }
 
-  catalog() {
-    return this.ds
-      .getRepository(ProcedureCatalog)
-      .find({
+  async catalog(clinicId: number) {
+    // PlanItem requiere una referencia al catálogo global.
+    const [globals, overrides] = await Promise.all([
+      this.ds.getRepository(ProcedureCatalog).find({
         where: { active: true },
         order: { sort_order: 'ASC', name: 'ASC' },
-      })
-      .then((rows) =>
-        rows.map((p) => ({
+      }),
+      this.ds
+        .getRepository(ClinicProcedure)
+        .find({ where: { clinic_id: clinicId } }),
+    ]);
+    const byId = new Map(overrides.map((row) => [row.procedure_id, row]));
+    return globals.flatMap((p) => {
+      const local = byId.get(p.id);
+      if (local && !local.active) return [];
+      return [
+        {
           code: p.code,
-          name: p.name,
+          name: local?.name ?? p.name,
           requires: p.requires,
-          default_price: Number(p.default_price),
-        })),
-      );
+          default_price: Number(local?.default_price ?? p.default_price),
+        },
+      ];
+    });
   }
 
   // ------------------------------------------------------------------ diagnósticos
@@ -525,6 +535,11 @@ export class TreatmentsService {
         .getRepository(ProcedureCatalog)
         .findOne({ where: { code: dto.procedure_code, active: true } });
       if (!proc) throw new UnprocessableEntityException(TREAT_ERRORS.procedure);
+      const local = await m.getRepository(ClinicProcedure).findOne({
+        where: { clinic_id: clinicId, procedure_id: proc.id },
+      });
+      if (local && !local.active)
+        throw new UnprocessableEntityException(TREAT_ERRORS.procedure);
       const pieza = dto.pieza ?? null;
       const sup = dto.superficie ?? null;
       if (proc.requires === 'none' && pieza !== null)
@@ -542,7 +557,9 @@ export class TreatmentsService {
         if (!d || d.paciente_id !== plan.paciente_id || d.status !== 'active')
           throw new UnprocessableEntityException(TREAT_ERRORS.diagnosis);
       }
-      const precio = big(dto.precio_unitario ?? proc.default_price);
+      const precio = big(
+        dto.precio_unitario ?? local?.default_price ?? proc.default_price,
+      );
       const cantidad = dto.cantidad ?? 1;
       await m.getRepository(PlanItem).insert({
         clinic_id: clinicId,
