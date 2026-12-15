@@ -72,6 +72,8 @@ export const CLINIC_PERMISSION_REQUIRES: Readonly<
   'clinic.records.read': ['clinic.patients.read'],
   'clinic.records.write': ['clinic.records.read'],
   'clinic.catalog.write': ['clinic.catalog.read'],
+  'clinic.periodontogram.read': ['clinic.patients.read'],
+  'clinic.periodontogram.write': ['clinic.periodontogram.read'],
 });
 
 /** Permisos requeridos que faltan en la selección. */

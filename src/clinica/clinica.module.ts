@@ -22,6 +22,13 @@ import { Diagnostico } from './entities/diagnostico.entity';
 import { PlanTratamiento } from './entities/plan-tratamiento.entity';
 import { PlanItem } from './entities/plan-item.entity';
 import { PlanVersion } from './entities/plan-version.entity';
+import {
+  Periodontograma,
+  PeriodontogramaPieza,
+  PeriodontogramaSitio,
+} from './entities/periodontograma.entity';
+import { PeriodontogramService } from './periodontogram.service';
+import { ClinicPeriodontogramController } from './periodontogram.controller';
 import { OdontogramService } from './odontogram.service';
 import { TreatmentsService } from './treatments.service';
 import { ClinicOdontogramController } from './odontogram.controller';
@@ -68,6 +75,9 @@ import {
       DentalFindingType,
       Odontograma,
       OdontogramaRegistro,
+      Periodontograma,
+      PeriodontogramaPieza,
+      PeriodontogramaSitio,
       ProcedureCatalog,
       ClinicProcedure,
       Diagnostico,
@@ -86,6 +96,7 @@ import {
     ClinicAgendaSettingsController,
     ClinicRecordsController,
     ClinicOdontogramController,
+    ClinicPeriodontogramController,
     ClinicTreatmentsController,
     PlatformClinicalCatalogsController,
     ClinicProceduresController,
@@ -99,6 +110,7 @@ import {
     ScheduleService,
     ClinicalRecordsService,
     OdontogramService,
+    PeriodontogramService,
     TreatmentsService,
     PlatformClinicalCatalogsService,
     ClinicProceduresService,

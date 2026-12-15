@@ -71,7 +71,8 @@ export interface ExpectedMigrationDescriptor {
     | 17
     | 18
     | 19
-    | 20;
+    | 20
+    | 21;
   readonly versionTimestamp: string;
   readonly baseName: string;
   readonly className: string;
@@ -1966,6 +1967,18 @@ export const EXPECTED_BASELINE_MIGRATIONS: readonly ExpectedMigrationDescriptor[
       dependsOnOrders: [14, 17],
       status: 'PENDING_IMPLEMENTATION',
       scopeSummary: 'Origen global o privado e historial del procedimiento',
+    },
+    {
+      order: 21,
+      versionTimestamp: '1800000000022',
+      baseName: 'Periodontogram',
+      className: 'Periodontogram1800000000022',
+      fileName: '1800000000022-Periodontogram.ts',
+      modulePath: 'src/database/migrations/1800000000022-Periodontogram.ts',
+      dependsOnOrders: [9, 12, 16, 18],
+      status: 'PENDING_IMPLEMENTATION',
+      scopeSummary:
+        'periodontograma propio (evaluaciones, piezas y seis sitios), permisos clinic.periodontogram.* y menús de Odontología',
     },
   ]);
 

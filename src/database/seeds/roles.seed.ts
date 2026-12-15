@@ -158,6 +158,17 @@ export const SEED_CATALOG: SeedCatalog = Object.freeze({
       description:
         'Personalizar precios/estado de procedimientos globales y crear/editar procedimientos propios de la clínica activa.',
     }),
+    Object.freeze({
+      code: 'clinic.periodontogram.read',
+      name: 'Ver periodontogramas',
+      description: 'Consultar, comparar e imprimir evaluaciones periodontales.',
+    }),
+    Object.freeze({
+      code: 'clinic.periodontogram.write',
+      name: 'Registrar periodontogramas',
+      description:
+        'Crear, completar, finalizar y anular evaluaciones periodontales propias.',
+    }),
   ]),
   clinicRolePermissions: Object.freeze([
     // clinic_admin (14 permisos; sin records clínico)
@@ -175,7 +186,7 @@ export const SEED_CATALOG: SeedCatalog = Object.freeze({
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.settings.write' }),
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.catalog.read' }),
     Object.freeze({ role: 'clinic_admin', permission: 'clinic.catalog.write' }),
-    // dentist (8 permisos)
+    // dentist (10 permisos)
     Object.freeze({ role: 'dentist', permission: 'clinic.patients.read' }),
     Object.freeze({ role: 'dentist', permission: 'clinic.patients.update' }),
     Object.freeze({ role: 'dentist', permission: 'clinic.professionals.read' }),
@@ -184,6 +195,8 @@ export const SEED_CATALOG: SeedCatalog = Object.freeze({
     Object.freeze({ role: 'dentist', permission: 'clinic.records.read' }),
     Object.freeze({ role: 'dentist', permission: 'clinic.records.write' }),
     Object.freeze({ role: 'dentist', permission: 'clinic.catalog.read' }),
+    Object.freeze({ role: 'dentist', permission: 'clinic.periodontogram.read' }),
+    Object.freeze({ role: 'dentist', permission: 'clinic.periodontogram.write' }),
     // receptionist (7 permisos mínimos; sin records ni administración)
     Object.freeze({ role: 'receptionist', permission: 'clinic.patients.read' }),
     Object.freeze({ role: 'receptionist', permission: 'clinic.patients.create' }),

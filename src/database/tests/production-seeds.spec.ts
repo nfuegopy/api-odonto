@@ -191,8 +191,8 @@ describe('OD-006-G11 (V1-1) — catálogo mínimo de roles y permisos', () => {
       'receptionist',
       'staff_future',
     ]);
-    expect(SEED_CATALOG.clinicPermissions).toHaveLength(16);
-    expect(SEED_CATALOG.clinicRolePermissions).toHaveLength(29);
+    expect(SEED_CATALOG.clinicPermissions).toHaveLength(18);
+    expect(SEED_CATALOG.clinicRolePermissions).toHaveLength(31);
     for (const e of [
       ...SEED_CATALOG.platformRoles,
       ...SEED_CATALOG.clinicRoles,
@@ -230,7 +230,7 @@ describe('OD-006-G11 (V1-1) — catálogo mínimo de roles y permisos', () => {
     ).toHaveLength(14);
     expect(
       SEED_CATALOG.clinicRolePermissions.filter((a) => a.role === 'dentist'),
-    ).toHaveLength(8);
+    ).toHaveLength(10);
     expect(
       SEED_CATALOG.clinicRolePermissions.filter(
         (a) => a.role === 'receptionist',
@@ -314,7 +314,7 @@ describe('OD-006-G11 (V1-1) — plan de sentencias', () => {
     expect(tables.slice(0, firstAssign)).not.toContain(
       'clinic_role_permissions',
     );
-    expect(plan).toHaveLength(50);
+    expect(plan).toHaveLength(54);
     expect(plan.slice(0, 5).map((s) => `${s.table}:${s.key}`)).toEqual([
       'platform_roles:platform_admin',
       'clinic_roles:clinic_admin',
@@ -379,7 +379,7 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
     expect(connector).not.toHaveBeenCalled();
     expect(report).toMatchObject({
       mode: 'dry-run',
-      planned: 50,
+      planned: 54,
       inserted: [],
     });
   });
@@ -405,9 +405,9 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
   it('apply: inserta el catálogo completo en una transacción y lo verifica', async () => {
     const db = new FakeCatalogDb();
     const report = await runSeeds(APPLY, ENV, connectorFor(db), silent);
-    expect(report.inserted).toHaveLength(50);
+    expect(report.inserted).toHaveLength(54);
     expect(report.existing).toEqual([]);
-    expect(db.counts()).toEqual([1, 4, 16, 29]);
+    expect(db.counts()).toEqual([1, 4, 18, 31]);
     expect(db.log).toContain('START TRANSACTION');
     expect(db.log[db.log.length - 1]).toBe('COMMIT');
     expect(db.log.indexOf('START TRANSACTION')).toBeGreaterThan(
@@ -434,7 +434,7 @@ describe('OD-006-G11 (V1-1) — runner sin ejecución automática', () => {
     const ids = JSON.stringify([...db.data.clinic_roles]);
     const second = await runSeeds(APPLY, ENV, connectorFor(db), silent);
     expect(second.inserted).toEqual([]);
-    expect(second.existing).toHaveLength(50);
+    expect(second.existing).toHaveLength(54);
     expect(db.counts()).toEqual(before);
     expect(JSON.stringify([...db.data.clinic_roles])).toBe(ids);
   });

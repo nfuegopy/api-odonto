@@ -86,6 +86,9 @@ export const CLINIC_PERMISSIONS = {
   /** Catálogo de procedimientos efectivos y propios por clínica. */
   catalogRead: 'clinic.catalog.read',
   catalogWrite: 'clinic.catalog.write',
+  /** Periodontograma: permisos propios, separados de la ficha y el odontograma. */
+  periodontogramRead: 'clinic.periodontogram.read',
+  periodontogramWrite: 'clinic.periodontogram.write',
 } as const;
 const P = CLINIC_PERMISSIONS;
 

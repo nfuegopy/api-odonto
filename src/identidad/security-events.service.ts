@@ -29,6 +29,12 @@ export const SECURITY_EVENT_TYPES = [
   'odontogram.dentition_changed',
   'odontogram.finding_added',
   'odontogram.finding_corrected',
+  // Periodontograma (solo ids y cantidades, sin mediciones).
+  'periodontogram.viewed',
+  'periodontogram.created',
+  'periodontogram.updated',
+  'periodontogram.finalized',
+  'periodontogram.voided',
   'diagnosis.created',
   'diagnosis.status_changed',
   'treatment.viewed',
