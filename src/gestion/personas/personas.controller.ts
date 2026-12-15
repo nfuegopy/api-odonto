@@ -15,12 +15,13 @@ import { PersonasService } from './personas.service';
 import { CreatePersonaDto } from './dto/create-persona.dto';
 import { UpdatePersonaDto } from './dto/update-persona.dto';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
-import { MenuRolGuard } from '../../common/guards/menu-rol.guard';
+import { PersonasAccessGuard } from './personas-access.guard';
 import { RequierePermiso } from '../../common/decorators/permiso.decorator';
 import { PaginacionDto } from '../../common/dto/paginacion.dto';
 
 @Controller('personas')
-@UseGuards(JwtAuthGuard, MenuRolGuard)
+@UseGuards(JwtAuthGuard, PersonasAccessGuard)
+// Solo lo usa el permiso heredado, donde existan menu y menu_rol.
 @RequierePermiso('/personas')
 export class PersonasController {
   constructor(private readonly personasService: PersonasService) {}

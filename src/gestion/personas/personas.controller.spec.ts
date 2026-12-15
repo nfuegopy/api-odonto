@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { DataSource } from 'typeorm';
 import { PersonasController } from './personas.controller';
 import { PersonasService } from './personas.service';
+import { PersonasAccessGuard } from './personas-access.guard';
 
 describe('PersonasController', () => {
   let controller: PersonasController;
@@ -9,12 +9,11 @@ describe('PersonasController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PersonasController],
-      providers: [
-        { provide: PersonasService, useValue: {} },
-        // MenuRolGuard (UseGuards) se instancia con DataSource.
-        { provide: DataSource, useValue: {} },
-      ],
-    }).compile();
+      providers: [{ provide: PersonasService, useValue: {} }],
+    })
+      .overrideGuard(PersonasAccessGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<PersonasController>(PersonasController);
   });
